@@ -60,6 +60,8 @@ clone() { [ -d "$R/$2/.git" ] || git clone -q -b "$3" "$1" "$R/$2"; echo "$2 $(g
 mkdir -p "$R/perotheia-packages"
 clone https://github.com/nina-ai-dev/nina-live.git nina-live main
 clone https://github.com/nina-ai-dev/nina-narratives.git nina-narratives main   # her rules (nina-live catalog/domains links into it)
+clone https://github.com/nina-ai-dev/nina-ha-plugin.git nina-ha-plugin main   # her plugins (devices/<pkg> links into them)
+clone https://github.com/nina-ai-dev/nina-google-plugin.git nina-google-plugin main
 clone https://github.com/nina-ai-dev/nina-ha-integration.git acasa main
 clone https://github.com/nina-ai-dev/fsttm-live.git fsttm-live main
 clone https://github.com/metis-lang-dev/metis-lang.git perotheia-packages/metis-lang master
