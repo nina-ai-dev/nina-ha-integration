@@ -92,6 +92,7 @@
       if (path !== home) timer = setTimeout(() => go(home), tapped ? back * 2 : back);
     }
     go(q.get("page") && pages[q.get("page")] ? q.get("page") : home);
+    window.ninaGo = (path) => { if (pages[path]) go(path, true); }; // her shell's gear: this page's settings again, whatever tab was left open
     const viewOf = (e) => { const t = (conf.tools || {})[e.name]; if (!t) return null; return typeof t === "string" ? t : t[(e.args || {}).intent] || t["*"] || null; };
     ((window.__ninaStreams ||= {})[location.origin] ||= (() => { // her panel's one stream on this page (shared with the cards)
       const t = new EventTarget();

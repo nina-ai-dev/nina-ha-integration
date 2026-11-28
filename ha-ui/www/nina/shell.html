@@ -83,7 +83,16 @@
     // Home Assistant, once it answers
     const frame = document.getElementById("ha");
     let haUp = false;
-    const show = (url) => { if (frame.src !== url) frame.src = url; };
+    // the frame kept as it was when its address is the same: her own side page is sent back to the page asked for
+    // (the gear had found the tab last tapped there, Surprises, the tablet 2026-11-28)
+    const show = (url) => {
+      if (frame.src.endsWith(url) || frame.src === url) {
+        const page = new URL(url, location.href).searchParams.get("page");
+        try { if (page) frame.contentWindow?.ninaGo?.(page); } catch (e) { /* another origin: Home Assistant's */ }
+        return;
+      }
+      frame.src = url;
+    };
     frame.addEventListener("load", () => {
       if (!haUp && !(OWN && !document.body.classList.contains("ha"))) return;
       frame.classList.add("up");
