@@ -529,6 +529,7 @@ class NinaCard extends HTMLElement {
           window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }))));
       hub.start(this.panel);
       setInterval(() => this.render(), 5000);
+      if (window.NinaApp) setInterval(() => this.musicFollow(), 2000);
     }
   }
   connectedCallback() { if (/Firefox\//.test(navigator.userAgent)) this.setAttribute("gecko", ""); hub.cards.add(this); if (this.root) this.render(); this.animate(true); this.gl?.start(); }
@@ -597,9 +598,13 @@ class NinaCard extends HTMLElement {
     if (st === "error" || st === "refused") return; // her words say why; nothing to show
     this.guests ||= {};
     if (kind === "music") {
-      if (e.args?.action === "stop") { this.guestEnd("music"); return; }
-      if (e.args?.action === "volume" && this.guests.music) { this.guestTouch(); return; }
+      // her music rules (home_music: PLAY, SOMETHING, AGAIN, STOP, LOUDER, QUIETER) or the app's old radio tool (action)
+      const verb = String(e.args?.intent || e.args?.action || "").toUpperCase();
+      if (verb === "STOP") { this.guestEnd("music"); return; } // "I turn it off.": the card goes, no new one
+      if (verb === "LOUDER" || verb === "QUIETER" || verb === "VOLUME") { if (this.guests.music) this.guestTouch(); return; }
       const name = String(e.result?.text || "").replace(/^playing\s+/i, "") || "the radio";
+      this.lastStation = name;
+      if (this.stg?.what === "videos" && this.stg.playing) this.stg.cmd?.("pauseVideo"); // music asked for: the video pauses (a video stops the radio)
       this.guests.music = { kind, scene, title: "Music", sub: "ask for a kind of music, a station, or “something”", station: name, at: Date.now() };
     } else if (kind === "timers") {
       let end = 0, label = e.args?.label || "";
@@ -669,6 +674,17 @@ class NinaCard extends HTMLElement {
     };
     draw(); this.gTick = setInterval(draw, 1000);
   }
+  // musicFollow (in her app): the music's card follows the app's player, not only her tool calls: music she
+  // started some other way (her habits, a station after a station) gets its tab; music stopped anywhere loses it
+  // (2026-11-29, the user: "music card disappears but music still playing").
+  musicFollow() {
+    const on = window.NinaApp.get("radio");
+    this.guests ||= {};
+    if (on && !this.guests.music) {
+      this.guests.music = { kind: "music", scene: "music", title: "Music", sub: "ask for a kind of music, a station, or “something”", station: this.lastStation || "the radio", at: Date.now() };
+      if (this.openGuest !== "music") this.guestDock();
+    } else if (!on && this.guests.music && Date.now() - this.guests.music.at > 15000) this.guestEnd("music"); // a station loading: given 15 s
+  }
   running(key) { if (key === "stage") return !!this.stg; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : true) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
   guestTouch(sc) { // the open card stays 8 s more (running: then docks) or show_seconds (nothing running: then closes)
     sc ||= this.scenes || { show_seconds: 12 };
@@ -709,7 +725,7 @@ class NinaCard extends HTMLElement {
       b.addEventListener("click", () => this.guestOpen(k));
       return b;
     }));
-    if (this.guests?.music && !this.running("music")) delete this.guests.music; // stopped elsewhere (her card's ■ radio, a crash)
+    if (this.guests?.music && !this.running("music") && Date.now() - this.guests.music.at > 15000) delete this.guests.music; // stopped elsewhere (her card's ■ radio, a crash); a station still loading keeps it
   }
 
   // ---- the stage: videos and photos as a guest over her face (the user, 2026-11-28: the Home Assistant
