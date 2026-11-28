@@ -98,6 +98,11 @@ class NinaDomainCard extends HTMLElement {
   ha-card.bloom .caption { max-height: 120px; opacity: 1; }
   .inner { position: relative; margin-top: 8px; }
   .inner:empty { display: none; margin: 0; }
+  .mbtns { display: flex; gap: 10px; margin-top: 12px; }
+  .mbtns button { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+    color: #fff; background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+  .mbtns button:first-child { background: var(--nina-accent, #d9714e); }
+  .mbtns button:disabled { opacity: .5; }
   .vl { font-size: .92em; line-height: 1.35; margin: 4px 0; } .vl b { font-weight: 600; }
   ha-card.tall .vl { font-size: 1.02em; margin: 8px 0; }
   .swatches { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
@@ -195,6 +200,27 @@ class NinaDomainCard extends HTMLElement {
       return d;
     }));
     if (!ls.length && this.c.empty) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
+    if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
+  }
+  // musicButtons: her music rules' verbs from the card (her panel's music action): something, again, stop, quieter, louder
+  musicButtons() {
+    const svg = (p) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+    const all = [["something", "Play something", svg('<path d="M7 5l12 7-12 7z" fill="currentColor"/>')],
+      ["again", "The usual again", svg('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>')],
+      ["stop", "Stop", svg('<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>')],
+      ["quieter", "Quieter", svg('<path d="M6 12h12"/>')],
+      ["louder", "Louder", svg('<path d="M6 12h12M12 6v12"/>')]];
+    const row = document.createElement("div"); row.className = "mbtns";
+    for (const [verb, label, icon] of (this.c.compact ? all.filter(([v]) => v === "something" || v === "stop") : all)) {
+      const b = document.createElement("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = icon;
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation(); b.disabled = true;
+        fetch(`${bus.panel}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "music", arg: verb }) })
+          .then((r) => r.json()).then((r) => { if (r?.error) b.title = `${label}: ${r.error}`; }).catch(() => {}).finally(() => (b.disabled = false));
+      });
+      row.append(b);
+    }
+    return row;
   }
   connectedCallback() { bus.cards.add(this); this.showView?.(); }
   disconnectedCallback() { bus.cards.delete(this); }
