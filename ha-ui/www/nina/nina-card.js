@@ -69,6 +69,17 @@ const hub = window.__ninaHub || (window.__ninaHub = {
   listening: null,  // an utterance open (its seq): the dots, until its words come
   tent: new Set(),  // utterances over her voice: shown only once they are a barge-in
   part(seq) {
+    // a new utterance while the open bubble is no longer the last (her words, a note came after it): the open one
+    // is closed where it stands (its utterances kept, so a late final still corrects it) and the new one starts
+    // at the end, in the order spoken (Pascal, 2026-11-28: a later utterance had joined a bubble above her reply)
+    if (this.cur && this.msgs[this.msgs.length - 1] !== this.cur && !this.cur.parts.some((x) => x.seq === seq)) {
+      if (this.cur.parts.some((x) => x.text)) {
+        this.closed ||= new Map();
+        this.cur.parts.forEach((x) => { x.final = true; this.closed.set(x.seq, this.cur); });
+        this.cur.live = false; this.joined(); this.split = this.cur;
+      } else this.msgs = this.msgs.filter((m) => m !== this.cur); // nothing shown yet: no empty bubble left behind
+      this.cur = null;
+    }
     if (!this.cur) { this.cur = { cls: "user", text: "", parts: [], t: Date.now(), live: true }; this.msgs.push(this.cur); if (this.msgs.length > 50) this.msgs.shift(); }
     let p = this.cur.parts.find((x) => x.seq === seq);
     if (!p) { p = { seq, text: "", final: false }; this.cur.parts.push(p); }
@@ -153,12 +164,14 @@ const hub = window.__ninaHub || (window.__ninaHub = {
                 this.cur.parts.forEach((p) => this.closed.set(p.seq, this.cur));
                 if (this.closed.size > 200) this.closed = new Map([...this.closed].slice(-100));
                 const norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
-                if (norm(this.cur.parts.map((p) => p.text).join(" ")) !== norm(t)) this.cur.parts = [{ seq: 0, text: t, final: true }];
+                let tt = t; // a bubble closed above her reply (part) holds this turn's first words: not repeated here
+                if (this.split && norm(t).startsWith(norm(this.split.text))) tt = t.split(/\s+/).slice(this.split.text.split(/\s+/).length).join(" ") || t;
+                if (norm(this.cur.parts.map((p) => p.text).join(" ")) !== norm(tt)) this.cur.parts = [{ seq: 0, text: tt, final: true }];
                 this.cur.parts.forEach((p) => (p.final = true));
                 this.cur.live = false; this.joined(); this.cur = null; this.listening = null; this.emit();
               } else if (t && !(last && last.cls === "user" && last.text === t && Date.now() - last.t < 5000)) this.add("user", t); // a typed line: shown already; empty: only her note
             }
-            this.nina = null; this.said = ""; break;
+            this.nina = null; this.said = ""; this.split = null; break;
           case "said":
             this.said += e.text;
             if (!this.nina) this.nina = this.add("nina", this.said); else { this.nina.text = this.said.trim(); this.emit(); }
