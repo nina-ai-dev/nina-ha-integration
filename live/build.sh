@@ -20,6 +20,9 @@ W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT
 use="use (\n\t$A\n\t$R/nina-live\n"
 [ "${FSTTM_LOCAL:-}" = 1 ] && use="$use\t$R/fsttm-live\n"
+# her plugins' Go parts from their checkouts beside nina-narratives (persona-build.sh clones and pulls them): the
+# binding at the version of the plugin's domains
+for p in nina-google-plugin; do [ -f "$R/$p/go.mod" ] && use="$use\t$R/$p\n"; done
 # metis-agent's go.mod names the semantic world by a placeholder (a replace of its own, which a dependent does
 # not see): the workspace pins it to the version nina-live requires
 sw=github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go
