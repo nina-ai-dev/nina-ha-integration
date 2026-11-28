@@ -1387,8 +1387,10 @@ class NinaPluginsCard extends NinaBase {
     q(".addmk").addEventListener("click", () => { const v = q(".from").value.trim(); if (!v) return; q(".from").value = ""; this.act("plugin_market_add", v, "adding the marketplace…"); });
     q(".refresh").addEventListener("click", () => this.act("plugin_market_update", "", "checking the marketplaces…"));
     q(".restart").addEventListener("click", () => this.act("plugin_restart", "", "restarting: back in a few seconds"));
-    api("/api/state").then((s) => this.take(s.facts?.settings?.market)).catch(() => (q(".msg").textContent = "her panel is not reachable"));
-    stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings" && e.market) this.take(e.market); });
+    // the plugins she uses already (her deployment's, or installed: the settings event's plugins) show as in use
+    const inUse = (st) => { this.used = new Set((st?.plugins || []).map((p) => p.name)); };
+    api("/api/state").then((s) => { inUse(s.facts?.settings); this.take(s.facts?.settings?.market); }).catch(() => (q(".msg").textContent = "her panel is not reachable"));
+    stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings" && e.market) { inUse(e); this.take(e.market); } });
   }
   async act(action, arg, wait) {
     const m = this.root.querySelector(".msg");
@@ -1409,10 +1411,12 @@ class NinaPluginsCard extends NinaBase {
       const what = document.createElement("div"); what.className = "what";
       const b = document.createElement("b"); b.textContent = p.name;
       const pill = document.createElement("span"); pill.className = "pill" + (p.installed ? " ruled" : "");
-      pill.textContent = p.builtin ? "built in" : p.installed ? "installed" : (p.kind || "plugin");
+      const used = this.used?.has(p.name) && !p.installed; // her deployment's own (its config), not installed from here
+      pill.textContent = p.builtin ? "built in" : p.installed ? "installed" : used ? "in use" : (p.kind || "plugin");
+      if (used) pill.className = "pill ruled";
       const d = document.createElement("div"); d.textContent = (p.description || "") + (p.version ? ` · ${p.version}` : "") + (p.marketplace ? ` · from ${p.marketplace}` : "");
       what.append(b, pill, d); row.append(what);
-      if (!p.builtin) {
+      if (!p.builtin && !used) {
         const btn = document.createElement("button"); btn.className = p.installed ? "ghost" : "";
         btn.textContent = p.installed ? "Uninstall" : "Install";
         const id = p.marketplace ? `${p.name}@${p.marketplace}` : p.name;
