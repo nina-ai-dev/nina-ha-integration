@@ -1127,7 +1127,7 @@ class NinaSetupCard extends NinaBase {
     });
     q(".short").addEventListener("click", () => this.act("setup_done"));
     q(".close").addEventListener("click", () => this.act("setup_close"));
-    q(".narrate").addEventListener("change", (e) => { if (!e.target.checked) window.speechSynthesis?.cancel(); this.act("setup_narrate", e.target.checked ? "on" : "off"); });
+    q(".narrate").addEventListener("change", (e) => { if (!e.target.checked) { window.speechSynthesis?.cancel(); window.NinaApp?.hush?.(); } this.act("setup_narrate", e.target.checked ? "on" : "off"); });
     // Restart: she ends and her service starts her again (~5 s). The message stays and the button hides until her
     // stream is back (the first press had looked like nothing: its message cleared at once, Pascal 2026-11-28)
     q(".restart").addEventListener("click", async () => {
@@ -1165,9 +1165,10 @@ class NinaSetupCard extends NinaBase {
   // last; Firefox, or a browser without speech (her app's WebView may have none): the text alone. Only a card
   // on the screen speaks (a second page with the same card stays quiet), and only with "Nina says each step" on.
   speak(text) {
+    if (!text || !this.v?.narrate || document.visibilityState !== "visible" || !this.isConnected || this.offsetParent === null) return;
+    if (window.NinaApp?.say) { window.NinaApp.say(text); return; } // her app: the device's own voice (Android's text-to-speech; its WebView has none)
     const ss = window.speechSynthesis;
-    if (!text || !ss || /Firefox\//.test(navigator.userAgent)) return;
-    if (!this.v?.narrate || document.visibilityState !== "visible" || !this.isConnected || this.offsetParent === null) return;
+    if (!ss || /Firefox\//.test(navigator.userAgent)) return;
     const u = new SpeechSynthesisUtterance(text);
     const vs = ss.getVoices(), lang = (navigator.language || "en-US").toLowerCase();
     u.voice = vs.find((v) => /^en/i.test(v.lang) && /Google/i.test(v.name) && v.lang.toLowerCase() === lang)
