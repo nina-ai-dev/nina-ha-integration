@@ -1127,7 +1127,7 @@ class NinaSetupCard extends NinaBase {
     });
     q(".short").addEventListener("click", () => this.act("setup_done"));
     q(".close").addEventListener("click", () => this.act("setup_close"));
-    q(".narrate").addEventListener("change", (e) => this.act("setup_narrate", e.target.checked ? "on" : "off"));
+    q(".narrate").addEventListener("change", (e) => { if (!e.target.checked) window.speechSynthesis?.cancel(); this.act("setup_narrate", e.target.checked ? "on" : "off"); });
     // Restart: she ends and her service starts her again (~5 s). The message stays and the button hides until her
     // stream is back (the first press had looked like nothing: its message cleared at once, Pascal 2026-11-28)
     q(".restart").addEventListener("click", async () => {
@@ -1157,7 +1157,24 @@ class NinaSetupCard extends NinaBase {
       const e = JSON.parse(m.data);
       if (e.ev === "settings") this.take(e.setup);
       else if (e.ev === "wa_status") this.qr(e);
+      else if (e.ev === "setup_say") this.speak(e.text);
     });
+  }
+  // speak: her narration with the browser's own speech (the user, 2026-11-28: no Gemini Live during a first setup,
+  // there is no key yet). Chrome (and Chromium's): the Web Speech API, an English voice, a new line cutting the
+  // last; Firefox, or a browser without speech (her app's WebView may have none): the text alone. Only a card
+  // on the screen speaks (a second page with the same card stays quiet), and only with "Nina says each step" on.
+  speak(text) {
+    const ss = window.speechSynthesis;
+    if (!text || !ss || /Firefox\//.test(navigator.userAgent)) return;
+    if (!this.v?.narrate || document.visibilityState !== "visible" || !this.isConnected || this.offsetParent === null) return;
+    const u = new SpeechSynthesisUtterance(text);
+    const vs = ss.getVoices(), lang = (navigator.language || "en-US").toLowerCase();
+    u.voice = vs.find((v) => /^en/i.test(v.lang) && /Google/i.test(v.name) && v.lang.toLowerCase() === lang)
+      || vs.find((v) => /^en/i.test(v.lang) && /Google/i.test(v.name)) || vs.find((v) => /^en/i.test(v.lang)) || null;
+    u.lang = u.voice?.lang || "en-US"; u.rate = 1.0;
+    ss.cancel(); // a new step's words, not after the last one's
+    ss.speak(u);
   }
   // the one tab of the guide: each step's page in it (NinaApp.open on her tablet: its system browser)
   tab(url) {
