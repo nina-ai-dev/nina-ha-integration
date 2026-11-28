@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ibnHatab/nina-live/agenda"
+	"github.com/nina-ai-dev/nina-live/agenda"
 )
 
 // TestAgendaWritesReachHomeAssistant: on the real Home Assistant (NINA_LIVE_HA=1), the agenda's Home

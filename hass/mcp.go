@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ibnHatab/nina-live/mcp"
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
+	"github.com/nina-ai-dev/nina-live/mcp"
 )
 
 // MCP is Home Assistant through its MCP server, ha-mcp (acasa live/ha-mcp): the user's decision (2026-11-28),

@@ -7,11 +7,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ibnHatab/acasa/hass"
-	"github.com/ibnHatab/nina-live/agenda"
-	"github.com/ibnHatab/nina-live/app"
-	"github.com/ibnHatab/nina-live/core"
-	nlog "github.com/ibnHatab/nina-live/log"
+	"github.com/nina-ai-dev/nina-ha-integration/hass"
+	"github.com/nina-ai-dev/nina-live/agenda"
+	"github.com/nina-ai-dev/nina-live/app"
+	"github.com/nina-ai-dev/nina-live/core"
+	nlog "github.com/nina-ai-dev/nina-live/log"
 )
 
 // TestAReminderReachesTheGoogleCalendar: NINA_LIVE_GOOGLE="<summary>" puts that reminder on Nina's

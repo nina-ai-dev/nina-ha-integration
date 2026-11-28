@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/gorilla/websocket"
-	"github.com/ibnHatab/acasa/hass"
+	"github.com/nina-ai-dev/nina-ha-integration/hass"
 )
 
 // googleAlbums lists the Google Photos albums Home Assistant can show (its media source, as her

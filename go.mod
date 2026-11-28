@@ -1,13 +1,16 @@
-module github.com/ibnHatab/acasa
+module github.com/nina-ai-dev/nina-ha-integration
 
 go 1.26.0
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go v0.0.0-20261125151022-1489881ae95f
+	github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go v0.0.0-20261128025148-f1091e48d589
 )
 
-require gopkg.in/yaml.v3 v3.0.1
+require (
+	github.com/nina-ai-dev/nina-live v0.0.0-20261128180253-b0768c99b971
+	gopkg.in/yaml.v3 v3.0.1
+)
 
 require (
 	cloud.google.com/go v0.116.0 // indirect
@@ -23,9 +26,7 @@ require (
 	github.com/google/s2a-go v0.1.8 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/googleapis/enterprise-certificate-proxy v0.3.4 // indirect
-	github.com/ibnHatab/fsttm-live v0.0.0-20261127192215-74d14191a60d // indirect
 	github.com/ibnHatab/fsttm/go v0.0.0-20261122153613-e28e1af02c58 // indirect
-	github.com/ibnHatab/nina-live v0.0.0-20261127193616-149f773f2dbb
 	github.com/k2-fsa/sherpa-onnx-go v1.13.6 // indirect
 	github.com/k2-fsa/sherpa-onnx-go-linux v1.13.6 // indirect
 	github.com/k2-fsa/sherpa-onnx-go-macos v1.13.6 // indirect
@@ -33,8 +34,9 @@ require (
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/maxhawkins/go-webrtcvad v0.0.0-20210121163624-be60036f3083 // indirect
-	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261124103750-bf4ba976bc3d // indirect
+	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261128153557-961e00909032 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
+	github.com/nina-ai-dev/fsttm-live v0.0.0-20261128180100-080cda4a7ff7 // indirect
 	github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/rs/zerolog v1.35.1 // indirect

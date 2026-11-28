@@ -1,6 +1,6 @@
 # acasa — Nina adapted to a home or a role
 
-acasa takes Nina the persona ([nina-live](https://github.com/ibnHatab/nina-live)) and makes her live in one
+acasa takes Nina the persona ([nina-live](https://github.com/nina-ai-dev/nina-live)) and makes her live in one
 place: Home Assistant as her integration layer, her look and feel there, her machines' install and update,
 and each machine's configuration. nina-live knows nothing about any of this, so the persona can be embedded
 elsewhere; acasa is one adaptation (the home, and the office's `secretary` role).

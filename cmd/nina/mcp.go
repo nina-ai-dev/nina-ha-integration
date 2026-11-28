@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ibnHatab/acasa/hass"
-	"github.com/ibnHatab/nina-live/app"
-	"github.com/ibnHatab/nina-live/core"
-	"github.com/ibnHatab/nina-live/mcp"
-	"github.com/ibnHatab/nina-live/music"
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
+	"github.com/nina-ai-dev/nina-ha-integration/hass"
+	"github.com/nina-ai-dev/nina-live/app"
+	"github.com/nina-ai-dev/nina-live/core"
+	"github.com/nina-ai-dev/nina-live/mcp"
+	"github.com/nina-ai-dev/nina-live/music"
 )
 
 // MCPBackends: Home Assistant only through its MCP server, only for the home's devices and sensors (the user,

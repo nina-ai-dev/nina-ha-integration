@@ -18,12 +18,12 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/ibnHatab/acasa/hass"
-	"github.com/ibnHatab/nina-live/agenda"
-	"github.com/ibnHatab/nina-live/app"
-	"github.com/ibnHatab/nina-live/core"
-	"github.com/ibnHatab/nina-live/music"
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
+	"github.com/nina-ai-dev/nina-ha-integration/hass"
+	"github.com/nina-ai-dev/nina-live/agenda"
+	"github.com/nina-ai-dev/nina-live/app"
+	"github.com/nina-ai-dev/nina-live/core"
+	"github.com/nina-ai-dev/nina-live/music"
 	"gopkg.in/yaml.v3"
 )
 

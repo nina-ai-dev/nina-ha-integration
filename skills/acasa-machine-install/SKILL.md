@@ -23,7 +23,7 @@ downloads**; the agent runs commands and fills non-secret fields.
 ## 2. The machine (on the Pi as `nina`)
 
 ```sh
-sudo apt-get install -y -qq git && git clone -q https://github.com/ibnHatab/nina-ha-integration.git ~/repo/acasa && ~/repo/acasa/install/machine.sh
+sudo apt-get install -y -qq git && git clone -q https://github.com/nina-ai-dev/nina-ha-integration.git ~/repo/acasa && ~/repo/acasa/install/machine.sh
 ```
 
 Idempotent (re-run after a failure). Installs packages, Go (checksum-verified), the repos, Home
