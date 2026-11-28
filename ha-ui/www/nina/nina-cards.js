@@ -1360,7 +1360,84 @@ customElements.define("nina-media-card", NinaMediaCard);
 customElements.define("nina-chat-card", NinaChatCard);
 customElements.define("nina-whatsapp-card", NinaWhatsAppCard);
 customElements.define("nina-models-card", NinaModelsCard);
+// ---- her plugins: the marketplaces and what they offer (nina-live docs/design/marketplace.md) -----------------
+// Her settings page's Plugins section (nina-lead's market API; the user, 2026-11-28): the marketplaces (the official
+// one, and any the person added: adding one is trusting its owner), the plugins they list with Install or Uninstall
+// (built-in ones come with the app), and Restart once something changed (installed plugins load at her start).
+// All through her panel (plugin_… actions); the state comes in the settings event's market.
+//
+//   type: custom:nina-plugins-card
+class NinaPluginsCard extends NinaBase {
+  setConfig(c) {
+    this.c = c || {};
+    if (this.root) return;
+    this.style = `.mk { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: .9em; }
+      .mk .n { flex: 1; min-width: 0; } .mk .n div { font-size: .8em; color: rgba(255,255,255,.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .pl { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
+      .pl .what { flex: 1; min-width: 0; } .pl .what div { font-size: .85em; color: rgba(255,255,255,.78); }
+      .pl button { padding: 6px 14px; } .add { display: flex; gap: 8px; margin-top: 10px; } .add input { flex: 1; min-width: 0; }
+      h4 { margin: 12px 0 4px; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }`;
+    const el = this.frame("explain", 2, "mdi:brain", "Plugins", "what she can do, and where it comes from");
+    el.innerHTML = `<h4>Available</h4><div class="list"><div class="empty">…</div></div>
+      <h4>Marketplaces</h4><div class="mks"></div>
+      <div class="add"><input class="from" placeholder="owner/repo, a git URL, or a path" autocomplete="off"><button class="ghost addmk">Add</button></div>
+      <div class="note">Adding a marketplace means trusting its owner: its plugins' cards run on her screens.</div>
+      <div class="row"><button class="ghost refresh">Check again</button><button class="restart" style="display:none">Restart Nina</button><span class="note msg"></span></div>`;
+    const q = (x) => this.root.querySelector(x);
+    q(".addmk").addEventListener("click", () => { const v = q(".from").value.trim(); if (!v) return; q(".from").value = ""; this.act("plugin_market_add", v, "adding the marketplace…"); });
+    q(".refresh").addEventListener("click", () => this.act("plugin_market_update", "", "checking the marketplaces…"));
+    q(".restart").addEventListener("click", () => this.act("plugin_restart", "", "restarting: back in a few seconds"));
+    api("/api/state").then((s) => this.take(s.facts?.settings?.market)).catch(() => (q(".msg").textContent = "her panel is not reachable"));
+    stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings" && e.market) this.take(e.market); });
+  }
+  async act(action, arg, wait) {
+    const m = this.root.querySelector(".msg");
+    if (wait) m.textContent = wait;
+    const r = await api("/api/do", { action, arg: arg || "" }).catch((e) => ({ error: String(e) }));
+    m.textContent = r?.error ? r.error : (this.v?.last || "");
+    return r;
+  }
+  take(v) {
+    if (!v) { this.root.querySelector(".list").innerHTML = '<div class="empty">no marketplace on her panel (an older Nina)</div>'; return; }
+    this.v = v;
+    const q = (x) => this.root.querySelector(x);
+    q(".restart").style.display = v.restart ? "" : "none";
+    if (v.last) q(".msg").textContent = v.last;
+    const list = q(".list"); list.replaceChildren();
+    for (const p of v.available || []) {
+      const row = document.createElement("div"); row.className = "pl";
+      const what = document.createElement("div"); what.className = "what";
+      const b = document.createElement("b"); b.textContent = p.name;
+      const pill = document.createElement("span"); pill.className = "pill" + (p.installed ? " ruled" : "");
+      pill.textContent = p.builtin ? "built in" : p.installed ? "installed" : (p.kind || "plugin");
+      const d = document.createElement("div"); d.textContent = (p.description || "") + (p.version ? ` · ${p.version}` : "") + (p.marketplace ? ` · from ${p.marketplace}` : "");
+      what.append(b, pill, d); row.append(what);
+      if (!p.builtin) {
+        const btn = document.createElement("button"); btn.className = p.installed ? "ghost" : "";
+        btn.textContent = p.installed ? "Uninstall" : "Install";
+        const id = p.marketplace ? `${p.name}@${p.marketplace}` : p.name;
+        btn.addEventListener("click", () => p.installed ? this.act("plugin_uninstall", p.name, `uninstalling ${p.name}…`) : this.act("plugin_install", id, `installing ${p.name}…`));
+        row.append(btn);
+      }
+      list.append(row);
+    }
+    if (!(v.available || []).length) list.innerHTML = '<div class="empty">no plugins listed yet: Check again</div>';
+    const mks = q(".mks"); mks.replaceChildren();
+    for (const mk of v.marketplaces || []) {
+      const row = document.createElement("div"); row.className = "mk";
+      const n = document.createElement("div"); n.className = "n";
+      const b = document.createElement("b"); b.textContent = mk.name;
+      const sub = document.createElement("div"); sub.textContent = mk.from + (mk.commit ? ` · ${String(mk.commit).slice(0, 7)}` : "");
+      n.append(b); if (mk.official) { const o = document.createElement("span"); o.className = "pill ruled"; o.textContent = "official"; n.append(o); } n.append(sub);
+      row.append(n);
+      if (!mk.official) { const rm = document.createElement("button"); rm.className = "ghost"; rm.textContent = "Remove";
+        rm.addEventListener("click", () => this.act("plugin_market_remove", mk.name, `removing ${mk.name}…`)); row.append(rm); }
+      mks.append(row);
+    }
+  }
+}
 customElements.define("nina-setup-card", NinaSetupCard);
+customElements.define("nina-plugins-card", NinaPluginsCard);
 window.customCards = window.customCards || [];
 window.customCards.push(
   { type: "nina-settings-card", name: "Nina: settings", description: "Her name, persona, voice and temperament." },
