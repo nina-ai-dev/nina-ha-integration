@@ -37,7 +37,13 @@
     const AGENDA = "^(calendar|list|todo)", WEATHER = "^weather", MUSIC = "^media_player", TIMERS = "^timer";
     const D = (c) => ["nina-domain-card", c];
     // the pages: the dashboard's views (dashboards/nina.yaml), each card's Home Assistant card replaced by her lines
-    const PAGES = [
+    // her own pages (the persona's, every deployment's), and the plugins' (docs/design/plugin-cards.md: each plugin's
+    // web/cards.json, told by her panel in the settings event's plugins). A panel that tells no plugins (older than
+    // them) gets the pages as they were (LEGACY), so nothing changes before it does.
+    const CORE_HOME = [["clock"],
+      D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather." }),
+      D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS })];
+    const LEGACY = [
       { path: "home", title: "Home", icon: "mdi:home-heart", cards: [
         ["clock"],
         D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather." }),
@@ -60,6 +66,22 @@
       { path: "settings", title: "Settings", icon: "mdi:account-cog", cards: [
         ["nina-setup-card", {}], ["nina-settings-card", {}], ["nina-bubble-card", { room: 5 }], ["nina-whatsapp-card", {}], ["nina-models-card", {}], ["nina-activity-card", { list_height: "420px" }]] }, // the Nina view of her Home Assistant screen (dashboards/home.yaml)
     ];
+    const CORE_TAIL = LEGACY.filter((p) => ["weather", "surprises", "settings"].includes(p.path));
+    const state = await fetch("/api/state").then((r) => r.json()).catch(() => ({}));
+    const told = state.facts?.settings?.plugins; // [{name, title, web, cards}] or undefined (a panel before plugins)
+    const pluginTools = {};
+    let PAGES = LEGACY;
+    if (Array.isArray(told)) {
+      const home = { path: "home", title: "Home", icon: "mdi:home-heart", cards: [...CORE_HOME] }, theirs = [];
+      for (const p of told) {
+        const c = p.cards || {};
+        for (const m of c.modules || []) await import(new URL(m, new URL(p.web, location.href)).href).catch((e) => console.warn("plugin", p.name, m, e));
+        home.cards.push(...(c.home || []));
+        theirs.push(...(c.pages || []));
+        Object.assign(pluginTools, c.tools || {});
+      }
+      PAGES = [home, ...theirs, ...CORE_TAIL];
+    }
     const make = ([tag, conf]) => {
       if (tag === "clock") {
         const d = document.createElement("div"); d.className = "clock";
@@ -93,6 +115,7 @@
     }
     go(q.get("page") && pages[q.get("page")] ? q.get("page") : home);
     window.ninaGo = (path) => { if (pages[path]) go(path, true); }; // her shell's gear: this page's settings again, whatever tab was left open
+    if (Array.isArray(told)) conf.tools = { ...(conf.tools || {}), ...pluginTools }; // each plugin's tools bring its pages up
     const viewOf = (e) => { const t = (conf.tools || {})[e.name]; if (!t) return null; return typeof t === "string" ? t : t[(e.args || {}).intent] || t["*"] || null; };
     ((window.__ninaStreams ||= {})[location.origin] ||= (() => { // her panel's one stream on this page (shared with the cards)
       const t = new EventTarget();
