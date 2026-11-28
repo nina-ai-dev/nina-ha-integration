@@ -23,6 +23,7 @@ import (
 	"github.com/nina-ai-dev/nina-live/agenda"
 	"github.com/nina-ai-dev/nina-live/app"
 	"github.com/nina-ai-dev/nina-live/core"
+	_ "github.com/nina-ai-dev/nina-live/googleplugin" // her Google Services plugin (registers google-services)
 	"github.com/nina-ai-dev/nina-live/music"
 	"gopkg.in/yaml.v3"
 )
