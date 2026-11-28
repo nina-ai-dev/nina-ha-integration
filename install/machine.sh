@@ -2,7 +2,7 @@
 # machine.sh: a Nina machine from a fresh Raspberry Pi OS (trixie) card (skill acasa-machine-install, step 2;
 # written on the office Pi "pero", 2026-11-25). Run on the Pi as nina, from a clone of acasa:
 #
-#   sudo apt-get install -y -qq git && git clone -q https://github.com/ibnHatab/acasa.git ~/repo/acasa && ~/repo/acasa/install/machine.sh
+#   sudo apt-get install -y -qq git && git clone -q https://github.com/ibnHatab/nina-ha-integration.git ~/repo/acasa && ~/repo/acasa/install/machine.sh
 #   (Lite has no git)
 #
 # For Raspberry Pi OS **Lite** (64-bit, trixie): the kiosk is ha-pi-kiosk's bare labwc session, as
@@ -60,7 +60,7 @@ clone() { [ -d "$R/$2/.git" ] || git clone -q -b "$3" "$1" "$R/$2"; echo "$2 $(g
 mkdir -p "$R/perotheia-packages"
 clone https://github.com/ibnHatab/nina-live.git nina-live main
 clone https://github.com/ibnHatab/nina-narratives.git nina-narratives main   # her rules (nina-live catalog/domains links into it)
-clone https://github.com/ibnHatab/acasa.git acasa main
+clone https://github.com/ibnHatab/nina-ha-integration.git acasa main
 clone https://github.com/ibnHatab/fsttm-live.git fsttm-live main
 clone https://github.com/metis-lang-dev/metis-lang.git perotheia-packages/metis-lang master
 clone https://github.com/metis-lang-dev/metis-loop.git perotheia-packages/metis-loop master
