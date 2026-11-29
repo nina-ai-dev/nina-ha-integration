@@ -572,7 +572,7 @@ const Stage = window.__ninaStage ||= {
       <button data-f="prev" title="Previous">⏮</button><button class="main" data-f="play" title="Play or pause">⏸</button>
       <button data-f="next" title="Next">⏭</button>
       ${what === "videos" ? `<button data-f="mute" title="Sound on or off">🔊</button><input type="range" min="0" max="100" value="${this.vol}" title="Volume">` : ""}
-      <span class="sp"></span><button data-f="full" title="Full screen">⛶</button><button data-f="size" title="Smaller or larger">⤡</button><button data-f="close" title="Close">✕</button></div></div>`;
+      <span class="sp"></span><button data-f="full" title="Full screen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-f="size" title="Smaller or larger"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 20h5v-5M4 4l7 7M20 20l-7-7"/></svg></button><button data-f="close" title="Close">✕</button></div></div>`;
     this.root = root;
     const body = root.querySelector(".body");
     const pip = root.querySelector(".pip");
@@ -743,7 +743,7 @@ class NinaMediaCard extends HTMLElement {
     </style><ha-card><div class="bg"><img alt=""><img class="off" alt=""></div>
       <div class="body"><div class="head"><div class="icon"><ha-icon icon="${this.c.icon}"></ha-icon></div>
         <div><div class="title">${this.c.title}</div><div class="sub"></div></div></div></div>
-      <button class="go" title="Large on the screen">${w === "photos" ? "⤢" : "▶"}</button>
+      <button class="go" title="Large on the screen">${w === "photos" ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>' : "▶"}</button>
       <div class="gone">on the screen ↗</div></ha-card>`;
     const card = this.root.querySelector("ha-card");
     card.style.setProperty("--h", this.c.height);
