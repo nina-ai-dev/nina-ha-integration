@@ -1490,13 +1490,13 @@ class NinaPluginsCard extends NinaBase {
       const b = document.createElement("b"); b.textContent = p.name;
       const pill = document.createElement("span"); pill.className = "pill" + (p.installed ? " ruled" : "");
       const used = this.used?.has(p.name) && !p.installed; // her deployment's own (its config), not installed from here
-      pill.textContent = p.builtin ? "built in" : p.installed ? "installed" : used ? "in use" : (p.kind || "plugin");
+      pill.textContent = p.builtin ? (p.installed ? "built in, updated" : "built in") : p.installed ? "installed" : used ? "in use" : (p.kind || "plugin");
       if (used) pill.className = "pill ruled";
       const d = document.createElement("div"); d.textContent = (p.description || "") + (p.version ? ` · ${p.version}` : "") + (p.marketplace ? ` · from ${p.marketplace}` : "");
       what.append(b, pill, d); row.append(what);
-      if (!p.builtin && !used) {
+      if ((!p.builtin || p.upgradable) && !used) { // a builtin with a data part: its update installs here, uninstalled it is the app's own again
         const btn = document.createElement("button"); btn.className = p.installed ? "ghost" : "";
-        btn.textContent = p.installed ? "Uninstall" : "Install";
+        btn.textContent = p.builtin ? (p.installed ? "Use the app's own" : "Update") : p.installed ? "Uninstall" : "Install";
         const id = p.marketplace ? `${p.name}@${p.marketplace}` : p.name;
         btn.addEventListener("click", () => p.installed ? this.act("plugin_uninstall", p.name, `uninstalling ${p.name}…`) : this.act("plugin_install", id, `installing ${p.name}…`));
         row.append(btn);
