@@ -73,15 +73,19 @@
     const pluginTools = {};
     let PAGES = LEGACY;
     if (Array.isArray(told)) {
-      const home = { path: "home", title: "Home", icon: "mdi:home-heart", cards: [...CORE_HOME] }, theirs = [];
+      const home = { path: "home", title: "Home", icon: "mdi:home-heart", cards: [...CORE_HOME] }, theirs = [], theirSettings = [];
       for (const p of told) {
         const c = p.cards || {};
         for (const m of c.modules || []) await import(new URL(m, new URL(p.web, location.href)).href).catch((e) => console.warn("plugin", p.name, m, e));
         home.cards.push(...(c.home || []));
+        theirSettings.push(...(c.settings || [])); // its cards on her settings page (communication: her WhatsApp card)
         theirs.push(...(c.pages || []));
         Object.assign(pluginTools, c.tools || {});
       }
-      PAGES = [home, ...theirs, ...CORE_TAIL];
+      // her settings page: her own cards, a plugin's only when it is in (the WhatsApp card comes with the communication plugin)
+      const tail = CORE_TAIL.map((p) => p.path !== "settings" ? p
+        : { ...p, cards: [...p.cards.filter(([tag]) => tag !== "nina-whatsapp-card").slice(0, -1), ...theirSettings, p.cards[p.cards.length - 1]] });
+      PAGES = [home, ...theirs, ...tail];
     }
     const make = ([tag, conf]) => {
       if (tag === "clock") {
