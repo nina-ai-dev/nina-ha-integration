@@ -54,6 +54,14 @@ func main() {
 	if err := yaml.Unmarshal(b, &c); err != nil {
 		stdlog.Fatalf("%s: %v", *cfgPath, err)
 	}
+	// Home Assistant's address and token from its plugin's settings card (her Settings, kept in ~/.config/nina/plugins/
+	// home-assistant/), over nina.yaml's hass: (the fallback); the endpoint only: its devices stay behind her rules
+	if u := app.PluginConfig("home-assistant")["url"]; u != "" {
+		c.Hass.URL = u
+	}
+	if f := app.PluginSecretFile("home-assistant", "token"); f != "" {
+		c.Hass.Token = f
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	// the home's map, before anything reads it: discovered from Home Assistant's registries (home.discover), else

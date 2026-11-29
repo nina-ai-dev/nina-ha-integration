@@ -1407,9 +1407,14 @@ class NinaPluginsCard extends NinaBase {
       .pl { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
       .pl .what { flex: 1; min-width: 0; } .pl .what div { font-size: .85em; color: rgba(255,255,255,.78); }
       .pl button { padding: 6px 14px; } .add { display: flex; gap: 8px; margin-top: 10px; } .add input { flex: 1; min-width: 0; }
-      h4 { margin: 12px 0 4px; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }`;
+      h4 { margin: 12px 0 4px; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }
+      .set { padding: 8px 0 10px; border-bottom: 1px solid rgba(255,255,255,.1); } .set > b { display: block; margin-bottom: 6px; }
+      .set label { display: block; font-size: .85em; margin: 6px 0 2px; color: rgba(255,255,255,.85); }
+      .set label small { color: rgba(255,255,255,.55); margin-left: 6px; } .set input { width: 100%; box-sizing: border-box; }
+      .set .row { margin-top: 8px; }`;
     const el = this.frame("explain", 2, "mdi:brain", "Plugins", "what she can do, and where it comes from");
     el.innerHTML = `<h4>Available</h4><div class="list"><div class="empty">…</div></div>
+      <h4 class="seth" style="display:none">Their settings</h4><div class="sets"></div>
       <h4>Marketplaces</h4><div class="mks"></div>
       <div class="add"><input class="from" placeholder="owner/repo, a git URL, or a path" autocomplete="off"><button class="ghost addmk">Add</button></div>
       <div class="note">Adding a marketplace means trusting its owner: its plugins' cards run on her screens.</div>
@@ -1429,6 +1434,47 @@ class NinaPluginsCard extends NinaBase {
     const r = await api("/api/do", { action, arg: arg || "" }).catch((e) => ({ error: String(e) }));
     m.textContent = r?.error ? r.error : (this.v?.last || "");
     return r;
+  }
+  // settings: each plugin's own settings card (nina-live app/pluginconfig.go: the fields its plugin.yaml declares); a
+  // secret shows only as set or not, typed only to replace it; a form being edited is not redrawn under the fingers
+  settings(cards) {
+    const box = this.root.querySelector(".sets");
+    this.root.querySelector(".seth").style.display = cards.length ? "" : "none";
+    this.editing ||= new Set();
+    const keep = new Map([...box.children].map((el) => [el.dataset.name, el]));
+    box.replaceChildren(...cards.map((c) => {
+      if (this.editing.has(c.name) && keep.get(c.name)) return keep.get(c.name);
+      const form = document.createElement("div"); form.className = "set"; form.dataset.name = c.name;
+      const t = document.createElement("b"); t.textContent = c.name; form.append(t);
+      const inputs = {};
+      for (const f of c.fields || []) {
+        const l = document.createElement("label"); l.textContent = f.label;
+        if (f.kind === "secret") { const sm = document.createElement("small"); sm.textContent = f.set ? "set" : "not set"; l.append(sm); }
+        const i = document.createElement("input"); i.autocomplete = "off"; i.spellcheck = false;
+        i.type = f.kind === "secret" ? "password" : f.kind === "url" ? "url" : "text";
+        if (f.kind === "secret") i.placeholder = f.set ? "kept: type to replace" : "paste it here";
+        else { i.value = f.value || ""; i.placeholder = f.default || ""; }
+        if (f.help) i.title = f.help;
+        i.addEventListener("input", () => this.editing.add(c.name));
+        inputs[f.key] = i; form.append(l, i);
+      }
+      const row = document.createElement("div"); row.className = "row";
+      const save = document.createElement("button"); save.textContent = "Save";
+      save.addEventListener("click", async () => {
+        const values = {};
+        for (const f of c.fields || []) { const v = inputs[f.key].value.trim(); if (f.kind !== "secret" || v) values[f.key] = v; }
+        const r = await this.act("plugin_config", JSON.stringify({ plugin: c.name, values }), `keeping ${c.name}'s settings…`);
+        if (!r?.error) { this.editing.delete(c.name); for (const f of c.fields || []) if (f.kind === "secret") inputs[f.key].value = ""; }
+      });
+      row.append(save);
+      for (const f of (c.fields || []).filter((f) => f.kind === "secret" && f.set)) {
+        const clr = document.createElement("button"); clr.className = "ghost"; clr.textContent = `Forget the ${f.key}`;
+        clr.addEventListener("click", () => this.act("plugin_config", JSON.stringify({ plugin: c.name, values: { [f.key]: "-" } }), `forgetting ${c.name}'s ${f.key}…`));
+        row.append(clr);
+      }
+      form.append(row);
+      return form;
+    }));
   }
   take(v) {
     if (!v) { this.root.querySelector(".list").innerHTML = '<div class="empty">no marketplace on her panel (an older Nina)</div>'; return; }
@@ -1458,6 +1504,7 @@ class NinaPluginsCard extends NinaBase {
       list.append(row);
     }
     if (!(v.available || []).length) list.innerHTML = '<div class="empty">no plugins listed yet: Check again</div>';
+    this.settings(v.settings || []);
     const mks = q(".mks"); mks.replaceChildren();
     for (const mk of v.marketplaces || []) {
       const row = document.createElement("div"); row.className = "mk";
