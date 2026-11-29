@@ -1121,7 +1121,9 @@ class NinaSetupCard extends NinaBase {
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    const el = this.frame("agenda", 2, "mdi:key-chain", "Her setup", "her Google services and her WhatsApp");
+    // only: the steps a plugin's own card shows (Google's card: ["google"]), titled as the plugin; skip: the steps other
+    // cards show (her own Setup card leaves out what a plugin's card has)
+    const el = this.frame("agenda", 2, this.c.icon || "mdi:key-chain", this.c.title || "Her setup", this.c.subtitle || "her keys and what she is given");
     if (this.c.list_height) this.root.querySelector("ha-card").style.setProperty("--list-height", this.c.list_height);
     el.innerHTML = `
       <div class="guide">
@@ -1273,7 +1275,8 @@ class NinaSetupCard extends NinaBase {
     // the integrations: what each gives her, whether it works, Add
     const box = q(".ints"); box.replaceChildren();
     const ok = Object.fromEntries((v.integrations || []).map((i) => [i.id, i.status?.ok]));
-    for (const it of v.integrations || []) {
+    const only = this.c.only ? new Set(this.c.only) : null, skip = new Set(this.c.skip || []);
+    for (const it of (v.integrations || []).filter((i) => (only ? only.has(i.id) : !skip.has(i.id)))) {
       const row = document.createElement("div"); row.className = "item";
       const what = document.createElement("div"); what.className = "what";
       const b = document.createElement("b"); b.textContent = it.title;

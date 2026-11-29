@@ -84,7 +84,9 @@
       }
       // her settings page: her own cards, a plugin's only when it is in (the WhatsApp card comes with the communication plugin)
       const tail = CORE_TAIL.map((p) => p.path !== "settings" ? p
-        : { ...p, cards: [...p.cards.filter(([tag]) => tag !== "nina-whatsapp-card").slice(0, -1), ...theirSettings, p.cards[p.cards.length - 1]] });
+        : { ...p, cards: [...p.cards.filter(([tag]) => tag !== "nina-whatsapp-card").slice(0, -1).map(([tag, conf]) => tag === "nina-setup-card"
+              ? [tag, { ...conf, skip: theirSettings.flatMap(([t, c]) => (t === "nina-setup-card" && c.only) || []) }] : [tag, conf]), // her Setup without a plugin card's steps
+            ...theirSettings, p.cards[p.cards.length - 1]] });
       PAGES = [home, ...theirs, ...tail];
     }
     const make = ([tag, conf]) => {
