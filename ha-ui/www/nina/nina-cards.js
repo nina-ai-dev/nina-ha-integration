@@ -1411,7 +1411,8 @@ class NinaPluginsCard extends NinaBase {
     q(".restart").style.display = v.restart ? "" : "none";
     if (v.last) q(".msg").textContent = v.last;
     const list = q(".list"); list.replaceChildren();
-    for (const p of v.available || []) {
+    const has = new Set(v.has || []); // what this deployment has: a plugin needing more is not offered (installed ones stay)
+    for (const p of (v.available || []).filter((p) => p.installed || !(p.needs || []).some((n) => !has.has(n)))) {
       const row = document.createElement("div"); row.className = "pl";
       const what = document.createElement("div"); what.className = "what";
       const b = document.createElement("b"); b.textContent = p.name;

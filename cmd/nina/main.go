@@ -19,11 +19,11 @@ import (
 	"time"
 
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
+	_ "github.com/nina-ai-dev/nina-google-plugin/binding" // her Google Services plugin (registers google-services)
 	"github.com/nina-ai-dev/nina-ha-integration/hass"
 	"github.com/nina-ai-dev/nina-live/agenda"
 	"github.com/nina-ai-dev/nina-live/app"
 	"github.com/nina-ai-dev/nina-live/core"
-	_ "github.com/nina-ai-dev/nina-google-plugin/binding" // her Google Services plugin (registers google-services)
 	"github.com/nina-ai-dev/nina-live/music"
 	"gopkg.in/yaml.v3"
 )
@@ -86,6 +86,7 @@ func Backends(ha *hass.Client, m *semhome.Map) app.Backends {
 	}
 	obs := hass.NewObserver(ha) // Home Assistant's standard classes: weather, lists, calendars, timers, people, players
 	return app.Backends{
+		Has:    []string{"hass"}, // for the plugins' needs: this deployment has a Home Assistant
 		Device: hass.NewDevice(ha, m),
 		Agenda: agenda.HA{Call: call, Response: func(ctx context.Context, domain, service string, data map[string]any) (map[string]json.RawMessage, error) {
 			return ha.Service(ctx, domain, service, data, true)
