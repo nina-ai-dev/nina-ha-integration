@@ -1276,7 +1276,9 @@ class NinaSetupCard extends NinaBase {
     const box = q(".ints"); box.replaceChildren();
     const ok = Object.fromEntries((v.integrations || []).map((i) => [i.id, i.status?.ok]));
     const only = this.c.only ? new Set(this.c.only) : null, skip = new Set(this.c.skip || []);
-    for (const it of (v.integrations || []).filter((i) => (only ? only.has(i.id) : !skip.has(i.id)))) {
+    const shown = (v.integrations || []).filter((i) => (only ? only.has(i.id) : !skip.has(i.id)));
+    this.style.display = shown.length ? "" : "none"; // no step of its own left (each plugin's card has its own): no card
+    for (const it of shown) {
       const row = document.createElement("div"); row.className = "item";
       const what = document.createElement("div"); what.className = "what";
       const b = document.createElement("b"); b.textContent = it.title;
