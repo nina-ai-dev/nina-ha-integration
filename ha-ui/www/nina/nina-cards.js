@@ -828,7 +828,7 @@ class NinaChatCard extends HTMLElement {
       .msgs { user-select: text; -webkit-user-select: text; }
       :host([chat]) .msgs { display: flex; flex-direction: column; min-height: 420px; max-height: 70vh; overflow-y: auto; gap: 6px; }
       :host([chat]) .box { display: flex; flex-direction: column; gap: 6px; }
-      :host([chat]) .msgs > :first-child { margin-top: auto; } /* filling up from the bottom (justify-content would cut the top off once it scrolls) */
+      :host([chat]) .msgs > .box:nth-child(2) { margin-top: auto; } /* the chat's name on top, its messages filling up from the bottom (justify-content would cut the top off once it scrolls) */
       :host([chat]) .m { max-width: 82%; align-self: flex-start; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 6px 10px; overflow-wrap: anywhere; }
       :host([chat]) .m.me { align-self: flex-end; background: rgba(217,119,87,.25); border-radius: 12px 12px 4px 12px; }
       :host([chat]) .m b { display: block; font-size: .8em; opacity: .85; margin-bottom: 1px; }
@@ -883,7 +883,7 @@ class NinaChatCard extends HTMLElement {
   render(el, msgs) {
     const esc = (t) => String(t || "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
     if (!msgs.length) { el.innerHTML = `<div class="empty">nothing written yet</div>`; return; }
-    let day = ""; const copy = this.c.copy;
+    let day = ""; const copy = this.c.copy, mine = this.c.all ? "you" : ""; // the groups' page: this number's messages are the person's (she answers only the self chat)
     el.innerHTML = msgs.map((m) => {
       const d = new Date(m.at), today = new Date().toDateString() === d.toDateString();
       // its date and time: the time alone today; a day's name and date before (a line for each new day in a chat)
@@ -896,7 +896,7 @@ class NinaChatCard extends HTMLElement {
     function render1(m, t) {
       const body = m.text ? esc(m.text) : `<i>[${esc(m.kind)}]</i>`;
       const cp = copy && m.text ? `<button class="cp" data-text="${esc(m.text).replace(/"/g, "&quot;")}">Copy</button>` : "";
-      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? "Nina" : m.from || "someone")}</b> ${body}<span class="t">${t}</span>${cp}</div>`;
+      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? (mine || "Nina") : m.from || "someone")}</b> ${body}<span class="t">${t}</span>${cp}</div>`;
     }
   }
   // copyOut: a message's text to the clipboard (the async API where the page may; else a selected textarea)
