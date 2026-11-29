@@ -112,6 +112,8 @@ github.com/nina-ai-dev/fsttm-live v0.0.0-20261129000101-09cc5b79e52d h1:ePgMXwM8
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261129000101-09cc5b79e52d/go.mod h1:jqRi2+1b/6zY8/5vpFXBTpYvGZ7iPCbrnLfDRQ1sNpU=
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261129095221-eb9eabfd821a h1:IGq6Z/111Cq2m0cVy6atOB+V4ocnYqL4QU0dwKVV4kY=
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261129095221-eb9eabfd821a/go.mod h1:3WCwLEemRFS3PKcLT03YZ6J4EjR3VgD9lxUWxl4NBmI=
+github.com/nina-ai-dev/fsttm-live v0.0.0-20261129144042-40444c5abe31 h1:CC4mKxRLrDj33l92zAPU8G6ec4t2dCBJyRHZDxhZv/w=
+github.com/nina-ai-dev/fsttm-live v0.0.0-20261129144042-40444c5abe31/go.mod h1:3WCwLEemRFS3PKcLT03YZ6J4EjR3VgD9lxUWxl4NBmI=
 github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347 h1:xKOm697y6vw3ulNqUoBjvxW8w25Y0z8tylDAGvo46Qo=
 github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347/go.mod h1:b5fm0EppwCzze/zFs4Jhvlmcxk0k5NmRB/IJvrALH2E=
 github.com/nina-ai-dev/nina-live v0.0.0-20261128193419-33a1bf1e616c h1:bCthXC4XnY80Sjc5WK8pwsXYw3HEZmD+eA54m7AceDA=
@@ -122,6 +124,8 @@ github.com/nina-ai-dev/nina-live v0.0.0-20261129132600-feb6a219e6ce h1:bYsSKAx9M
 github.com/nina-ai-dev/nina-live v0.0.0-20261129132600-feb6a219e6ce/go.mod h1:CM2MI8LoCOBTmrNc/1hZDloGqoOHjGS3yZKWzseXA8s=
 github.com/nina-ai-dev/nina-live v0.0.0-20261129142408-3d54ab7e7168 h1:wk2ACwHUgm+M1yPcxA3Zsniqx/9kXdikFsthi2XPaO0=
 github.com/nina-ai-dev/nina-live v0.0.0-20261129142408-3d54ab7e7168/go.mod h1:CM2MI8LoCOBTmrNc/1hZDloGqoOHjGS3yZKWzseXA8s=
+github.com/nina-ai-dev/nina-live v0.0.0-20261129144122-f24b3d986ccd h1:BCVgmmnXZSy4zuCk6xAS0myMb4iS7lH112ZgJR/cCWI=
+github.com/nina-ai-dev/nina-live v0.0.0-20261129144122-f24b3d986ccd/go.mod h1:b9+QBIF4lWtP+QEqMwd/l9XCYhSjS7LK8c1a3jl9IQk=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab h1:Hn5vlRa0Br9/K866ZafCFIHz6M+xTnbV3sqMrPsT6pE=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
