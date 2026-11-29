@@ -1467,6 +1467,15 @@ class NinaPluginsCard extends NinaBase {
         if (!r?.error) { this.editing.delete(c.name); for (const f of c.fields || []) if (f.kind === "secret") inputs[f.key].value = ""; }
       });
       row.append(save);
+      if (c.test) { // its own check with what is saved: Home Assistant connects and discovers, and says what it found
+        const test = document.createElement("button"); test.className = "ghost"; test.textContent = "Test";
+        test.addEventListener("click", async () => {
+          if (this.editing.has(c.name)) { this.root.querySelector(".msg").textContent = "save first, then Test"; return; }
+          const r = await this.act("plugin_test", c.name, `testing ${c.name}…`);
+          if (!r?.error && this.v?.last) this.root.querySelector(".msg").textContent = this.v.last;
+        });
+        row.append(test);
+      }
       for (const f of (c.fields || []).filter((f) => f.kind === "secret" && f.set)) {
         const clr = document.createElement("button"); clr.className = "ghost"; clr.textContent = `Forget the ${f.key}`;
         clr.addEventListener("click", () => this.act("plugin_config", JSON.stringify({ plugin: c.name, values: { [f.key]: "-" } }), `forgetting ${c.name}'s ${f.key}…`));
