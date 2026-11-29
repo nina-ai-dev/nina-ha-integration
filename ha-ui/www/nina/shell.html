@@ -17,7 +17,10 @@
      Remote (2026-11-25, the user: from outside, through Tailscale, just Nina: no status panel; Home
      Assistant behind the house button): on https (the tailnet's serve), a narrow screen or ?remote,
      her card takes the whole page with a line to write to her, Home Assistant is the Pi's on the same
-     host's port 8443, loaded only when asked for and not sent back after ten minutes. -->
+     host's port 8443, loaded only when asked for and not sent back after ten minutes.
+
+     Split (2026-11-29): her app on a tablet turned on its side (landscape, 800 px wide or more) shows her own side
+     page beside her, as on a wide screen; turned upright again she has the whole screen. -->
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nina</title>
 <style>
@@ -48,6 +51,11 @@
   body.remote #nina { width: 100%; padding: 0; }
   body.remote #side { display: none; }
   body.remote.ha #side { display: block; }
+  /* a tablet on its side (her app, the user 2026-11-29): her face on the left, her cards on the right, as Home
+     Assistant's screen does; upright she has the whole screen and her cards come over her */
+  body.remote.split #nina { width: 46%; }
+  body.remote.split #side { display: block; left: 46%; }
+  body.remote.split.ha #side { left: 0; }
 </style></head>
 <body>
   <div id="nina"></div>
@@ -111,6 +119,7 @@
       document.body.classList.toggle("ha", m === "ha");
       if (REMOTE) { // Home Assistant full, kept until "Nina"; her screen alone otherwise
         if (m === "ha") { haUp = true; frame.classList.add("up"); document.getElementById("wait").classList.add("gone"); show(FULL); }
+        else if (split) show(SIDE); // on its side: her cards again beside her
         return;
       }
       if (m === "ha" ? haUp : (haUp || OWN)) show(m === "ha" ? FULL : SIDE);
@@ -126,7 +135,22 @@
       }, 1000);
     };
     document.getElementById("soon").addEventListener("click", () => mode("ha"));
-    window.__ninaShell = { mode, faceStage: REMOTE }; // the card's ⌂ button; faceStage: who shows the videos and photos (her face's stage on a narrow screen, the side page's beside her on a wide one)
+    // split: her app's tablet on its side, her side page beside her (her own pages only: Home Assistant's stays behind ⌂)
+    let split = false;
+    const layout = () => {
+      const s = REMOTE && OWN && innerWidth >= 800 && innerWidth > innerHeight;
+      if (s === split) return;
+      split = s;
+      document.body.classList.toggle("split", s);
+      if (s && !document.body.classList.contains("ha")) {
+        show(SIDE); frame.classList.add("up"); document.getElementById("wait").classList.add("gone");
+      }
+    };
+    addEventListener("resize", layout);
+    // the card's ⌂ button; faceStage: who shows the videos and photos (her face's stage when she has the screen alone,
+    // the side page's when it is beside her), asked at each video: a tablet turned over changes it
+    window.__ninaShell = { mode, get faceStage() { return REMOTE && !split; } };
+    layout();
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}
     const listen = () => {
