@@ -977,7 +977,8 @@ class NinaWhatsAppCard extends NinaBase {
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    const el = this.frame("agenda", 2, "mdi:whatsapp", "WhatsApp", "her linked device and the groups on her screen");
+    // its title from the config: the communication plugin shows it as its card, "Communication"
+    const el = this.frame("agenda", 2, "mdi:whatsapp", this.c?.title || "WhatsApp", this.c?.subtitle || "her linked device and the groups on her screen");
     el.innerHTML = `
       <div class="st">…</div>
       <div class="row acts"><button class="link">Link a device</button><button class="ghost unlink">Unlink</button><button class="danger sure" style="display:none">Unlink: sure?</button><span class="note msg"></span></div>
@@ -1414,7 +1415,7 @@ class NinaPluginsCard extends NinaBase {
       .set .row { margin-top: 8px; }`;
     const el = this.frame("explain", 2, "mdi:brain", "Plugins", "what she can do, and where it comes from");
     el.innerHTML = `<h4>Available</h4><div class="list"><div class="empty">…</div></div>
-      <h4 class="seth" style="display:none">Their settings</h4><div class="sets"></div>
+
       <h4>Marketplaces</h4><div class="mks"></div>
       <div class="add"><input class="from" placeholder="owner/repo, a git URL, or a path" autocomplete="off"><button class="ghost addmk">Add</button></div>
       <div class="note">Adding a marketplace means trusting its owner: its plugins' cards run on her screens.</div>
@@ -1513,7 +1514,7 @@ class NinaPluginsCard extends NinaBase {
       list.append(row);
     }
     if (!(v.available || []).length) list.innerHTML = '<div class="empty">no plugins listed yet: Check again</div>';
-    this.settings(v.settings || []);
+    // a plugin's settings are its own card on her settings page (added with it), not here: this card lists and installs
     const mks = q(".mks"); mks.replaceChildren();
     for (const mk of v.marketplaces || []) {
       const row = document.createElement("div"); row.className = "mk";
