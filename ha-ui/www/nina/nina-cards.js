@@ -58,7 +58,7 @@ class NinaBase extends HTMLElement {
   frame(scene, frames, icon, title, sub) {
     this.sceneName = null;
     this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>${SCHEME}${this.style || ""}</style><ha-card><div class="bg"></div><div class="body">
+    this.root.innerHTML = `<style>${SCHEME}${this.css || ""}</style><ha-card><div class="bg"></div><div class="body">
       <div class="head"><div class="icon"><ha-icon icon="${icon}"></ha-icon></div><div><div class="title">${title}</div><div class="sub">${sub || ""}</div></div></div>
       <div class="content"></div></div></ha-card>`;
     if (this.c?.focus) this.root.querySelector("ha-card").style.setProperty("--focus", this.c.focus);
@@ -1402,7 +1402,7 @@ class NinaPluginsCard extends NinaBase {
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    this.style = `.mk { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: .9em; }
+    this.css = `.mk { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: .9em; }
       .mk .n { flex: 1; min-width: 0; } .mk .n div { font-size: .8em; color: rgba(255,255,255,.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .pl { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
       .pl .what { flex: 1; min-width: 0; } .pl .what div { font-size: .85em; color: rgba(255,255,255,.78); }
