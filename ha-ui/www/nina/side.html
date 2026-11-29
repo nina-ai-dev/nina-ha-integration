@@ -127,6 +127,14 @@
         es.onerror = () => { es.close(); t.dispatchEvent(new Event("down")); setTimeout(open, 5000); };
       };
       open(); return t;
-    })()).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "tool") { const v = viewOf(e); if (v && pages[v]) go(v); } });
+    })()).addEventListener("ev", (m) => {
+      const e = JSON.parse(m.data);
+      if (e.ev === "tool") { const v = viewOf(e); if (v && pages[v]) go(v); }
+      // her screen tool's weather: her Weather page, when this page is beside her (her face shows it when she is alone)
+      if (e.ev === "stage" && e.show === "weather" && pages.weather) {
+        let face = false; try { face = window.parent !== window && !!window.parent.__ninaShell?.faceStage; } catch { /* another origin */ }
+        if (!face) go("weather");
+      }
+    });
   </script>
 </body></html>

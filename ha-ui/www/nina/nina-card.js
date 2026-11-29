@@ -741,6 +741,7 @@ class NinaCard extends HTMLElement {
   // opening): it is watched, not glanced at. Docked, a video plays on and a slideshow holds; × closes it.
   // Her voice and the person speaking duck the video to a quarter, as the radio is ducked.
   stageIcon() {
+    if (this.stg?.what === "weather") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 19z"/></svg>';
     return this.stg?.what === "videos"
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></svg>'
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.5"/></svg>';
@@ -758,7 +759,7 @@ class NinaCard extends HTMLElement {
       else if ((s === "pause") === !!this.stg.playing) this.stageAct("play");
       return;
     }
-    if (s === "videos" || s === "photos") this.stageOpen(s, e);
+    if (s === "videos" || s === "photos" || s === "weather") this.stageOpen(s, e);
   }
   stageOpen(what, o) {
     this.stageEnd(true);
@@ -766,10 +767,21 @@ class NinaCard extends HTMLElement {
     const st = this.stg = { what, playing: true, muted: false, vol: 70, duck: false, min: false, at: Date.now() };
     const q = (x) => this.root.querySelector(x), body = q(".sbody");
     q(".stage .gicon").innerHTML = this.stageIcon();
-    q(".stage .gtitle").textContent = o.title || (what === "videos" ? "Videos" : "Photos");
-    q(".stage .gsub").textContent = what === "videos" ? (o.videos?.length ? `${o.videos.length} found` : "") : (o.album || "Nina's gallery");
+    q(".stage .gtitle").textContent = o.title || ({ videos: "Videos", weather: "Weather" })[what] || "Photos";
+    q(".stage .gsub").textContent = what === "videos" ? (o.videos?.length ? `${o.videos.length} found` : "") : what === "weather" ? "the coming days" : (o.album || "Nina's gallery");
     q(".scount").textContent = "";
-    if (what === "videos") {
+    const sctl = q(".sctl"); if (sctl) sctl.style.visibility = what === "weather" ? "hidden" : ""; // nothing to play or step through
+    if (what === "weather") { // her forecast graph (nina-weather.js), as on her Weather page: asked for, or what she was asked
+      st.playing = false;
+      body.innerHTML = "";
+      import(`${ASSETS}nina-weather.js`).then(() => {
+        if (this.stg !== st) return;
+        const w = document.createElement("nina-weather-card");
+        w.setConfig({ panel: this.c.panel || location.origin });
+        w.style.cssText = "display:block;height:100%;overflow:auto";
+        body.append(w);
+      }).catch(() => (body.textContent = "the forecast could not be loaded"));
+    } else if (what === "videos") {
       const v = this.c.videos || { playlist: "PLSh0S6uPqqgA" }; // her own playlist (the Claudia videos), as on her Home Assistant screen
       const p = new URLSearchParams({ autoplay: 1, mute: 1, loop: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, enablejsapi: 1, origin: location.origin });
       let src;
