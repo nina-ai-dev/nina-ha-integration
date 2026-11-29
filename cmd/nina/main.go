@@ -18,7 +18,8 @@ import (
 	"time"
 
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
-	_ "github.com/nina-ai-dev/nina-google-plugin/binding" // her Google Services plugin (registers google-services)
+	_ "github.com/nina-ai-dev/nina-communication-plugin/binding" // her communication plugin: WhatsApp (registers communication)
+	_ "github.com/nina-ai-dev/nina-google-plugin/binding"        // her Google Services plugin (registers google-services)
 	"github.com/nina-ai-dev/nina-ha-integration/hass"
 	"github.com/nina-ai-dev/nina-live/agenda"
 	"github.com/nina-ai-dev/nina-live/app"
