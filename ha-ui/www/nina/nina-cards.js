@@ -478,7 +478,12 @@ class NinaVideoCard extends HTMLElement {
 //   type: custom:nina-stage-card
 //   videos: {playlist: PLSh0S6uPqqgA}          # or video: <id>
 //   photos: {album: "Nina's gallery", interval: 10}
-//   pause: media_player.music_player_daemon    # paused when a video starts (optional)
+//   pause: media_player.music_player_daemon    # paused when a video starts, only where her panel does not take
+//                                              # stage_audio (an older Nina): her rules decide it now
+//
+// One sound at a time (the user, 2026-11-29): the stage tells Nina when a video plays with its sound and when it
+// stops (her action stage_audio, "SCREEN on|off", again every 30 s while on). Her music's rules pause the radio for
+// it and bring it back after; while it is heard her voice wants her name for every turn (the mic hears the song).
 // sideOfFaceStage: this page is the side page inside her shell, and the shell's face card has the stage (a narrow screen)
 function sideOfFaceStage() {
   try { return window.parent !== window && !!window.parent.__ninaShell?.faceStage; } catch { return false; }
@@ -497,6 +502,7 @@ const stageStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => 
 
 const Stage = window.__ninaStage ||= {
   conf: null, el: null, what: null, big: true, vol: 60, duck: false,
+  sid: "s" + Math.random().toString(36).slice(2, 8), heard: false, beat: null, // this screen, and what it told Nina
   cards: {}, confs: {}, // the docked cards (nina-media-card) and their configs, by what they show
   cfg(what) { return this.confs[what] || this.conf?.[what]; },
   pauseOf(what) { return this.confs[what + ":pause"] || this.conf?.pause; },
@@ -619,11 +625,26 @@ const Stage = window.__ninaStage ||= {
     };
     this.stopHello = () => clearInterval(hello);
     window.addEventListener("message", this.onMsg);
+  },
+  // audio: whether this screen's video is heard (playing, not muted, not at nothing), told to Nina on each change
+  audio(gone) {
+    const on = !gone && this.what === "videos" && !!this.playing && !this.muted && this.vol > 0;
+    if (on === this.heard) return;
+    this.heard = on;
+    clearInterval(this.beat);
+    this.beat = null;
+    const tell = () => fetch(`${this.panel}/api/do`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stage_audio", arg: `${this.sid} ${this.heard ? "on" : "off"}` }) })
+      .then((r) => r.json()).then((r) => { if (r?.error) this.fallback(); }).catch(() => this.fallback());
+    tell();
+    if (on) this.beat = setInterval(tell, 30000);
+  },
+  // fallback: her panel did not take it (an older Nina, or unreachable): the stage pauses the radio itself, as it did
+  fallback() {
     const pause = this.pauseOf("videos");
-    if (pause) { // the radio stops for the video
-      const h = this.hass(), st = h?.states[pause]?.state;
-      if (st === "playing") h.callService("media_player", "media_pause", { entity_id: pause });
-    }
+    if (!pause || !this.heard) return;
+    const h = this.hass(), st = h?.states[pause]?.state;
+    if (st === "playing") h.callService("media_player", "media_pause", { entity_id: pause });
   },
   photos(body) {
     const p = document.createElement("nina-photos-card");
@@ -637,12 +658,14 @@ const Stage = window.__ninaStage ||= {
     p.onMode = (m) => { this.playing = m === "show"; this.mark(); }; // its machine moves the ⏸ ▶
   },
   volume() { // the slider's level, a quarter of it while she or the person speaks
+    this.audio(); // at nothing: not heard
     if (!this.cmd || this.what !== "videos") return;
     if (this.muted) { this.cmd("mute"); return; }
     this.cmd("unMute");
     this.cmd("setVolume", [Math.round(this.duck ? this.vol / 4 : this.vol)]);
   },
   mark() {
+    this.audio();
     const r = this.root; if (!r) return;
     r.querySelector('[data-f="play"]').textContent = this.playing ? "⏸" : "▶";
     const m = r.querySelector('[data-f="mute"]'); if (m) m.textContent = this.muted ? "🔇" : "🔊";
@@ -681,6 +704,7 @@ const Stage = window.__ninaStage ||= {
     const el = this.el, what = this.what, pip = this.root?.querySelector(".pip"), card = this.docked(what);
     this.el = this.root = this.cmd = this.onMsg = this.pics = this.stopHello = null;
     this.what = null;
+    this.audio(); // closed: not heard any more
     if (now || !pip) { el.remove(); this.cards[what]?.away(false); return; }
     if (card) {
       const r = card.getBoundingClientRect();
@@ -690,6 +714,8 @@ const Stage = window.__ninaStage ||= {
     } else { pip.style.opacity = 0; setTimeout(() => el.remove(), 320); }
   },
 };
+
+addEventListener("pagehide", () => Stage.audio(true)); // the page left (a reload, the kiosk's next page): not heard
 
 class NinaStageCard extends HTMLElement {
   setConfig(c) {
