@@ -174,7 +174,7 @@ class NinaSettingsCard extends NinaBase {
 // the bubble until she is comfortable there, Save: the slope is fitted to the points.
 const MAX_GAIN = 12; // fsttm-live audio.MaxGain
 class NinaBubbleCard extends NinaBase {
-  get style() {
+  get css() {
     return `.plan { width: 100%; display: block; border-radius: 12px; background: rgba(0,0,0,.35); touch-action: none; cursor: crosshair; }
       .plan .grid { stroke: rgba(255,255,255,.08); stroke-width: .02; }
       .plan .wall { fill: none; stroke: rgba(255,255,255,.35); stroke-width: .05; }
@@ -963,7 +963,7 @@ class NinaSurprisesCard extends NinaBase {
 // (the first ticked: the WhatsApp card's); how she answers is her config's (whatsapp.answer), shown
 // only: on a person's own number she must never start answering their contacts from a screen.
 class NinaWhatsAppCard extends NinaBase {
-  get style() { // the shadow root's own rules (a getter: HTMLElement.style is the host's inline style)
+  get css() { // the shadow root's own rules (a getter: HTMLElement.style is the host's inline style)
     return `
       .st { font-size: .95em; margin: 4px 0 8px; } .st b { font-weight: 600; }
       .qr { display: none; text-align: center; margin: 8px 0; } .qr img { width: 240px; height: 240px; background: #fff; padding: 10px; border-radius: 12px; }
@@ -1068,7 +1068,7 @@ class NinaWhatsAppCard extends NinaBase {
 // proves it before Next; a step the person cannot do is skipped. A key is pasted here, checked, then kept
 // (chmod 600, the old one beside it); nothing secret comes back to this page (nina-live setup/).
 class NinaSetupCard extends NinaBase {
-  get style() {
+  get css() {
     return `
       .ints .item { align-items: center; } .ints .what { cursor: default; }
       .pill.ok { background: #5d8a5b; } .pill.bad { background: #a3402a; } .pill.opt { background: rgba(255,255,255,.12); }
@@ -1320,7 +1320,7 @@ class NinaSetupCard extends NinaBase {
 // moved up or down; the first on is tried first, a busy or silent one hands over to the next. Saved
 // with her settings; "Her config's" goes back to the file's order.
 class NinaModelsCard extends NinaBase {
-  get style() {
+  get css() {
     return `
       .ml { background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 8px; }
       .m { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: .92em; }
