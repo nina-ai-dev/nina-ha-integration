@@ -105,6 +105,8 @@ class NinaDomainCard extends HTMLElement {
   .mbtns button:disabled { opacity: .5; }
   .vl { font-size: .92em; line-height: 1.35; margin: 4px 0; } .vl b { font-weight: 600; }
   ha-card.tall .vl { font-size: 1.02em; margin: 8px 0; }
+  .vl.list ol { margin: 4px 0 0; padding-left: 1.7em; } .vl.list li { margin: 3px 0; padding-left: 2px; }
+  .vl.list li .at { display: block; font-size: .78em; opacity: .6; } .vl.list .none { opacity: .6; font-size: .9em; }
   .swatches { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .swatches:empty { display: none; }
   .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); cursor: pointer; padding: 0;
@@ -193,6 +195,7 @@ class NinaDomainCard extends HTMLElement {
     const re = this.c.view ? new RegExp(this.c.view) : null, box = this.root.querySelector(".inner");
     const ls = re ? (bus.view || []).filter((l) => re.test(l.key)) : [];
     box.replaceChildren(...ls.slice(0, this.c.compact ? 2 : 12).map((l) => {
+      if (Array.isArray(l.items) && !this.c.compact) return this.listOf(l); // a list: numbered, from the top, each with its time
       const d = document.createElement("div"), i = l.text.indexOf(":");
       d.className = "vl";
       if (i > 0 && i < 40) { const b = document.createElement("b"); b.textContent = l.text.slice(0, i); d.append(b, l.text.slice(i)); }
@@ -201,6 +204,26 @@ class NinaDomainCard extends HTMLElement {
     }));
     if (!ls.length && this.c.empty) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
     if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
+  }
+  // listOf: a to-do list line with its items: its name, then its items numbered in the list's order, each with when it
+  // was put there (the time alone today, else the day) and its due day
+  listOf(l) {
+    const wrap = document.createElement("div"); wrap.className = "vl list";
+    const h = document.createElement("b"); h.textContent = l.text.slice(0, Math.max(0, l.text.indexOf(":"))) || "List"; wrap.append(h);
+    if (!l.items.length) { const e = document.createElement("div"); e.className = "none"; e.textContent = "nothing on it"; wrap.append(e); return wrap; }
+    const ol = document.createElement("ol");
+    const when = (iso) => {
+      const d = new Date(iso); if (!iso || isNaN(d) || d.getFullYear() < 2000) return "";
+      return new Date().toDateString() === d.toDateString() ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        : d.toLocaleDateString([], { day: "numeric", month: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    };
+    for (const it of l.items) {
+      const li = document.createElement("li"), t = document.createElement("span"), m = document.createElement("span");
+      t.textContent = it.text; m.className = "at";
+      m.textContent = [when(it.at), it.due ? "due " + new Date(it.due + "T12:00").toLocaleDateString([], { day: "numeric", month: "short" }) : ""].filter(Boolean).join(" · ");
+      li.append(t, m); ol.append(li);
+    }
+    wrap.append(ol); return wrap;
   }
   // musicButtons: her music rules' verbs from the card (her panel's music action): something, again, stop, quieter, louder
   musicButtons() {
