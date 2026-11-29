@@ -825,7 +825,15 @@ class NinaChatCard extends HTMLElement {
       .m { font-size: .9em; line-height: 1.3; } .m b { font-weight: 600; } .m .t { color: rgba(255,255,255,.55); font-size: .8em; margin-left: 6px; }
       .m.me b { color: #f0a37f; } .m.to b::after { content: " → Nina"; font-weight: 400; color: rgba(255,255,255,.55); }
       .empty { color: rgba(255,255,255,.65); font-size: .9em; }
-      .msgs { user-select: text; -webkit-user-select: text; } .chat { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 10px 0 2px; font-weight: 600; }
+      .msgs { user-select: text; -webkit-user-select: text; }
+      :host([chat]) .msgs { display: flex; flex-direction: column; min-height: 420px; max-height: 70vh; overflow-y: auto; gap: 6px; }
+      :host([chat]) .box { display: flex; flex-direction: column; gap: 6px; }
+      :host([chat]) .msgs > :first-child { margin-top: auto; } /* filling up from the bottom (justify-content would cut the top off once it scrolls) */
+      :host([chat]) .m { max-width: 82%; align-self: flex-start; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 6px 10px; overflow-wrap: anywhere; }
+      :host([chat]) .m.me { align-self: flex-end; background: rgba(217,119,87,.25); border-radius: 12px 12px 4px 12px; }
+      :host([chat]) .m b { display: block; font-size: .8em; opacity: .85; margin-bottom: 1px; }
+      :host([chat]) .m .t { display: block; text-align: right; margin: 2px 0 0; }
+      :host([chat]) .day { align-self: center; font-size: .75em; opacity: .55; margin: 6px 0 2px; } .chat { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 10px 0 2px; font-weight: 600; }
       .m .cp { margin-left: 8px; border: 0; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: .78em; cursor: pointer;
                background: rgba(255,255,255,.12); color: #f3eee8; } .m .cp.ok { background: #6aa84f; }
     </style><ha-card><div class="bg"><img alt="" src="${ASSETS}scenes/${this.c.scene}/1.webp"></div><div class="body">
@@ -855,11 +863,13 @@ class NinaChatCard extends HTMLElement {
       const el = this.root.querySelector(".msgs");
       if (!chats.length) return this.say("no group shown yet: tick one in the Communication card (her settings)");
       el.innerHTML = "";
+      this.setAttribute("chat", ""); // a chat: bubbles, the newest at the bottom
       for (const ch of chats) {
         const h = document.createElement("div"); h.className = "chat"; h.textContent = ch.name || "a chat";
-        const box = document.createElement("div"); this.render(box, (ch.messages || []).slice(-this.c.lines));
+        const box = document.createElement("div"); box.className = "box"; this.render(box, (ch.messages || []).slice(-this.c.lines));
         el.append(h, box);
       }
+      el.scrollTop = el.scrollHeight; // the end of the conversation in view
       return;
     }
     const chat = this.c.chat ? chats.find((c) => (c.name || "").toLowerCase() === this.c.chat.toLowerCase()) : chats[0];
@@ -873,12 +883,21 @@ class NinaChatCard extends HTMLElement {
   render(el, msgs) {
     const esc = (t) => String(t || "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
     if (!msgs.length) { el.innerHTML = `<div class="empty">nothing written yet</div>`; return; }
+    let day = ""; const copy = this.c.copy;
     el.innerHTML = msgs.map((m) => {
-      const t = new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      const body = m.text ? esc(m.text) : `<i>[${esc(m.kind)}]</i>`;
-      const cp = this.c.copy && m.text ? `<button class="cp" data-text="${esc(m.text).replace(/"/g, "&quot;")}">Copy</button>` : "";
-      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? "Nina" : m.from || "someone")}</b> ${body}<span class="t">${t}</span>${cp}</div>`;
+      const d = new Date(m.at), today = new Date().toDateString() === d.toDateString();
+      // its date and time: the time alone today; a day's name and date before (a line for each new day in a chat)
+      const t = (today ? "" : d.toLocaleDateString([], { weekday: "short", day: "numeric", month: "short" }) + " ") + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const dk = d.toDateString(), sep = this.c.all && dk !== day ? `<div class="day">${today ? "today" : d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</div>` : "";
+      day = dk;
+      return sep + render1(m, t);
     }).join("");
+    return;
+    function render1(m, t) {
+      const body = m.text ? esc(m.text) : `<i>[${esc(m.kind)}]</i>`;
+      const cp = copy && m.text ? `<button class="cp" data-text="${esc(m.text).replace(/"/g, "&quot;")}">Copy</button>` : "";
+      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? "Nina" : m.from || "someone")}</b> ${body}<span class="t">${t}</span>${cp}</div>`;
+    }
   }
   // copyOut: a message's text to the clipboard (the async API where the page may; else a selected textarea)
   async copyOut(b) {
