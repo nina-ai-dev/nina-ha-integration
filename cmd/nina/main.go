@@ -56,11 +56,10 @@ func main() {
 	}
 	// Home Assistant's address and token from its plugin's settings card (her Settings, kept in ~/.config/nina/plugins/
 	// home-assistant/), over nina.yaml's hass: (the fallback); the endpoint only: its devices stay behind her rules
-	if u := app.PluginConfig("home-assistant")["url"]; u != "" {
-		c.Hass.URL = u
-	}
-	if f := app.PluginSecretFile("home-assistant", "token"); f != "" {
-		c.Hass.Token = f
+	// the two together or neither: the plugin's address only with the plugin's own token, never with nina.yaml's (a
+	// token must not go to an address set from her panel, which takes actions from the LAN; nina-lead's review)
+	if u, f := app.PluginConfig("home-assistant")["url"], app.PluginSecretFile("home-assistant", "token"); u != "" && f != "" {
+		c.Hass.URL, c.Hass.Token = u, f
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
