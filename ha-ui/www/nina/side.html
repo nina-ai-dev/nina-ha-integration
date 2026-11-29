@@ -27,6 +27,7 @@
     import "./nina-shim.js";
     import "./nina-domain-card.js";
     import "./nina-cards.js";
+    import "./nina-weather.js";
     const q = new URLSearchParams(location.search);
     const playlist = q.get("playlist") || "PLSh0S6uPqqgA"; // the Claudia videos, as on her Home Assistant screen
     const swatches = [ // the bedroom light's colours (Alexa's names): a swatch asks Nina, as if said
@@ -60,7 +61,7 @@
       { path: "agenda", title: "Agenda", icon: "mdi:calendar-heart", cards: [
         D({ scene: "agenda", title: "Agenda", icon: "mdi:calendar-heart", height: "584px", view: AGENDA, empty: "Nothing in the calendar or the lists." })] },
       { path: "weather", title: "Weather", icon: "mdi:weather-partly-cloudy", cards: [
-        D({ scene: "weather", title: "Weather", icon: "mdi:weather-partly-cloudy", height: "584px", view: WEATHER, empty: "No forecast yet." })] },
+        ["nina-weather-card", {}]] }, // today, then the meteogram (nina-weather.js: Met.no through her panel's weather_series)
       { path: "surprises", title: "Surprises", icon: "mdi:flag", cards: [
         ["nina-surprises-card", { list_height: "210px" }], ["nina-activity-card", { list_height: "170px" }]] },
       { path: "settings", title: "Settings", icon: "mdi:account-cog", cards: [
