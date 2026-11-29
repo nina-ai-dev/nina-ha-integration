@@ -181,7 +181,9 @@ const hub = window.__ninaHub || (window.__ninaHub = {
             if (!this.nina && e.said) this.add("nina", e.said); else if (this.nina) { this.nina.text = (e.said || this.said).trim(); this.emit(); }
             this.nina = null; this.said = ""; break;
           case "prefs": this.prefs = e.prefs; this.emit(); break;
-          case "persona": if (e.artwork && e.artwork !== this.persona) { const had = this.persona; this.persona = e.artwork; if (had) this.cue("persona"); this.emit(); } break;
+          case "persona":
+            try { if (e.artwork) localStorage.setItem("nina.persona", e.artwork); } catch { /* no storage */ }
+            if (e.artwork && e.artwork !== this.persona) { const had = this.persona; this.persona = e.artwork; if (had) this.cue("persona"); this.emit(); } break;
           case "surprises": { const was = this.surprises?.unseen || 0; this.surprises = { unseen: e.unseen || 0, open: e.open || 0 }; if (this.surprises.unseen > was) this.cue("surprise"); this.emit(); break; }
           case "tool": this.cue(e.name); this.cards.forEach((c) => c.guest?.(e)); break;
           case "stage": this.cards.forEach((c) => c.stageEv?.(e)); break; // her screen tool: videos, photos, close, ⏮ ⏭ ⏸ ▶
@@ -547,7 +549,10 @@ class NinaCard extends HTMLElement {
       const asked = new URLSearchParams(location.search).get("persona");
       const hers = this._hass?.states?.["sensor.nina_persona"]?.state;
       const d = new Date(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-      const name = [asked, want, hub.persona, hers].find((n) => names.includes(n)) || names[(day * 7 + d.getFullYear()) % names.length];
+      // her look as she last told it on this screen (kept: a start shows her look of the moment, not a guess by the date
+      // that was the same at every start that day, until her first evaluation arrives; the user, 2026-11-29)
+      let kept = null; try { kept = localStorage.getItem("nina.persona"); } catch { /* no storage */ }
+      const name = [asked, want, hub.persona, hers, kept].find((n) => names.includes(n)) || names[(day * 7 + d.getFullYear()) % names.length];
       this.persona = name; this.pinned = names.includes(asked); this.names = names;
       dir = `${ASSETS}personas/${name}`;
     }
