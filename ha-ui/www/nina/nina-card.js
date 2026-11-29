@@ -865,7 +865,7 @@ class NinaCard extends HTMLElement {
     if (on === !!this.heard) return;
     this.heard = on;
     clearInterval(this.audioBeat); this.audioBeat = null;
-    const tell = () => fetch(`${this.c.panel || location.origin}/api/do`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+    const tell = () => fetch(`${this.panel}/api/do`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ action: "stage_audio", arg: `${this.sid} ${this.heard ? "on" : "off"}` }) })
       .then((r) => r.json()).then((r) => { if (r?.error) this.stageAudioFallback(); }).catch(() => this.stageAudioFallback());
     tell();
