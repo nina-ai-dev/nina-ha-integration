@@ -479,6 +479,10 @@ class NinaVideoCard extends HTMLElement {
 //   videos: {playlist: PLSh0S6uPqqgA}          # or video: <id>
 //   photos: {album: "Nina's gallery", interval: 10}
 //   pause: media_player.music_player_daemon    # paused when a video starts (optional)
+// sideOfFaceStage: this page is the side page inside her shell, and the shell's face card has the stage (a narrow screen)
+function sideOfFaceStage() {
+  try { return window.parent !== window && !!window.parent.__ninaShell?.faceStage; } catch { return false; }
+}
 const stageStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
   const t = new EventTarget();
   const open = () => {
@@ -514,6 +518,7 @@ const Stage = window.__ninaStage ||= {
     const s = stageStream(panel);
     s.addEventListener("ev", (m) => {
       const e = JSON.parse(m.data);
+      if (e.ev === "stage" && sideOfFaceStage()) return; // her face's stage shows them (the shell on a narrow screen): one stage, not two
       if (e.ev === "stage") { // what her screen tool found: videos (ids), a playlist, an album
         if (e.show === "close") this.close();
         else if (this.el && (e.show === "full" || e.show === "window")) { if (!!this.full !== (e.show === "full")) this.act("full"); }

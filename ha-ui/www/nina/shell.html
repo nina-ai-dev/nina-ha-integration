@@ -69,7 +69,7 @@
 
     // Nina's card: her panel is this page's own origin
     const card = document.createElement("nina-card");
-    card.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: REMOTE, remote: REMOTE }); // remote: the mic and voice buttons are this device's
+    card.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: REMOTE, remote: REMOTE }); // remote: the mic and voice buttons are this device's
     document.getElementById("nina").appendChild(card);
 
     // the clock while the house wakes up
@@ -126,7 +126,7 @@
       }, 1000);
     };
     document.getElementById("soon").addEventListener("click", () => mode("ha"));
-    window.__ninaShell = { mode }; // the card's ⌂ button
+    window.__ninaShell = { mode, faceStage: REMOTE }; // the card's ⌂ button; faceStage: who shows the videos and photos (her face's stage on a narrow screen, the side page's beside her on a wide one)
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}
     const listen = () => {

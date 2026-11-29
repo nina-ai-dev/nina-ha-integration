@@ -748,6 +748,7 @@ class NinaCard extends HTMLElement {
   }
   stageEv(e) {
     if (!window.NinaApp && !this.c.guests) return;
+    if (this.c.stage === false) return; // the side page beside her shows them (shell.html on a wide screen): one stage, not two
     const s = e.show;
     if (s === "close") return this.stageEnd();
     if (s === "full" || s === "window") { if (this.stg) { if (this.stg.min) this.stageShow(); this.stageFull(s === "full"); } return; }
