@@ -118,7 +118,10 @@ class NinaWeatherCard extends HTMLElement {
   </div>
   <div class="src"></div>
 </div>`;
-    this.panel = this.c.panel || location.origin;
+    // her panel: this page's own origin when it is her panel's (side.html, port 8770), else her panel beside the host
+    // (Home Assistant's dashboards on 8123, as the other cards find it); https: the tailnet's serve
+    this.panel = this.c.panel || (location.port === "8770" ? location.origin
+      : location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`);
   }
   connectedCallback() {
     if (this.listening) return;

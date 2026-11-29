@@ -138,16 +138,7 @@ views:
       - type: horizontal-stack
         cards:
           - *nina
-          - type: custom:nina-domain-card
-            scene: weather
-            title: Weather
-            icon: mdi:weather-partly-cloudy
-            height: 584px
-            card:
-              type: vertical-stack
-              cards:
-                - {type: weather-forecast, entity: weather.home, forecast_type: daily, show_current: true, show_forecast: true}
-                - {type: weather-forecast, entity: weather.home, forecast_type: hourly, show_current: false, show_forecast: true}
+          - type: custom:nina-weather-card   # today, then the meteogram (Met.no through her panel), as on her own side page
 
   - title: Surprises
     path: surprises
