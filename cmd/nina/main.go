@@ -14,7 +14,6 @@ import (
 	stdlog "log"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"syscall"
 	"time"
 
@@ -24,6 +23,7 @@ import (
 	"github.com/nina-ai-dev/nina-live/agenda"
 	"github.com/nina-ai-dev/nina-live/app"
 	"github.com/nina-ai-dev/nina-live/core"
+	"github.com/nina-ai-dev/nina-live/discover"
 	"github.com/nina-ai-dev/nina-live/music"
 	"gopkg.in/yaml.v3"
 )
@@ -56,18 +56,29 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	m, err := semhome.LoadMap(filepath.Join(app.Expand(c.Home.Root), "world", "home.map.json"))
+	// the home's map, before anything reads it: discovered from Home Assistant's registries (home.discover), else
+	// the one written by hand (nina-live app.HomeMap; through MCP there is no websocket: the map as written)
+	var ha *hass.Client
+	var fetch func(context.Context) (discover.Registries, error)
+	if c.Hass.Via != "mcp" {
+		if ha, err = hass.New(c.Hass.URL, c.Hass.Token); err != nil {
+			stdlog.Fatal(err)
+		}
+		fetch = ha.Registries
+	}
+	mapPath, err := app.HomeMap(ctx, c.Config, fetch)
+	if err != nil {
+		stdlog.Fatal(err)
+	}
+	m, err := semhome.LoadMap(mapPath)
 	if err != nil {
 		stdlog.Fatal(err)
 	}
 	var backs app.Backends
 	if c.Hass.Via == "mcp" {
-		backs, err = MCPBackends(ctx, c, m, filepath.Join(app.Expand(c.Home.Root), "world", "home.map.json"))
+		backs, err = MCPBackends(ctx, c, m, mapPath)
 	} else {
-		var ha *hass.Client
-		if ha, err = hass.New(c.Hass.URL, c.Hass.Token); err == nil {
-			backs = Backends(ha, m)
-		}
+		backs = Backends(ha, m)
 	}
 	if err != nil {
 		stdlog.Fatal(err)

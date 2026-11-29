@@ -9,7 +9,7 @@ require (
 
 require (
 	github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347
-	github.com/nina-ai-dev/nina-live v0.0.0-20261129011628-aecd5d329ccd
+	github.com/nina-ai-dev/nina-live v0.0.0-20261129132600-feb6a219e6ce
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -35,9 +35,9 @@ require (
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/maxhawkins/go-webrtcvad v0.0.0-20210121163624-be60036f3083 // indirect
-	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261128233646-8baf17d55b90 // indirect
+	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261129124621-95bd00985c07 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
-	github.com/nina-ai-dev/fsttm-live v0.0.0-20261129000101-09cc5b79e52d // indirect
+	github.com/nina-ai-dev/fsttm-live v0.0.0-20261129095221-eb9eabfd821a // indirect
 	github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
@@ -52,7 +52,7 @@ require (
 	go.opencensus.io v0.24.0 // indirect
 	golang.org/x/crypto v0.59.0 // indirect
 	golang.org/x/exp v0.0.0-20261113113407-e3970619a1a4 // indirect
-	golang.org/x/net v0.62.0 // indirect
+	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
