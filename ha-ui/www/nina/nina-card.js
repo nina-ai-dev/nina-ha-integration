@@ -185,6 +185,11 @@ const hub = window.__ninaHub || (window.__ninaHub = {
           case "surprises": { const was = this.surprises?.unseen || 0; this.surprises = { unseen: e.unseen || 0, open: e.open || 0 }; if (this.surprises.unseen > was) this.cue("surprise"); this.emit(); break; }
           case "tool": this.cue(e.name); this.cards.forEach((c) => c.guest?.(e)); break;
           case "stage": this.cards.forEach((c) => c.stageEv?.(e)); break; // her screen tool: videos, photos, close, ⏮ ⏭ ⏸ ▶
+          case "view": { // her context lines: off her app, the music player's line says whether music plays
+            const ps = (e.lines || []).filter((l) => /^media_player\.music/.test(l.key));
+            this.musicOn = ps.length ? ps.some((l) => /:\s*playing/.test(l.text)) : undefined;
+            this.cards.forEach((c) => c.musicFollow?.()); break;
+          }
           case "album_photos": this.cards.forEach((c) => c.albumEv?.(e)); break; // an album's photos, asked for by the stage
         }
       });
@@ -678,14 +683,16 @@ class NinaCard extends HTMLElement {
   // started some other way (her habits, a station after a station) gets its tab; music stopped anywhere loses it
   // (2026-11-29, the user: "music card disappears but music still playing").
   musicFollow() {
-    const on = window.NinaApp.get("radio");
+    if (!window.NinaApp && !this.c.guests) return;
+    const on = window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn;
+    if (on === undefined) return; // no player line yet
     this.guests ||= {};
     if (on && !this.guests.music) {
       this.guests.music = { kind: "music", scene: "music", title: "Music", sub: "ask for a kind of music, a station, or “something”", station: this.lastStation || "the radio", at: Date.now() };
       if (this.openGuest !== "music") this.guestDock();
     } else if (!on && this.guests.music && Date.now() - this.guests.music.at > 15000) this.guestEnd("music"); // a station loading: given 15 s
   }
-  running(key) { if (key === "stage") return !!this.stg; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : true) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
+  running(key) { if (key === "stage") return !!this.stg; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn !== false) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
   guestTouch(sc) { // the open card stays 8 s more (running: then docks) or show_seconds (nothing running: then closes)
     sc ||= this.scenes || { show_seconds: 12 };
     const key = this.openGuest; if (!key) return;
