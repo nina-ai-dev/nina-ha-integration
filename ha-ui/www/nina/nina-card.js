@@ -601,6 +601,7 @@ class NinaCard extends HTMLElement {
     const kind = scene === "music" ? "music" : scene === "timers" ? "timers" : "info";
     const st = e.result?.status || "";
     if (st === "error" || st === "refused") return; // her words say why; nothing to show
+    if (kind === "info" && scene === "weather" && this.stg?.what === "weather") return; // the graph is up: no card over it
     this.guests ||= {};
     if (kind === "music") {
       // her music rules (home_music: PLAY, SOMETHING, AGAIN, STOP, LOUDER, QUIETER) or the app's old radio tool (action)
@@ -726,8 +727,8 @@ class NinaCard extends HTMLElement {
     if (this.stg?.min) keys.unshift("stage"); // the stage docked: its tab, newest on top
     dock.replaceChildren(...keys.map((k) => {
       const b = document.createElement("button"); b.className = "tab"; b.dataset.k = k;
-      b.setAttribute("aria-label", ({ music: "The radio", timers: "The timer", stage: this.stg?.what === "videos" ? "The video" : "The photos" })[k] + ": open its card");
-      b.innerHTML = icon[k] + `<span>${k === "music" ? "radio" : k === "stage" ? (this.stg?.what === "videos" ? "video" : "photos") : this.left(this.guests[k])}</span>`;
+      b.setAttribute("aria-label", ({ music: "The radio", timers: "The timer", stage: ({ videos: "The video", weather: "The forecast" })[this.stg?.what] || "The photos" })[k] + ": open its card");
+      b.innerHTML = icon[k] + `<span>${k === "music" ? "radio" : k === "stage" ? (({ videos: "video", weather: "weather" })[this.stg?.what] || "photos") : this.left(this.guests[k])}</span>`;
       b.addEventListener("click", () => this.guestOpen(k));
       return b;
     }));
@@ -771,6 +772,7 @@ class NinaCard extends HTMLElement {
     q(".stage .gsub").textContent = what === "videos" ? (o.videos?.length ? `${o.videos.length} found` : "") : what === "weather" ? "the coming days" : (o.album || "Nina's gallery");
     q(".scount").textContent = "";
     const sctl = q(".sctl"); if (sctl) sctl.style.visibility = what === "weather" ? "hidden" : ""; // nothing to play or step through
+    body.style.bottom = what === "weather" ? "0" : ""; // no controls' row under the graph
     if (what === "weather") { // her forecast graph (nina-weather.js), as on her Weather page: asked for, or what she was asked
       st.playing = false;
       body.innerHTML = "";
@@ -778,7 +780,7 @@ class NinaCard extends HTMLElement {
         if (this.stg !== st) return;
         const w = document.createElement("nina-weather-card");
         w.setConfig({ panel: this.c.panel || location.origin });
-        w.style.cssText = "display:block;height:100%;overflow:auto";
+        w.style.cssText = "display:block;height:100%;overflow:auto;padding-top:56px;box-sizing:border-box"; // under the stage's own header
         body.append(w);
       }).catch(() => (body.textContent = "the forecast could not be loaded"));
     } else if (what === "videos") {
