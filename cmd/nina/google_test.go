@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nina-ai-dev/nina-ha-integration/hass"
+	"github.com/nina-ai-dev/nina-ha-plugin/hass"
 	"github.com/nina-ai-dev/nina-live/agenda"
 	"github.com/nina-ai-dev/nina-live/app"
 	"github.com/nina-ai-dev/nina-live/core"

@@ -9,7 +9,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"flag"
 	stdlog "log"
 	"os"
@@ -20,26 +19,15 @@ import (
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
 	_ "github.com/nina-ai-dev/nina-communication-plugin/binding" // her communication plugin: WhatsApp (registers communication)
 	_ "github.com/nina-ai-dev/nina-google-plugin/binding"        // her Google Services plugin (registers google-services)
-	"github.com/nina-ai-dev/nina-ha-integration/hass"
-	"github.com/nina-ai-dev/nina-live/agenda"
+	_ "github.com/nina-ai-dev/nina-ha-plugin/binding"            // her Home Assistant plugin: the home (registers home-assistant)
 	"github.com/nina-ai-dev/nina-live/app"
-	"github.com/nina-ai-dev/nina-live/core"
-	"github.com/nina-ai-dev/nina-live/discover"
-	"github.com/nina-ai-dev/nina-live/music"
 	"gopkg.in/yaml.v3"
 )
 
-// Config is nina.yaml: the persona's sections and Home Assistant's.
+// Config is nina.yaml: the persona's sections (Home Assistant's hass: among them, the home-assistant plugin's old
+// section since 2026-11-29).
 type Config struct {
 	app.Config `yaml:",inline"`
-	Hass       struct {
-		URL   string `yaml:"url"`
-		Token string `yaml:"token"`
-		// Via: "mcp", Home Assistant only through its MCP server (ha-mcp, the MCP entry named by Server: default
-		// hacfg) and only for the home's devices and sensors (the user, 2026-11-28); "" its REST and websocket API
-		Via    string `yaml:"via"`
-		Server string `yaml:"server"`
-	} `yaml:"hass"`
 }
 
 func now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
@@ -55,168 +43,29 @@ func main() {
 	if err := yaml.Unmarshal(b, &c); err != nil {
 		stdlog.Fatalf("%s: %v", *cfgPath, err)
 	}
-	// Home Assistant's address and token from its plugin's settings card (her Settings, kept in ~/.config/nina/plugins/
-	// home-assistant/), over nina.yaml's hass: (the fallback); the endpoint only: its devices stay behind her rules
-	// the two together or neither: the plugin's address only with the plugin's own token, never with nina.yaml's (a
-	// token must not go to an address set from her panel, which takes actions from the LAN; nina-lead's review)
-	if u, f := app.PluginConfig("home-assistant")["url"], app.PluginSecretFile("home-assistant", "token"); u != "" && f != "" {
-		c.Hass.URL, c.Hass.Token = u, f
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	// the home's map, before anything reads it: discovered from Home Assistant's registries (home.discover), else
-	// the one written by hand (nina-live app.HomeMap; through MCP there is no websocket: the map as written)
-	var ha *hass.Client
-	var fetch func(context.Context) (discover.Registries, error)
-	if c.Hass.Via != "mcp" {
-		if ha, err = hass.New(c.Hass.URL, c.Hass.Token); err != nil {
-			stdlog.Fatal(err)
-		}
-		fetch = ha.Registries
-	}
-	mapPath, err := app.HomeMap(ctx, c.Config, fetch)
-	if err != nil {
-		stdlog.Fatal(err)
-	}
-	m, err := semhome.LoadMap(mapPath)
-	if err != nil {
-		stdlog.Fatal(err)
-	}
+	// the home: the home-assistant plugin's (nina-ha-plugin binding/: the map discovered from Home Assistant's
+	// registries, then its devices, readings, lists and players), installed from her Plugins card; hass.via mcp, the
+	// deployment's own wiring through Home Assistant's MCP server (the map as written: no websocket there)
 	var backs app.Backends
 	if c.Hass.Via == "mcp" {
-		backs, err = MCPBackends(ctx, c, m, mapPath)
-	} else {
-		backs = Backends(ha, m)
-	}
-	if err != nil {
+		mapPath, err := app.HomeMap(ctx, c.Config, nil)
+		if err != nil {
+			stdlog.Fatal(err)
+		}
+		m, err := semhome.LoadMap(mapPath)
+		if err != nil {
+			stdlog.Fatal(err)
+		}
+		if backs, err = MCPBackends(ctx, c, m, mapPath); err != nil {
+			stdlog.Fatal(err)
+		}
+		backs.HassURL, backs.HassToken = c.Hass.URL, c.Hass.Token // her setup checks the token
+	} else if backs, err = app.WithHome(ctx, c.Config, app.Backends{}); err != nil {
 		stdlog.Fatal(err)
 	}
-	backs.HassURL, backs.HassToken = c.Hass.URL, c.Hass.Token // her setup checks the token
 	if err := app.Run(ctx, c.Config, backs); err != nil {
 		stdlog.Fatal(err)
-	}
-}
-
-// Backends are Home Assistant's for every far end of the persona.
-func Backends(ha *hass.Client, m *semhome.Map) app.Backends {
-	call := func(ctx context.Context, domain, service string, data map[string]any) error {
-		_, err := ha.Service(ctx, domain, service, data, false)
-		return err
-	}
-	obs := hass.NewObserver(ha) // Home Assistant's standard classes: weather, lists, calendars, timers, people, players
-	return app.Backends{
-		Has:    []string{"hass"}, // for the plugins' needs: this deployment has a Home Assistant
-		Device: hass.NewDevice(ha, m),
-		Agenda: agenda.HA{Call: call, Response: func(ctx context.Context, domain, service string, data map[string]any) (map[string]json.RawMessage, error) {
-			return ha.Service(ctx, domain, service, data, true)
-		}},
-		Music: music.HA{Call: call},
-		Glow: func(ctx context.Context, commands []string) error { // script.alexa_quiet: the Echo silenced
-			return call(ctx, "script", "alexa_quiet", map[string]any{"commands": commands})
-		},
-		Publish: func(state string, attrs map[string]any) { // Nina's persona, for the dashboard (sensor.nina_persona)
-			if _, err := ha.Call("POST", "/api/states/sensor.nina_persona", map[string]any{"state": state, "attributes": attrs}); err != nil {
-				stdlog.Printf("[persona] %v", err)
-			}
-		},
-		Reader:   reader{obs},
-		Observed: obs.Lines,
-		Watch: func(ctx context.Context, apply func(semhome.Event) (semhome.Out, error), line func(key, text string)) {
-			obs.OnLine = line
-			go obs.Run(ctx, 10*time.Minute)
-			if err := ha.Follow(ctx, obs.Feed(apply), now); err != nil {
-				stdlog.Printf("[hass] %v: the world gets no readings", err)
-			}
-		},
-		Presence: func(ctx context.Context, set func(core.Presence)) { radar(ctx, restViewer(ha), set) },
-		Albums:   func(ctx context.Context) ([]string, error) { return googleAlbums(ctx, ha) },
-	}
-}
-
-// reader: the read tools' lists, calendars and weather, Home Assistant's entities of each class.
-type reader struct{ o *hass.Observer }
-
-func (r reader) named(class string) []app.Named {
-	var out []app.Named
-	for _, st := range r.o.Entities(class) {
-		n, _ := st.Attributes["friendly_name"].(string)
-		out = append(out, app.Named{ID: st.EntityID, Name: n})
-	}
-	return out
-}
-
-func (r reader) Lists() []app.Named     { return r.named("todo") }
-func (r reader) Calendars() []app.Named { return r.named("calendar") }
-func (r reader) Weathers() []app.Named  { return r.named("weather") }
-func (r reader) Items(ctx context.Context, id, status string) ([]string, error) {
-	return r.o.Items(ctx, id, status)
-}
-func (r reader) Events(ctx context.Context, id string, window time.Duration, n int) ([]string, error) {
-	return r.o.Events(ctx, id, window, n)
-}
-func (r reader) Forecast(ctx context.Context, id, kind string, n int) (string, error) {
-	return r.o.Forecast(ctx, id, kind, n)
-}
-
-// viewer is the radar's sensor now (sensor.nina_viewer): its state, its last update, its attributes.
-type viewer func(ctx context.Context) (state, updated string, attrs map[string]any, err error)
-
-func restViewer(ha *hass.Client) viewer {
-	return func(context.Context) (string, string, map[string]any, error) {
-		raw, err := ha.Call("GET", "/api/states/sensor.nina_viewer", nil)
-		if err != nil {
-			return "", "", nil, err
-		}
-		var st struct {
-			State      string         `json:"state"`
-			Updated    string         `json:"last_updated"`
-			Attributes map[string]any `json:"attributes"`
-		}
-		if err := json.Unmarshal(raw, &st); err != nil {
-			return "", "", nil, err
-		}
-		return st.State, st.Updated, st.Attributes, nil
-	}
-}
-
-// radar: sensor.nina_viewer (the Pi's LD2410C): presence and distance, until ctx ends.
-func radar(ctx context.Context, get viewer, set func(core.Presence)) {
-	last, stale := "", false
-	tk := time.NewTicker(2 * time.Second)
-	defer tk.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-tk.C:
-		}
-		var st struct {
-			State      string
-			Updated    string
-			Attributes map[string]any
-		}
-		var err error
-		if st.State, st.Updated, st.Attributes, err = get(ctx); err != nil {
-			continue // no radar yet
-		}
-		// a reading that has not changed in 10 min is a radar gone (its Pi off): nobody, not a person
-		// held at its last distance (2026-11-26: 0.54 m from the day before capped her bubble)
-		if t, err := time.Parse(time.RFC3339Nano, st.Updated); err == nil && time.Since(t) > 10*time.Minute {
-			if !stale {
-				stale = true
-				set(core.Presence{})
-			}
-			continue
-		}
-		if st.Updated == last {
-			continue
-		}
-		last, stale = st.Updated, false
-		p := core.Presence{Present: st.State == "present"}
-		p.Distance, _ = st.Attributes["distance"].(float64)
-		p.Near, _ = st.Attributes["near"].(bool)
-		p.InReach, _ = st.Attributes["in_reach"].(bool)
-		p.Trend, _ = st.Attributes["trend"].(string)
-		set(p)
 	}
 }

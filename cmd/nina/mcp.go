@@ -6,7 +6,8 @@ import (
 	"time"
 
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
-	"github.com/nina-ai-dev/nina-ha-integration/hass"
+	"github.com/nina-ai-dev/nina-ha-plugin/binding"
+	"github.com/nina-ai-dev/nina-ha-plugin/hass"
 	"github.com/nina-ai-dev/nina-live/app"
 	"github.com/nina-ai-dev/nina-live/core"
 	"github.com/nina-ai-dev/nina-live/mcp"
@@ -53,7 +54,7 @@ func MCPBackends(ctx context.Context, c Config, m *semhome.Map, mapPath string) 
 			ha.Follow(ctx, ids, apply, now, 2*time.Second)
 		},
 		Presence: func(ctx context.Context, set func(core.Presence)) {
-			radar(ctx, func(ctx context.Context) (string, string, map[string]any, error) {
+			binding.Radar(ctx, func(ctx context.Context) (string, string, map[string]any, error) {
 				sts, err := ha.States(ctx, []string{viewerID})
 				if err != nil {
 					return "", "", nil, err
