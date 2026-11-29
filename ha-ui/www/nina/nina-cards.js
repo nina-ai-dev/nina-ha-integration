@@ -812,7 +812,9 @@ class NinaMediaCard extends HTMLElement {
 //   lines: 4              # messages in the card (default 4)
 class NinaChatCard extends HTMLElement {
   setConfig(c) {
-    this.c = Object.assign({ chat: "", title: "", icon: "mdi:whatsapp", lines: 4, scene: "agenda", height: "" }, c || {}); // chat "": the first group of her settings
+    // chat "": the first group of her settings; all: every chat she shows (her Communication page); copy: each message
+    // selectable and with a Copy (the user, 2026-11-29: send yourself a token, copy it on the tablet)
+    this.c = Object.assign({ chat: "", title: "", icon: "mdi:whatsapp", lines: 4, scene: "agenda", height: "", all: false, copy: false }, c || {});
     this.panel = this.c.panel || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`);
     if (this.root) return;
     this.root = this.attachShadow({ mode: "open" });
@@ -823,12 +825,16 @@ class NinaChatCard extends HTMLElement {
       .m { font-size: .9em; line-height: 1.3; } .m b { font-weight: 600; } .m .t { color: rgba(255,255,255,.55); font-size: .8em; margin-left: 6px; }
       .m.me b { color: #f0a37f; } .m.to b::after { content: " → Nina"; font-weight: 400; color: rgba(255,255,255,.55); }
       .empty { color: rgba(255,255,255,.65); font-size: .9em; }
+      .msgs { user-select: text; -webkit-user-select: text; } .chat { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 10px 0 2px; font-weight: 600; }
+      .m .cp { margin-left: 8px; border: 0; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: .78em; cursor: pointer;
+               background: rgba(255,255,255,.12); color: #f3eee8; } .m .cp.ok { background: #6aa84f; }
     </style><ha-card><div class="bg"><img alt="" src="${ASSETS}scenes/${this.c.scene}/1.webp"></div><div class="body">
       <div class="head"><div class="icon"><ha-icon icon="${this.c.icon}"></ha-icon></div>
         <div><div class="title">${this.c.title || this.c.chat}</div><div class="sub">WhatsApp</div></div></div>
       <div class="msgs"><div class="empty">…</div></div></div></ha-card>`;
     if (this.c.height) this.root.querySelector("ha-card").style.minHeight = this.c.height;
-    this.root.querySelector("ha-card").addEventListener("click", () => this.open());
+    if (!this.c.copy) this.root.querySelector("ha-card").addEventListener("click", () => this.open()); // a copying page stays as it is
+    this.root.querySelector(".msgs").addEventListener("click", (e) => { const b = e.target.closest?.(".cp"); if (b) { e.stopPropagation(); this.copyOut(b); } });
   }
   connectedCallback() {
     if (this.listening) return;
@@ -844,6 +850,18 @@ class NinaChatCard extends HTMLElement {
   take(f) {
     if (!f) return this.say("WhatsApp is not linked yet");
     const chats = f.chats || [];
+    if (this.c.all) { // every chat she shows, each with its name
+      this.root.querySelector(".title").textContent = this.c.title || "Communication";
+      const el = this.root.querySelector(".msgs");
+      if (!chats.length) return this.say("no group shown yet: tick one in the Communication card (her settings)");
+      el.innerHTML = "";
+      for (const ch of chats) {
+        const h = document.createElement("div"); h.className = "chat"; h.textContent = ch.name || "a chat";
+        const box = document.createElement("div"); this.render(box, (ch.messages || []).slice(-this.c.lines));
+        el.append(h, box);
+      }
+      return;
+    }
     const chat = this.c.chat ? chats.find((c) => (c.name || "").toLowerCase() === this.c.chat.toLowerCase()) : chats[0];
     const name = this.c.chat || chat?.name || "";
     this.root.querySelector(".title").textContent = this.c.title || name || "WhatsApp";
@@ -858,8 +876,21 @@ class NinaChatCard extends HTMLElement {
     el.innerHTML = msgs.map((m) => {
       const t = new Date(m.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
       const body = m.text ? esc(m.text) : `<i>[${esc(m.kind)}]</i>`;
-      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? "Nina" : m.from || "someone")}</b> ${body}<span class="t">${t}</span></div>`;
+      const cp = this.c.copy && m.text ? `<button class="cp" data-text="${esc(m.text).replace(/"/g, "&quot;")}">Copy</button>` : "";
+      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? "Nina" : m.from || "someone")}</b> ${body}<span class="t">${t}</span>${cp}</div>`;
     }).join("");
+  }
+  // copyOut: a message's text to the clipboard (the async API where the page may; else a selected textarea)
+  async copyOut(b) {
+    const text = b.dataset.text.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
+    let ok = false;
+    try { await navigator.clipboard.writeText(text); ok = true; } catch { /* an older WebView */ }
+    if (!ok) {
+      const ta = document.createElement("textarea"); ta.value = text; ta.style.cssText = "position:fixed;opacity:0";
+      document.body.append(ta); ta.select(); try { ok = document.execCommand("copy"); } catch { /* none */ } ta.remove();
+    }
+    b.textContent = ok ? "Copied" : "Select it"; b.classList.toggle("ok", ok);
+    setTimeout(() => { b.textContent = "Copy"; b.classList.remove("ok"); }, 2500);
   }
   // large: all its recent messages, kept up to date while open
   async open() {
