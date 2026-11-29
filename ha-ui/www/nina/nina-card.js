@@ -609,7 +609,6 @@ class NinaCard extends HTMLElement {
       if (verb === "LOUDER" || verb === "QUIETER" || verb === "VOLUME") { if (this.guests.music) this.guestTouch(); return; }
       const name = String(e.result?.text || "").replace(/^playing\s+/i, "") || "the radio";
       this.lastStation = name;
-      if (this.stg?.what === "videos" && this.stg.playing) this.stg.cmd?.("pauseVideo"); // music asked for: the video pauses (a video stops the radio)
       this.guests.music = { kind, scene, title: "Music", sub: "ask for a kind of music, a station, or “something”", station: name, at: Date.now() };
     } else if (kind === "timers") {
       let end = 0, label = e.args?.label || "";
@@ -787,11 +786,10 @@ class NinaCard extends HTMLElement {
         let d; try { d = JSON.parse(m.data); } catch { return; }
         if (!ready) { ready = true; clearInterval(st.hello); this.stageVolume(); st.cmd("playVideo"); }
         const i = d.info || {};
-        if (i.playerState !== undefined) { st.playing = i.playerState === 1 || i.playerState === 3; this.stageMark(); }
+        if (i.playerState !== undefined) { st.playing = i.playerState === 1 || i.playerState === 3; this.stageMark(); this.stageAudio(); }
       };
       addEventListener("message", st.onMsg);
       fr.src = src;
-      if (window.NinaApp?.get("radio")) { window.NinaApp.set("radio", false); this.guestEnd("music"); } // the radio stops for the video
     } else {
       body.innerHTML = `<img alt=""><img alt="">`;
       st.album = o.album || "";
@@ -858,6 +856,22 @@ class NinaCard extends HTMLElement {
     const d = !!(s.speaking || s.replying || (s.awake && String(s.floor || "").startsWith("USER")));
     if (d !== st.duck) { st.duck = d; this.stageVolume(); }
   }
+  // stageAudio: whether this stage's video is heard, told to her panel (stage_audio "SCREEN on|off", again every 30 s
+  // while on): one sound at a time is her music rules' (they pause the radio for it and bring it back after, nina-cards.js
+  // does the same on a wide screen). A Nina without the action: the app's radio stopped here, as before.
+  stageAudio(gone) {
+    const st = this.stg, on = !gone && !!st && st.what === "videos" && !!st.playing;
+    this.sid ||= "f" + Math.random().toString(36).slice(2, 8);
+    if (on === !!this.heard) return;
+    this.heard = on;
+    clearInterval(this.audioBeat); this.audioBeat = null;
+    const tell = () => fetch(`${this.c.panel || location.origin}/api/do`, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "stage_audio", arg: `${this.sid} ${this.heard ? "on" : "off"}` }) })
+      .then((r) => r.json()).then((r) => { if (r?.error) this.stageAudioFallback(); }).catch(() => this.stageAudioFallback());
+    tell();
+    if (on) this.audioBeat = setInterval(tell, 30000);
+  }
+  stageAudioFallback() { if (this.heard && window.NinaApp?.get("radio")) { window.NinaApp.set("radio", false); this.guestEnd("music"); } }
   stageVolume() {
     const st = this.stg; if (!st?.cmd) return;
     st.cmd("unMute"); st.cmd("setVolume", [Math.round(st.duck ? st.vol / 4 : st.vol)]);
@@ -896,6 +910,7 @@ class NinaCard extends HTMLElement {
     if (st.full) this.stageFull(false);
     clearInterval(st.hello); clearTimeout(st.tm); clearTimeout(st.refresh);
     if (st.onMsg) removeEventListener("message", st.onMsg);
+    this.stageAudio(true); // closed: not heard any more
     this.stg = null;
     const box = this.root.querySelector(".stage");
     box.hidden = true; box.querySelector(".sbody").replaceChildren();
@@ -1140,5 +1155,6 @@ class NinaCard extends HTMLElement {
   }
 }
 customElements.define("nina-card", NinaCard);
+addEventListener("pagehide", () => hub.cards.forEach((c) => c.stageAudio?.(true))); // the page left (a reload, the app closing): its video not heard
 window.customCards = window.customCards || [];
 window.customCards.push({ type: "nina-card", name: "Nina", description: "Nina: her state, the mic and her voice, the conversation." });
