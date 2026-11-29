@@ -506,7 +506,7 @@ class NinaCard extends HTMLElement {
         gq(".gclose").addEventListener("click", (ev) => { // ×: closed; the radio stops with it (a Clock timer cannot be cancelled from here: its tab stays)
           ev.stopPropagation();
           const k = this.openGuest;
-          if (k === "music") { window.NinaApp?.set("radio", false); this.guestEnd("music"); }
+          if (k === "music") { this.stopRadio(); this.guestEnd("music"); }
           else if (k === "info") this.guestEnd("info");
           else this.guestMin();
         });
@@ -661,7 +661,7 @@ class NinaCard extends HTMLElement {
           <button class="main stop" title="Stop the radio" aria-label="Stop the radio"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button></div>`;
       body.querySelector(".v").textContent = g.station;
       body.querySelector(".t").textContent = g.station;
-      body.querySelector(".stop").addEventListener("click", (ev) => { ev.stopPropagation(); window.NinaApp?.set("radio", false); this.guestEnd("music"); });
+      body.querySelector(".stop").addEventListener("click", (ev) => { ev.stopPropagation(); this.stopRadio(); this.guestEnd("music"); });
       body.querySelector(".another").addEventListener("click", (ev) => { ev.stopPropagation(); this.guestTouch(); this.api("/api/do", { action: "type", arg: "Another station, please." }).catch(() => {}); });
     } else if (g.kind === "timers") {
       body.innerHTML = `<div class="gpanel"><span class="k"></span><span class="v"></span></div>`;
@@ -696,6 +696,12 @@ class NinaCard extends HTMLElement {
       this.guests.music = { kind: "music", scene: "music", title: "Music", sub: "ask for a kind of music, a station, or “something”", station: this.lastStation || "the radio", at: Date.now() };
       if (this.openGuest !== "music") this.guestDock();
     } else if (!on && this.guests.music && Date.now() - this.guests.music.at > 15000) this.guestEnd("music"); // a station loading: given 15 s
+  }
+  // stopRadio: her app's own player (the tablet: NinaApp), else her music rules' stop through her panel, as the side page's
+  // music card does (2026-11-29, the user: the ■ on her card did nothing on Pascal: NinaApp is only the tablet's)
+  stopRadio() {
+    if (window.NinaApp) { window.NinaApp.set("radio", false); return; }
+    this.api("/api/do", { action: "music", arg: "stop" }).catch(() => {});
   }
   running(key) { if (key === "stage") return !!this.stg; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn !== false) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
   guestTouch(sc) { // the open card stays 8 s more (running: then docks) or show_seconds (nothing running: then closes)
