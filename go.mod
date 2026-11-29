@@ -9,7 +9,7 @@ require (
 
 require (
 	github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347
-	github.com/nina-ai-dev/nina-live v0.0.0-20261129132600-feb6a219e6ce
+	github.com/nina-ai-dev/nina-live v0.0.0-20261129142408-3d54ab7e7168
 	gopkg.in/yaml.v3 v3.0.1
 )
 
