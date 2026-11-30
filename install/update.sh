@@ -37,6 +37,8 @@ fi
 
 echo "== the persona"
 REPO_ROOT=$R bash "$R/nina-live/scripts/persona-build.sh" $PULL
+echo "== the voice detectors (fsttm-live scripts/vad-models.sh: audio.confirm's models, checked by sha256)"
+bash "$R/fsttm-live/scripts/vad-models.sh" || echo "the voice detectors did not download: audio.confirm stays off until they do"
 echo "== nina (acasa's cmd/nina: the persona with Home Assistant)"
 REPO_ROOT=$R bash "$R/acasa/live/build.sh"
 
