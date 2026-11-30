@@ -1181,6 +1181,22 @@ class NinaCard extends HTMLElement {
   }
 }
 customElements.define("nina-card", NinaCard);
+// F9 the mic, F8 her voice, as fsttm-web's panel (the user, 2026-11-30): on any page with her card, switched by the
+// first card there, as its own buttons switch them (the room's, a remote card's device, her app's); not while typing
+if (!window.__ninaKeys) {
+  window.__ninaKeys = true;
+  const keyPref = { F9: "mic", F8: "voice" };
+  addEventListener("keydown", (e) => {
+    const p = keyPref[e.key];
+    if (!p || e.repeat || e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return;
+    const t = e.composedPath()[0]; // inside a card's shadow root: the field itself, not the card
+    if (t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable)) return;
+    const card = [...hub.cards].find((c) => c.root && c.isConnected);
+    if (!card) return;
+    e.preventDefault();
+    card.toggle(p);
+  });
+}
 addEventListener("pagehide", () => hub.cards.forEach((c) => c.stageAudio?.(true))); // the page left (a reload, the app closing): its video not heard
 window.customCards = window.customCards || [];
 window.customCards.push({ type: "nina-card", name: "Nina", description: "Nina: her state, the mic and her voice, the conversation." });
