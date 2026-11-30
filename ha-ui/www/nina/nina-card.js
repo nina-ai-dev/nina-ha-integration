@@ -751,7 +751,7 @@ class NinaCard extends HTMLElement {
   // search's videos, a playlist; photos: an album, from her own Google albums through album_photos, or
   // her scenes where there are none). It docks only when asked (the chevron, a swipe right, another card
   // opening): it is watched, not glanced at. Docked, a video plays on and a slideshow holds; × closes it.
-  // Her voice and the person speaking duck the video to a quarter, as the radio is ducked.
+  // Her voice, the person speaking, and her heeding (her name heard, awake) duck the video to a quarter, as the radio is ducked.
   stageIcon() {
     if (this.stg?.what === "weather") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 19z"/></svg>';
     return this.stg?.what === "videos"
@@ -879,7 +879,7 @@ class NinaCard extends HTMLElement {
   }
   stageDuck(s) { // a quarter of the video's volume while she speaks, or the person speaks to her
     const st = this.stg; if (!st || st.what !== "videos" || !s) return;
-    const d = !!(s.speaking || s.replying || (s.awake && String(s.floor || "").startsWith("USER")));
+    const d = !!(s.heeding || s.speaking || s.replying || (s.awake && String(s.floor || "").startsWith("USER"))); // heeding: her name heard, awake (the user, 2026-11-30: down while she is awake)
     if (d !== st.duck) { st.duck = d; this.stageVolume(); }
   }
   // stageAudio: whether this stage's video is heard, told to her panel (stage_audio "SCREEN on|off", again every 30 s
