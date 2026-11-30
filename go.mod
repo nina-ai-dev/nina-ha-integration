@@ -11,7 +11,7 @@ require (
 	github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261129192551-24272ff62481
 	github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347
 	github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261129230911-62cc9f90ff8e
-	github.com/nina-ai-dev/nina-live v0.0.0-20261130191612-777468d83133
+	github.com/nina-ai-dev/nina-live v0.0.0-20261130200255-00720ee30746
 	gopkg.in/yaml.v3 v3.0.1
 )
 

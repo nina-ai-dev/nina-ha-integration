@@ -138,6 +138,8 @@ github.com/nina-ai-dev/nina-live v0.0.0-20261130185425-c4f85cf06aa3 h1:AHs5C6xxD
 github.com/nina-ai-dev/nina-live v0.0.0-20261130185425-c4f85cf06aa3/go.mod h1:ZM2Dsq4j319PfE2Q/SSZuiMTRNqeq1KbkAG/oIYL1UY=
 github.com/nina-ai-dev/nina-live v0.0.0-20261130191612-777468d83133 h1:XnYR3cf5bfLU2/cFEAnrX9NVe++y9hsmP4hcNOWLcW4=
 github.com/nina-ai-dev/nina-live v0.0.0-20261130191612-777468d83133/go.mod h1:OkYpLjbKHW13gmUIz2ne+iGHpHs+5iS6zlinWd43sgU=
+github.com/nina-ai-dev/nina-live v0.0.0-20261130200255-00720ee30746 h1:/l5AgQpiIQ6ayoTJClIqKv5suEU/W524qI6GS4XsCWs=
+github.com/nina-ai-dev/nina-live v0.0.0-20261130200255-00720ee30746/go.mod h1:OkYpLjbKHW13gmUIz2ne+iGHpHs+5iS6zlinWd43sgU=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab h1:Hn5vlRa0Br9/K866ZafCFIHz6M+xTnbV3sqMrPsT6pE=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
