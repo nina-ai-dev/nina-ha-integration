@@ -11,7 +11,7 @@ require (
 	github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261129192551-24272ff62481
 	github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347
 	github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261129230911-62cc9f90ff8e
-	github.com/nina-ai-dev/nina-live v0.0.0-20261129231206-b09a0480692b
+	github.com/nina-ai-dev/nina-live v0.0.0-20261130092125-92865b796416
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -39,7 +39,7 @@ require (
 	github.com/maxhawkins/go-webrtcvad v0.0.0-20210121163624-be60036f3083 // indirect
 	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261129124621-95bd00985c07 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
-	github.com/nina-ai-dev/fsttm-live v0.0.0-20261129231145-5dd05a6f4788 // indirect
+	github.com/nina-ai-dev/fsttm-live v0.0.0-20261130092051-612161ca03ca // indirect
 	github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
