@@ -1467,6 +1467,60 @@ customElements.define("nina-media-card", NinaMediaCard);
 customElements.define("nina-chat-card", NinaChatCard);
 customElements.define("nina-whatsapp-card", NinaWhatsAppCard);
 customElements.define("nina-models-card", NinaModelsCard);
+
+// ---- her memory: the backups of her log (nina-live app/backup.go; the user, 2026-11-30: a release blocker) --------
+class NinaBackupsCard extends NinaBase {
+  get css() {
+    return `
+      .bl { background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 10px; }
+      .b { display: flex; align-items: center; gap: 10px; padding: 5px 0; font-size: .92em; }
+      .b .n { flex: 1; } .b .p { color: rgba(255,255,255,.6); font-size: .85em; }
+      .b button { flex: none; padding: 3px 10px; }`;
+  }
+  setConfig(c) {
+    this.c = c || {};
+    if (this.root) return;
+    const el = this.frame("explain", 2, "mdi:database-clock", "Her memory", "a copy of everything she knows, made every day");
+    el.innerHTML = `<div class="bl"></div>
+      <div class="row"><button class="now">Back up now</button><button class="ghost rst" style="display:none">Restart her</button><span class="note msg"></span></div>
+      <div class="note">Her memory is one file on this device. A copy is kept each day, the last seven of them. A restore replaces her memory at her next start; the one it replaces is kept beside it.</div>`;
+    const q = (x) => this.root.querySelector(x);
+    q(".now").addEventListener("click", async () => {
+      q(".msg").textContent = "copying…";
+      const r = await api("/api/do", { action: "backup_now", arg: "" });
+      q(".msg").textContent = r.error ? "not copied: " + r.error : "copied";
+    });
+    q(".rst").addEventListener("click", async () => { q(".msg").textContent = "restarting her…"; await api("/api/do", { action: "plugin_restart", arg: "" }).catch(() => {}); });
+  }
+  connectedCallback() {
+    if (this.listening) return;
+    this.listening = true;
+    api("/api/state").then((s) => this.take(s.facts?.settings)).catch(() => (this.root.querySelector(".bl").textContent = "her panel is not reachable"));
+    stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings") this.take(e); });
+  }
+  take(st) {
+    const q = (x) => this.root.querySelector(x), bl = q(".bl");
+    if (!st) return;
+    const bs = st.backups;
+    if (!bs) { bl.textContent = "no backups in her config"; return; }
+    if (!bs.length) { bl.textContent = "none yet: the first is made at her start"; return; }
+    const kb = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.round(n / 1024) + " kB");
+    bl.replaceChildren(...bs.map((b) => {
+      const row = document.createElement("div"); row.className = "b";
+      const n = document.createElement("span"); n.className = "n"; n.textContent = new Date(b.at).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+      const p = document.createElement("span"); p.className = "p"; p.textContent = kb(b.size);
+      const r = document.createElement("button"); r.className = "ghost"; r.textContent = "Restore";
+      r.addEventListener("click", async () => {
+        const res = await api("/api/do", { action: "backup_restore", arg: b.name });
+        q(".msg").textContent = res.error ? "not asked: " + res.error : "restored at her next start: " + n.textContent;
+        if (!res.error) q(".rst").style.display = "";
+      });
+      row.append(n, p, r);
+      return row;
+    }));
+  }
+}
+customElements.define("nina-backups-card", NinaBackupsCard);
 // ---- her plugins: the marketplaces and what they offer (nina-live docs/design/marketplace.md) -----------------
 // Her settings page's Plugins section (nina-lead's market API; the user, 2026-11-28): the marketplaces (the official
 // one, and any the person added: adding one is trusting its owner), the plugins they list with Install or Uninstall
@@ -1612,4 +1666,5 @@ window.customCards.push(
   { type: "nina-activity-card", name: "Nina: activity", description: "What she did lately." },
   { type: "nina-surprises-card", name: "Nina: surprises", description: "The loop workspace's surprises." },
   { type: "nina-whatsapp-card", name: "Nina: WhatsApp", description: "Her linked device (link by QR, unlink) and the groups on her screen." },
-  { type: "nina-models-card", name: "Nina: her models", description: "The models her tasks use, in order (her config's, each on or off)." });
+  { type: "nina-models-card", name: "Nina: her models", description: "The models her tasks use, in order (her config's, each on or off)." },
+  { type: "nina-backups-card", name: "Nina: her memory", description: "Her log's daily backups: back up now, restore at her next start." });
