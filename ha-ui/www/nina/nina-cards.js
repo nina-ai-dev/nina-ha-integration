@@ -543,7 +543,7 @@ const Stage = window.__ninaStage ||= {
     });
     s.addEventListener("status", (m) => { // ducked while she speaks, or the person speaks to her
       const st = JSON.parse(m.data);
-      const d = !!(st.speaking || st.replying || (st.awake && String(st.floor || "").startsWith("USER")));
+      const d = !!(st.heeding || st.speaking || st.replying || (st.awake && String(st.floor || "").startsWith("USER"))); // heeding: her name heard, awake (the user, 2026-11-30: down while she is awake)
       if (d !== this.duck) { this.duck = d; this.volume(); }
     });
   },
