@@ -102,6 +102,7 @@ class NinaSettingsCard extends NinaBase {
       <div class="row"><label>Name</label><input class="name" placeholder="Nina"></div>
       <div class="row"><label>Persona</label><select class="persona"><option value="auto">automatic (her temperament)</option></select></div>
       <div class="row"><label>Voice</label><select class="voice"></select></div>
+      <div class="row wake" style="display:none"><label>Wake word</label><label class="note" style="flex:1"><input type="checkbox" class="wakew"> she sleeps until she hears "Nina" (only then is she listening to the cloud)</label><button class="ghost wakerst" style="display:none">Restart her</button></div>
       <div class="row"><label>Temperament</label><input type="range" class="w0" min="0" max="1" step="0.05"><span class="val v0"></span></div>
       <div class="row"><label>The hour</label><input type="range" class="w1" min="0" max="1" step="0.05"><span class="val v1"></span></div>
       <div class="row"><label>Activity</label><input type="range" class="w2" min="0" max="1" step="0.05"><span class="val v2"></span></div>
@@ -126,6 +127,10 @@ class NinaSettingsCard extends NinaBase {
       const vs = q(".voice"); vs.replaceChildren();
       for (const v of s.choices?.voice_name || []) { const o = document.createElement("option"); o.value = o.textContent = v; vs.appendChild(o); }
       vs.value = s.prefs?.voice_name || "";
+      // the wake word: offered where this device hears her name itself (choices.wake_word: this start's on/off)
+      const wk = s.choices?.wake_word;
+      q(".wake").style.display = wk ? "" : "none";
+      if (wk) { q(".wakew").checked = !!s.prefs?.wake_word; q(".wakerst").style.display = !!s.prefs?.wake_word !== (wk[0] === "on") ? "" : "none"; }
       const w = st.weights || [0.45, 0.45, 0.1];
       q(".w0").value = w[0]; q(".w1").value = w[1]; q(".w2").value = w[2];
       q(".ms").value = parseInt(st.min_stay) * (String(st.min_stay).includes("h") ? 60 : 1) + (String(st.min_stay).match(/h(\d+)m/) ? +String(st.min_stay).match(/h(\d+)m/)[1] : 0) || 90;
@@ -133,6 +138,12 @@ class NinaSettingsCard extends NinaBase {
       show();
     }).catch(() => { q(".msg").textContent = "her panel is not reachable"; });
     load();
+    q(".wakew").addEventListener("change", async () => {
+      try { const r = await api("/api/prefs", { wake_word: q(".wakew").checked }); if (r?.error) throw r.error; q(".msg").textContent = "the wake word: at her next start"; }
+      catch (e) { q(".msg").textContent = "not saved: " + e; }
+      load();
+    });
+    q(".wakerst").addEventListener("click", async () => { q(".msg").textContent = "restarting her…"; await api("/api/do", { action: "plugin_restart", arg: "" }).catch(() => {}); });
     q(".save").addEventListener("click", async () => {
       try {
         await api("/api/do", { action: "name", arg: q(".name").value });
