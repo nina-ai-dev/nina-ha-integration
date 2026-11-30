@@ -114,6 +114,8 @@ github.com/nina-ai-dev/fsttm-live v0.0.0-20261130093657-ed2ae92de863 h1:Ebp4kf5X
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261130093657-ed2ae92de863/go.mod h1:3WCwLEemRFS3PKcLT03YZ6J4EjR3VgD9lxUWxl4NBmI=
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261130184201-a5310c5f6350 h1:wA+i//ft/LqtyqCHVeTzVMrLUnZ/RioW2jo3loS2LUY=
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261130184201-a5310c5f6350/go.mod h1:3WCwLEemRFS3PKcLT03YZ6J4EjR3VgD9lxUWxl4NBmI=
+github.com/nina-ai-dev/fsttm-live v0.0.0-20261130191122-bdd60d256f5a h1:zUknJ4Cm+9o1zf8IfuVU1npO7qBzlwVDkhThuEYbIZE=
+github.com/nina-ai-dev/fsttm-live v0.0.0-20261130191122-bdd60d256f5a/go.mod h1:3WCwLEemRFS3PKcLT03YZ6J4EjR3VgD9lxUWxl4NBmI=
 github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261129192551-24272ff62481 h1:bQDZoZaG4OYWtQxN/C3SQdiz5J95XkrjWk8EziMxMHs=
 github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261129192551-24272ff62481/go.mod h1:sXhIcf/Fq9EpUGtqQvTDmON0CE9Y2XxWUbJLJGL7gNc=
 github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347 h1:xKOm697y6vw3ulNqUoBjvxW8w25Y0z8tylDAGvo46Qo=
@@ -134,6 +136,8 @@ github.com/nina-ai-dev/nina-live v0.0.0-20261130184418-6ae61e763c41 h1:flNn5oJ/Z
 github.com/nina-ai-dev/nina-live v0.0.0-20261130184418-6ae61e763c41/go.mod h1:ZM2Dsq4j319PfE2Q/SSZuiMTRNqeq1KbkAG/oIYL1UY=
 github.com/nina-ai-dev/nina-live v0.0.0-20261130185425-c4f85cf06aa3 h1:AHs5C6xxDTpcdp6Xz9gA4mLYoVOLAWQ55O2+mkYiZuw=
 github.com/nina-ai-dev/nina-live v0.0.0-20261130185425-c4f85cf06aa3/go.mod h1:ZM2Dsq4j319PfE2Q/SSZuiMTRNqeq1KbkAG/oIYL1UY=
+github.com/nina-ai-dev/nina-live v0.0.0-20261130191612-777468d83133 h1:XnYR3cf5bfLU2/cFEAnrX9NVe++y9hsmP4hcNOWLcW4=
+github.com/nina-ai-dev/nina-live v0.0.0-20261130191612-777468d83133/go.mod h1:OkYpLjbKHW13gmUIz2ne+iGHpHs+5iS6zlinWd43sgU=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab h1:Hn5vlRa0Br9/K866ZafCFIHz6M+xTnbV3sqMrPsT6pE=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=

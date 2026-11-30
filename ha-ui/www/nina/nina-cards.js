@@ -103,6 +103,7 @@ class NinaSettingsCard extends NinaBase {
       <div class="row"><label>Persona</label><select class="persona"><option value="auto">automatic (her temperament)</option></select></div>
       <div class="row"><label>Voice</label><select class="voice"></select></div>
       <div class="row wake" style="display:none"><label>Wake word</label><label class="note" style="flex:1"><input type="checkbox" class="wakew"> she sleeps until she hears "Nina" (only then is she listening to the cloud)</label><button class="ghost wakerst" style="display:none">Restart her</button></div>
+      <div class="row noisef" style="display:none"><label>Noise filter</label><label class="note" style="flex:1"><input type="checkbox" class="noisew"> taps, clicks and typing never reach her: only a voice does</label></div>
       <div class="row"><label>Temperament</label><input type="range" class="w0" min="0" max="1" step="0.05"><span class="val v0"></span></div>
       <div class="row"><label>The hour</label><input type="range" class="w1" min="0" max="1" step="0.05"><span class="val v1"></span></div>
       <div class="row"><label>Activity</label><input type="range" class="w2" min="0" max="1" step="0.05"><span class="val v2"></span></div>
@@ -131,6 +132,9 @@ class NinaSettingsCard extends NinaBase {
       const wk = s.choices?.wake_word;
       q(".wake").style.display = wk ? "" : "none";
       if (wk) { q(".wakew").checked = !!s.prefs?.wake_word; q(".wakerst").style.display = !!s.prefs?.wake_word !== (wk[0] === "on") ? "" : "none"; }
+      // the noise filter: offered where this device has its voice detector (choices.noise_filter), switched at once
+      q(".noisef").style.display = s.choices?.noise_filter ? "" : "none";
+      q(".noisew").checked = !!s.prefs?.noise_filter;
       const w = st.weights || [0.45, 0.45, 0.1];
       q(".w0").value = w[0]; q(".w1").value = w[1]; q(".w2").value = w[2];
       q(".ms").value = parseInt(st.min_stay) * (String(st.min_stay).includes("h") ? 60 : 1) + (String(st.min_stay).match(/h(\d+)m/) ? +String(st.min_stay).match(/h(\d+)m/)[1] : 0) || 90;
@@ -140,6 +144,11 @@ class NinaSettingsCard extends NinaBase {
     load();
     q(".wakew").addEventListener("change", async () => {
       try { const r = await api("/api/prefs", { wake_word: q(".wakew").checked }); if (r?.error) throw r.error; q(".msg").textContent = "the wake word: at her next start"; }
+      catch (e) { q(".msg").textContent = "not saved: " + e; }
+      load();
+    });
+    q(".noisew").addEventListener("change", async () => {
+      try { const r = await api("/api/prefs", { noise_filter: q(".noisew").checked }); if (r?.error) throw r.error; q(".msg").textContent = "the noise filter: " + (q(".noisew").checked ? "on" : "off"); }
       catch (e) { q(".msg").textContent = "not saved: " + e; }
       load();
     });
