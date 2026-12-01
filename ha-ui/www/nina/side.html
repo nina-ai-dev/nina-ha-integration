@@ -23,6 +23,7 @@
 <body>
   <nav></nav>
   <main></main>
+  <script>globalThis.NINA_PANEL = location.origin; // this page is her panel's: its cards talk to it, whatever its port (never another Nina's on 8770)</script>
   <script type="module">
     import "./nina-shim.js";
     import "./nina-domain-card.js";

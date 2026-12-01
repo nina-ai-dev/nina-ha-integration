@@ -65,6 +65,7 @@
   </div>
   <button class="round" id="toNina">Nina</button>
   <div id="soon"><div>Back to Nina in <span id="secs">10</span> s: tap to stay in Home Assistant</div></div>
+  <script>globalThis.NINA_PANEL = location.origin; // this page is her panel's: its cards talk to it, whatever its port (never another Nina's on 8770)</script>
   <script type="module">
     import "./nina-card.js";
     const q = new URLSearchParams(location.search);

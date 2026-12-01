@@ -285,7 +285,7 @@ class NinaCard extends HTMLElement {
   setConfig(c) {
     this.toggleAttribute("lite", !!c.lite); // a small device: no blur over her face
     this.c = Object.assign({ max_messages: 20, message_max_age: 300 }, c || {});
-    this.panel = this.c.panel || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`);
+    this.panel = this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
     if (!this.root) {
       this.root = this.attachShadow({ mode: "open" });
       this.root.innerHTML = `

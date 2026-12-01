@@ -14,7 +14,7 @@
 //                                       in the room; the distance calibration's points (room: 5, metres wide)
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 const ASSETS = new URL(".", import.meta.url).pathname;
-const PANEL = (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`);
+const PANEL = (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
 // every answer read as text, then JSON; an error comes as {error} (a plain-text one was "Unexpected token…
 // is not valid JSON" on the bubble card, 2026-11-26)
 const api = (path, body) => fetch(PANEL + path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : {})
@@ -741,7 +741,7 @@ class NinaStageCard extends HTMLElement {
   setConfig(c) {
     this.c = c || {};
     Stage.conf = this.c;
-    Stage.listen(this.c.panel || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
+    Stage.listen(this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`)));
     if (this.root) return;
     this.root = this.attachShadow({ mode: "open" });
     this.root.innerHTML = `<style>${SCHEME}
@@ -775,7 +775,7 @@ class NinaMediaCard extends HTMLElement {
     Stage.cards[w] = this;
     Stage.confs[w] = this.c[w];
     if (this.c.pause) Stage.confs[w + ":pause"] = this.c.pause;
-    Stage.listen(this.c.panel || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
+    Stage.listen(this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`)));
     if (this.root) return;
     this.root = this.attachShadow({ mode: "open" });
     this.root.innerHTML = `<style>${SCHEME}
@@ -835,7 +835,7 @@ class NinaChatCard extends HTMLElement {
     // chat "": the first group of her settings; all: every chat she shows (her Communication page); copy: each message
     // selectable and with a Copy (the user, 2026-11-29: send yourself a token, copy it on the tablet)
     this.c = Object.assign({ chat: "", title: "", icon: "mdi:whatsapp", lines: 4, scene: "agenda", height: "", all: false, copy: false }, c || {});
-    this.panel = this.c.panel || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`);
+    this.panel = this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
     if (this.root) return;
     this.root = this.attachShadow({ mode: "open" });
     this.root.innerHTML = `<style>${SCHEME}
