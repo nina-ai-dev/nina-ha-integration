@@ -85,6 +85,21 @@ const hub = window.__ninaHub || (window.__ninaHub = {
     if (!p) { p = { seq, text: "", final: false }; this.cur.parts.push(p); }
     return p;
   },
+  // her name alone wakes her at the sound's end, and its turn comes before its transcript (~1.5 s): the turn's bubble
+  // is that sound's, so the transcript corrects it ("Nina" → "Hey Nina") and is not a second one (the user,
+  // 2026-12-01: always "Nina Nina" or "Nina Hey Nina")
+  bare: null,       // such a sound's seq, until its turn
+  bareText: null,   // {text, t}: such a transcript, now in its bubble: what follows the name in it comes as a turn too
+  bareRest(t) {     // the turn's words are some of that transcript's, in order (no look at which: any language)
+    const b = this.bareText, words = (x) => x.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
+    if (!b || Date.now() - b.t > 15000) return false;
+    const all = words(b.text), w = words(t);
+    let i = 0;
+    for (const x of all) if (x === w[i]) i++;
+    if (!w.length || i < w.length || w.length >= all.length) return false;
+    this.bareText = null;
+    return true;
+  },
   joined() { if (this.cur) this.cur.text = this.cur.parts.map((p) => p.text).filter(Boolean).join(" "); },
   drop(seq) { // an utterance that was not the person's words (her echo, a phantom name, kept local asleep)
     if (this.listening === seq) this.listening = null;
@@ -123,6 +138,7 @@ const hub = window.__ninaHub || (window.__ninaHub = {
                 e.state === "expired" ? "the photo picker expired: ask again" : "the photos were not added: " + (e.error || e.state) };
             this.emit(); break;
           case "typed": this.add("user", e.text); break;
+          case "bare_name": this.bare = e.seq; this.bareText = null; break;
           case "vad_start": if (e.tentative) this.tent.add(e.seq); else { this.listening = e.seq; this.emit(); } break;
           case "vad_end": if (this.listening === e.seq) setTimeout(() => { if (this.listening === e.seq) { this.listening = null; this.emit(); } }, 2500); break;
           case "barge_duck": this.tent.delete(e.seq); this.listening = e.seq; this.emit(); break; // a voice over hers: shown from now on
@@ -135,6 +151,7 @@ const hub = window.__ninaHub || (window.__ninaHub = {
             if (e.tentative) break; // over her voice: echo or barge_in decide
             if (this.closed?.has(e.seq)) { // late: its turn closed the bubble already: the corrected words there (the tablet showed both, 2026-11-27)
               const m = this.closed.get(e.seq);
+              if (m.bare && e.text?.trim()) this.bareText = { text: e.text, t: Date.now() };
               if (e.text?.trim() && m.parts?.length === 1) { m.parts[0].text = e.text.trim(); m.text = e.text.trim(); this.emit(); }
               break;
             }
@@ -169,8 +186,14 @@ const hub = window.__ninaHub || (window.__ninaHub = {
                 if (norm(this.cur.parts.map((p) => p.text).join(" ")) !== norm(tt)) this.cur.parts = [{ seq: 0, text: tt, final: true }];
                 this.cur.parts.forEach((p) => (p.final = true));
                 this.cur.live = false; this.joined(); this.cur = null; this.listening = null; this.emit();
+              } else if (t && this.bare != null) { // her name alone: its transcript is still to come
+                const m = this.add("user", t);
+                m.parts = [{ seq: this.bare, text: m.text, final: true }]; m.bare = true;
+                (this.closed ||= new Map()).set(this.bare, m);
+              } else if (t && this.bareRest(t)) { /* the words after her name: in her name's bubble already */
               } else if (t && !(last && last.cls === "user" && last.text === t && Date.now() - last.t < 5000)) this.add("user", t); // a typed line: shown already; empty: only her note
             }
+            if (!e.note && !/^SAY: /.test(e.text)) this.bare = null;
             this.nina = null; this.said = ""; this.split = null; break;
           case "said":
             this.said += e.text;
