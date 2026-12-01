@@ -13,6 +13,7 @@
   a.back::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffd9a8, #c96f2e); }
 </style>
 <script>globalThis.NINA_PANEL = location.origin; // this page is her panel's: its cards talk to it, whatever its port (never another Nina's on 8770)</script>
+<script src="nina-stream.js"></script>
 <script>
   // no Home Assistant here: its icon element stands in as a key (the card's head)
   if (!customElements.get("ha-icon")) customElements.define("ha-icon", class extends HTMLElement { connectedCallback() { this.textContent = "🔑"; } });

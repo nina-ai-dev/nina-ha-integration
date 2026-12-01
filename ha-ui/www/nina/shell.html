@@ -66,6 +66,7 @@
   <button class="round" id="toNina">Nina</button>
   <div id="soon"><div>Back to Nina in <span id="secs">10</span> s: tap to stay in Home Assistant</div></div>
   <script>globalThis.NINA_PANEL = location.origin; // this page is her panel's: its cards talk to it, whatever its port (never another Nina's on 8770)</script>
+  <script src="nina-stream.js"></script>
   <script type="module">
     import "./nina-card.js";
     const q = new URLSearchParams(location.search);
@@ -154,11 +155,9 @@
     layout();
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}
-    const listen = () => {
-      const es = new EventSource("/api/events");
-      es.addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "ui" && (e.mode === "ha" || e.mode === "nina")) mode(e.mode); });
-      es.onerror = () => { es.close(); setTimeout(listen, 5000); };
-    };
-    listen();
+    window.__ninaStreams[location.origin].addEventListener("ev", (m) => { // the screen's one stream (nina-stream.js)
+      const e = JSON.parse(m.data);
+      if (e.ev === "ui" && (e.mode === "ha" || e.mode === "nina")) mode(e.mode);
+    });
   </script>
 </body></html>
