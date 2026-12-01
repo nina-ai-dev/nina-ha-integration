@@ -29,6 +29,7 @@
     import "./nina-domain-card.js";
     import "./nina-cards.js";
     import "./nina-weather.js";
+    import "./nina-narration-card.js";
     const q = new URLSearchParams(location.search);
     const playlist = q.get("playlist") || "PLSh0S6uPqqgA"; // the Claudia videos, as on her Home Assistant screen
     const swatches = [ // the bedroom light's colours (Alexa's names): a swatch asks Nina, as if said
@@ -44,7 +45,8 @@
     // them) gets the pages as they were (LEGACY), so nothing changes before it does.
     const CORE_HOME = [["clock"],
       D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather." }),
-      D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS })];
+      D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS }),
+      ["nina-narration-card", { max: 8, height: "320px" }]]; // what her domains did and why (narration/)
     const LEGACY = [
       { path: "home", title: "Home", icon: "mdi:home-heart", cards: [
         ["clock"],
@@ -53,7 +55,8 @@
         ["row", [D({ compact: true, scene: "agenda", focus: "90% 45%", title: "Agenda", icon: "mdi:calendar-heart", view: AGENDA, empty: "Nothing in the calendar soon." }),
                  D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS })]],
         ["row", [["nina-media-card", { show: "videos", videos: { playlist } }], ["nina-media-card", { show: "photos", photos: { album: q.get("album") || "Nina's gallery", interval: 10 } }]]],
-        D({ compact: true, scene: "air", focus: "8% 35%", title: "Air", icon: "mdi:fan", empty: "Ask Nina to air a room." })] },
+        D({ compact: true, scene: "air", focus: "8% 35%", title: "Air", icon: "mdi:fan", empty: "Ask Nina to air a room." }),
+        ["nina-narration-card", { max: 8, height: "320px" }]] },
       { path: "music", title: "Music", icon: "mdi:music", cards: [
         D({ scene: "music", title: "Music", subtitle: "ask for a kind of music, a station, or “something”", icon: "mdi:radio", height: "584px", view: MUSIC })] },
       { path: "light", title: "Light", icon: "mdi:lightbulb-on", cards: [
