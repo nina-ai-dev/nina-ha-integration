@@ -78,6 +78,6 @@ youtube:           # her screen's videos (nina-live youtube/; 2026-11-26): a sea
 # has the model good narration needs (gpt-oss:20b in Ollama, about 13 GB of GPU memory): this machine's only,
 # nothing of the trace leaves it. Without the model the card says so and shows no switch.
 narration:
-  enabled: true
+  enabled: false           # turned on where it is installed: its model is about 13 GB on the GPU, and every test Nina made from this file would load it
   provider: local
   model: gpt-oss:20b
