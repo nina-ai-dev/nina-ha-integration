@@ -74,3 +74,10 @@ youtube:           # her screen's videos (nina-live youtube/; 2026-11-26): a sea
   key: ~/.config/nina/youtube.key   # (Google Cloud → Credentials → API key, restricted to the YouTube Data API v3)
   playlists:       # her own, by name (unlisted ones too: the key cannot list them)
     Claudia: PLSh0S6uPqqgA
+# her narration (nina-live narration/, 2026-12-01): what her domains did and why, on her narration card. The host
+# has the model good narration needs (gpt-oss:20b in Ollama, about 13 GB of GPU memory): this machine's only,
+# nothing of the trace leaves it. Without the model the card says so and shows no switch.
+narration:
+  enabled: true
+  provider: local
+  model: gpt-oss:20b
