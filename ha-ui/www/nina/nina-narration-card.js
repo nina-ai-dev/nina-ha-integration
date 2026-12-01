@@ -119,22 +119,25 @@ class NinaNarrationCard extends HTMLElement {
     sw.classList.toggle("on", !!st?.on);
     const running = st?.available && st?.on;
     off.hidden = running;
-    off.textContent = !st ? "" : !st.available ? `No narration on this device: ${st.why || "no model"}.` : "Narration is off.";
+    off.textContent = !st ? "" : !st.available ? `No narration on this device: ${st.why || "no model"}.` : st.provider === "google" ? "Narration is off. Turned on, what her rules did goes to Google (Gemma, with your Gemini key), without your own words. On Google's free tier, Google may use it to improve its products. If your key's project has billing, it may cost you money."
+      : "Narration is off.";
     this.root.querySelector(".sub").textContent = running && last ? `${last.lag_s.toFixed(1)} s behind` : "";
     this.root.querySelector(".foot").textContent = !running ? ""
+      : st.using === "google" ? `now: ${st.model} at Google, with your Gemini key: what the rules did goes to Google, without your own words`
       : st.leaves_device ? `now: ${st.model} through OpenRouter (this device has no local model): chains leave the device, without the person's own words`
       : `now: ${st.model} on this device`;
     ol.innerHTML = items.map((t) => {
       const key = `${t.seq_from}-${t.seq_to}`;
       const tags = (KIND[t.kind] ? `<span class="tag ${esc(t.kind)}">${KIND[t.kind]}</span>` : "")
         + (t.batched ? `<span class="tag batch" title="the model was behind: ${t.chains} chains told together">${t.chains} together</span>` : "")
+        + (t.where === "google" ? `<span class="tag remote" title="${t.model ? "told by " + esc(t.model) + " at Google" : "sent to Google, and not answered"}: what the rules did left the device, without your own words">Google</span>` : "")
         + (t.where === "openrouter" ? `<span class="tag remote" title="told by ${esc(t.model)} through OpenRouter: this chain left the device, without the person's own words">OpenRouter</span>` : "");
       const rules = (t.rules || []).map((r) => `<div class="rule"><b>${esc(r.domain)}</b> · ${esc(r.entry || r.name)}</div>`).join("");
       const rows = (t.rows || []).map((r) => `<div class="row"><span class="seq">#${r.seq} ${hm(r.at)}</span>${esc(r.text)}</div>`).join("");
       return `<li data-k="${key}" class="${this.opened.has(key) ? "open" : ""}">
         <span class="at">${hm(t.at)}</span>${tags}<span class="text">${esc(t.text)}</span>
         <div class="why">${rules ? `<h4>The rules that fired</h4>${rules}` : ""}<h4>The trace rows (#${t.seq_from}–${t.seq_to})</h4>${rows}
-          <h4>Told by</h4><div class="rule">${esc(t.model || "nobody: the rows themselves")}${t.where === "openrouter" ? " through OpenRouter (left the device)" : t.model ? " on this device" : ""}${t.error ? ` · ${esc(t.error)}` : ""}</div></div></li>`;
+          <h4>Told by</h4><div class="rule">${esc(t.model || "nobody: the rows themselves")}${t.where === "google" ? (t.model ? " at Google (left the device)" : " (sent to Google, and not answered)") : t.where === "openrouter" ? " through OpenRouter (left the device)" : t.model ? " on this device" : ""}${t.error ? ` · ${esc(t.error)}` : ""}</div></div></li>`;
     }).join("");
     ol.querySelectorAll("li").forEach((li) => li.addEventListener("click", () => {
       const k = li.dataset.k;
@@ -146,7 +149,7 @@ class NinaNarrationCard extends HTMLElement {
   getCardSize() { return 4; }
 }
 
-// Her settings' narration card: the switch, where the narration runs (auto, this machine's model, OpenRouter)
+// Her settings' narration card: the switch, where the narration runs (auto, this machine's model, OpenRouter, Google)
 // and each one's model; what is there on this device. Saved in her log (the panel's action "narration").
 //
 //   type: custom:nina-narration-settings-card
@@ -157,6 +160,7 @@ class NinaNarrationSettingsCard extends HTMLElement {
     this.root = this.attachShadow({ mode: "open" });
     this.root.innerHTML = `
 <style>
+  [hidden] { display: none !important; } /* a label's flex would show what is not offered here */
   :host { display: block; }
   ha-card { padding: 12px 14px; box-sizing: border-box; background: #14100e; color: #fff; border: 0; }
   .title { font-weight: 600; } .sub { font-size: .8em; color: rgba(255,255,255,.6); }
@@ -179,12 +183,17 @@ class NinaNarrationSettingsCard extends HTMLElement {
   <div class="row"><span class="k">where</span>
     <label><input type="radio" name="p" value="auto"> automatic</label>
     <label class="lp"><input type="radio" name="p" value="local"> this machine <span class="there tl"></span></label>
-    <label class="rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="there tr"></span></label></div>
+    <label class="rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="there tr"></span></label>
+    <label class="gp"><input type="radio" name="p" value="google"> Google (Gemma) <span class="there tg"></span></label></div>
   <div class="row"><span class="k">local model</span><input type="text" class="lm" placeholder="gpt-oss:20b"></div>
   <div class="row"><span class="k">OpenRouter</span><input type="text" class="rm" placeholder="openai/gpt-oss-20b"></div>
   <div class="row"><button class="save">Save</button><span class="msg saved"></span></div>
-  <div class="note">This machine: its own model (Ollama, about 13 GB of GPU memory: the host); nothing leaves it. On the tablet and
-    the phone (their config names OpenRouter), automatic uses their own model when it is there, else OpenRouter:
+  <div class="note gn" hidden>Google: Gemma, with your own Gemini key. <span class="warn">What her rules did then goes to Google</span>:
+    the requests' kinds, the domains and the rules' lines, about your home, but never your own words. On Google's free tier,
+    Google may use it to improve its products. If your key's project has billing, the calls may cost you money.
+    Answers can be late or missing: then the rows themselves are shown. It is off until you turn it on and save.</div>
+  <div class="note on1">This machine: its own model (Ollama, about 13 GB of GPU memory: the host); nothing leaves it. Where a device's
+    config names OpenRouter, automatic uses its own model when it is there, else OpenRouter:
     <span class="warn">a chain then leaves the device</span> (the verbs, the domains and the rules' lines; never the person's own words),
     one paid call each, and its sentence is marked OpenRouter. The switch on her narration card shows only when a model is there.</div>
 </ha-card>`;
@@ -210,9 +219,11 @@ class NinaNarrationSettingsCard extends HTMLElement {
     q(".tr").textContent = st.remote_there ? "key set" : "no key"; q(".tr").classList.toggle("yes", st.remote_there);
     q(".lp").classList.toggle("no", !st.local_there); q(".rp").classList.toggle("no", !st.remote_there);
     // OpenRouter only where this device's config names it (the tablet, the phone): elsewhere not offered
+    q(".tg").textContent = st.google_there ? "key set" : "no key"; q(".tg").classList.toggle("yes", !!st.google_there);
+    q(".gp").hidden = !st.google_allowed; q(".gn").hidden = !st.google_allowed; q(".on1").hidden = !!st.google_allowed;
     for (const sel of [".rp", "input[value=auto]", ".rm"]) { const el = q(sel); (el.closest("label") || el.closest(".row") || el).hidden = !st.remote_allowed; }
     q(".state").innerHTML = !st.available ? `<span class="warn">${esc(st.why || "no model")}</span>`
-      : `${st.on ? "telling" : "off"}: ${esc(st.model)} ${st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
+      : `${st.on ? "telling" : "off"}: ${esc(st.model)} ${st.using === "google" ? "at Google" : st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
     if (this.dirty) return;
     q(".on").checked = !!st.on;
     const p = this.root.querySelector(`input[name=p][value="${st.provider || "auto"}"]`); if (p) p.checked = true;
