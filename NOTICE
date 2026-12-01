@@ -1,0 +1,16 @@
+nina-ha-integration: Nina with Home Assistant
+Copyright 2026 ibnHatab
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This covers our own code in this repository. Not covered:
+- ha-ui/kiosk/ha-pi-kiosk/ is by the author of https://github.com/wiggs555/ha-pi-kiosk, copied unchanged. That
+  repository has no licence (checked 2026-12-01), so nothing here gives you permission to use or redistribute it. See
+  its VENDOR.md.
+- Nina's face (ha-ui/www/nina/personas, ha-ui/www/nina/scenes and the other images of her): Claudia by anabology
+  (https://claudia.gallery), AI-generated, under that character's own terms.
+- The frontend modules named in ha-ui/vendor.yaml are downloaded, not part of this repository, and have their own
+  licences.
+- nina-live, which the program is built from: the Anti-Capitalist Software License.
+- nina-communication-plugin, also built into the program: GPL-3.0. Do not distribute a built program that contains it
+  together with nina-live: the two licences do not allow it.
