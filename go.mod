@@ -4,14 +4,14 @@ go 1.26.0
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go v0.0.0-20261129225507-ba7617c7cad4
+	github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go v0.0.0-20261130235227-22f68bc36fb3
 )
 
 require (
 	github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261129192551-24272ff62481
 	github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261128202147-b16121d27347
-	github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261129230911-62cc9f90ff8e
-	github.com/nina-ai-dev/nina-live v0.0.0-20261130212421-49b13592e886
+	github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261130235537-6f4d318ee3ab
+	github.com/nina-ai-dev/nina-live v0.0.0-20261130235941-17276e9b104e
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -37,7 +37,7 @@ require (
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/maxhawkins/go-webrtcvad v0.0.0-20210121163624-be60036f3083 // indirect
-	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261129124621-95bd00985c07 // indirect
+	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261130235119-db3b6a227867 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/nina-ai-dev/fsttm-live v0.0.0-20261130212403-319303f40c7d // indirect
 	github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab // indirect
