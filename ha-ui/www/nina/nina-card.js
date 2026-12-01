@@ -1200,7 +1200,9 @@ class NinaCard extends HTMLElement {
       rig.classList.toggle("fast", !!s.speaking);
       rig.classList.toggle("lean", (!!s.hearing || attend) && !s.speaking);
     }
-    this.state(!s.mind && !s.awake ? "asleep" : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing ? "listening" : s.awake ? "here" : "asleep");
+    // asleep, a voice is only a voice: "listening" from her name on (the user, 2026-12-01: the radio on, she seemed to
+    // wake for half a second and sleep again; she had not heard her name)
+    this.state(!s.mind && !s.awake ? "asleep" : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : "asleep");
   }
 }
 customElements.define("nina-card", NinaCard);
