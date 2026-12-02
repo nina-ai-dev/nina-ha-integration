@@ -534,7 +534,7 @@ class NinaCard extends HTMLElement {
           ev.stopPropagation();
           const k = this.openGuest;
           if (k === "music") { this.stopRadio(); this.guestEnd("music"); }
-          else if (k === "info") this.guestEnd("info");
+          else if (k === "info" || k === "weather") this.guestEnd(k); // her words, the weather: closed, no glyph
           else this.guestMin();
         });
       }
@@ -651,10 +651,14 @@ class NinaCard extends HTMLElement {
       } else if (+e.args?.minutes > 0) end = Date.now() + e.args.minutes * 60000;
       this.guests.timers = { kind, scene, title: e.name === "alarm" ? "Alarm" : "Timer", sub: label || (e.result?.text || ""), end, alarm: e.name === "alarm", at: Date.now() };
     } else {
-      this.guests.info = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now(),
-        graph: scene === "weather" }; // the weather: her words and the forecast graph
+      // the weather: her words and the forecast graph, in a slot of its own (another tool's words do not take its glyph)
+      const key = scene === "weather" ? "weather" : "info";
+      this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now(),
+        graph: scene === "weather" };
+      this.guestOpen(key, sc);
+      return;
     }
-    this.guestOpen(kind === "info" ? "info" : kind, sc);
+    this.guestOpen(kind, sc);
   }
   guestOpen(key, sc) {
     sc ||= this.scenes || { frames: {}, frame_seconds: 2.5, show_seconds: 12 };
@@ -673,7 +677,7 @@ class NinaCard extends HTMLElement {
     this.root.querySelector(".gicon").innerHTML = icons[g.kind];
     this.root.querySelector(".gtitle").textContent = g.title;
     this.root.querySelector(".gsub").textContent = g.sub;
-    this.root.querySelector(".gdock").style.display = g.kind === "info" ? "none" : "";
+    this.root.querySelector(".gdock").style.display = g.kind === "info" && !g.graph ? "none" : "";
     box.classList.toggle("graph", !!g.graph);
     box.hidden = false;
     this.guestBody();
@@ -742,13 +746,13 @@ class NinaCard extends HTMLElement {
     if (window.NinaApp) { window.NinaApp.set("radio", false); return; }
     this.api("/api/do", { action: "music", arg: "stop" }).catch(() => {});
   }
-  running(key) { if (key === "stage") return !!this.stg; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn !== false) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
+  running(key) { if (key === "stage") return !!this.stg; if (key === "weather") return !!this.guests?.weather; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn !== false) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
   guestTouch(sc) { // the open card stays 8 s more (running: then docks) or show_seconds (nothing running: then closes)
     sc ||= this.scenes || { show_seconds: 12 };
     const key = this.openGuest; if (!key) return;
     clearTimeout(this.gIdle); clearInterval(this.gCount);
-    const run = key !== "info";
-    const until = Date.now() + (run ? 8000 : this.guests?.[key]?.graph ? 60000 : sc.show_seconds * 1000); // a graph: a minute to read it
+    const graph = !!this.guests?.[key]?.graph, run = key !== "info" || graph; // the weather's graph docks as Android's cards do (the user, 2026-12-02)
+    const until = Date.now() + (graph ? 30000 : run ? 8000 : sc.show_seconds * 1000); // a graph: half a minute to read it, then its glyph
     const note = this.root.querySelector(".gnote");
     const tick = () => { const s = Math.ceil((until - Date.now()) / 1000); note.textContent = run ? `to the edge in ${s} s · tap to keep it` : ""; };
     tick(); if (run) this.gCount = setInterval(tick, 1000);
@@ -773,12 +777,12 @@ class NinaCard extends HTMLElement {
       .sort((a, b) => this.guests[b].at - this.guests[a].at);
     const icon = { music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-4"/><circle cx="8" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/></svg>',
       timers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
-      stage: this.stageIcon() };
+      stage: this.stageIcon(), weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 19z"/></svg>' };
     if (this.stg?.min) keys.unshift("stage"); // the stage docked: its tab, newest on top
     dock.replaceChildren(...keys.map((k) => {
       const b = document.createElement("button"); b.className = "tab"; b.dataset.k = k;
-      b.setAttribute("aria-label", ({ music: "The radio", timers: "The timer", stage: ({ videos: "The video", weather: "The forecast" })[this.stg?.what] || "The photos" })[k] + ": open its card");
-      b.innerHTML = icon[k] + `<span>${k === "music" ? "radio" : k === "stage" ? (({ videos: "video", weather: "weather" })[this.stg?.what] || "photos") : this.left(this.guests[k])}</span>`;
+      b.setAttribute("aria-label", ({ music: "The radio", timers: "The timer", weather: "The forecast", stage: ({ videos: "The video", weather: "The forecast" })[this.stg?.what] || "The photos" })[k] + ": open its card");
+      b.innerHTML = icon[k] + `<span>${k === "music" ? "radio" : k === "weather" ? "weather" : k === "stage" ? (({ videos: "video", weather: "weather" })[this.stg?.what] || "photos") : this.left(this.guests[k])}</span>`;
       b.addEventListener("click", () => this.guestOpen(k));
       return b;
     }));
