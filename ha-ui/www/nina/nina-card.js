@@ -94,8 +94,11 @@ class NinaCard extends HTMLElement {
   /* the weather's card: her words, then the forecast graph (nina-weather.js) under them, taller (the user, 2026-12-02) */
   ha-card > .guest.graph { top: 56px; height: auto; } /* from under her header to above her line: the graph as large as it can be */
   .guest.graph .gbody { margin-top: 0; flex: 1; min-height: 0; }
-  .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; scrollbar-width: none; } /* a finger scrolls it: no bar */
-  .guest.graph .ggraph::-webkit-scrollbar { display: none; }
+  .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; }
+  /* one thin scrollbar on every card that overflows, as the weather graph's sideways one (the user, 2026-12-02) */
+  * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
   .gnote { font-size: .8em; opacity: .85; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   ha-card > .stage { position: absolute; left: 12px; right: 12px; bottom: 76px; height: min(440px, 50%); z-index: 4; border-radius: 22px;
                      overflow: hidden; border: 1px solid rgba(233,221,211,.18); box-shadow: 0 12px 40px rgba(0,0,0,.5); background: #000; }

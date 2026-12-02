@@ -21,6 +21,10 @@ const api = (path, body) => fetch(PANEL + path, body ? { method: "POST", headers
   .then(async (r) => { const t = await r.text(); try { return JSON.parse(t); } catch { return { error: t || r.statusText }; } });
 
 const SCHEME = `
+  /* one thin scrollbar on every card that overflows, as the weather graph's sideways one (the user, 2026-12-02) */
+  * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
   :host { display: block; }
   ha-card { display: block; position: relative; overflow: hidden; padding: 14px 16px; color: #fff; background: #14100e; border: 0;
             --primary-text-color: #fff; --secondary-text-color: rgba(255,255,255,.78); }

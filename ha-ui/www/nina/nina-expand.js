@@ -19,6 +19,9 @@ export function expand(el, { actions = [] } = {}) {
     #nina-expand.on { opacity: 1; }
     #nina-expand.gecko { backdrop-filter: none; background: rgba(8,6,5,.86); } /* Firefox: blurred layers under it were painted over it */
     #nina-expand .wrap { display: flex; flex-direction: column; gap: 8px; width: min(94vw, 680px); }
+    #nina-expand, #nina-expand * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; } /* thin, as every card's */
+    #nina-expand ::-webkit-scrollbar { width: 6px; height: 6px; } #nina-expand ::-webkit-scrollbar-track { background: transparent; }
+    #nina-expand ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
     #nina-expand .box { position: relative; width: 100%; max-height: calc(94vh - 42px); overflow: auto; border-radius: 18px;
                         box-shadow: 0 12px 48px rgba(0,0,0,.6); transform: scale(.92); transition: transform .3s cubic-bezier(.2,.9,.3,1.2); }
     #nina-expand.on .box { transform: scale(1); }

@@ -9,6 +9,10 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nina's side</title>
 <style>
+  /* one thin scrollbar on every card that overflows, as the weather graph's sideways one (the user, 2026-12-02) */
+  html, * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
   html, body { margin: 0; min-height: 100%; background: #14100e; color: #e9ddd3; font: 16px system-ui, sans-serif; }
   body { padding: 8px 8px 12px 4px; box-sizing: border-box; }
   /* the tabs scroll sideways: a finger, the mouse's wheel or a drag (the user, 2026-12-02: on a desktop the ones past
