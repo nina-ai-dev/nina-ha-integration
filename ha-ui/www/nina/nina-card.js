@@ -148,7 +148,7 @@ class NinaCard extends HTMLElement {
   :host([gecko]) .face:not([hidden]) ~ .chat .user { background: rgb(53, 99, 149); background: color-mix(in srgb, var(--assist-chat-display-user-bubble-background, #3b6ea5) 90%, #000); }
   :host([gecko]) .face:not([hidden]) ~ .chat .nina { background: rgb(40, 40, 40); background: color-mix(in srgb, var(--assist-chat-display-assistant-bubble-background, var(--primary-color)) 90%, #000); }
   .face:not([hidden]) ~ .hint { margin: auto 0 18px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
-  .top { display: flex; align-items: center; gap: 12px; }
+  .top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; row-gap: 6px; } /* narrow (a tablet's half): her buttons go under her name */
   .orb { width: 42px; height: 42px; border-radius: 50%; flex: none;
          background: radial-gradient(circle at 35% 35%, var(--nina-orb-light, #ffd9a8), var(--nina-orb, #c96f2e));
          box-shadow: 0 0 0 0 var(--nina-orb, #c96f2e); transition: filter .4s, box-shadow .4s; }
@@ -159,7 +159,7 @@ class NinaCard extends HTMLElement {
   .who { flex: 1; }
   .name { font-size: 1.25em; font-weight: 500; color: var(--primary-text-color); }
   .state { color: var(--secondary-text-color); font-size: .9em; }
-  .toggles { display: flex; gap: 8px; }
+  .toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
   /* fallbacks: on her own screen (shell.html) there is no Home Assistant theme, and the buttons had no
      background at all: on or off could not be told (the user, 2026-11-26) */
   button { border: 0; border-radius: 999px; padding: 8px 14px; font: inherit; cursor: pointer;
@@ -268,6 +268,7 @@ class NinaCard extends HTMLElement {
       }
       if (window.NinaApp) { // her app: no Home Assistant; the same button opens her own settings (the shell's other mode: side.html)
         const b = this.root.querySelector("button.ha");
+        if (window.__ninaShell || this.c.shared) { this.turnButton(); b.before(this.root.querySelector("button.turn")); } // the layout's switch, before her settings' gear
         b.title = "Her settings"; b.setAttribute("aria-label", "Her settings");
         b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
       } else if (this.c.home === false) this.root.querySelector("button.ha").style.display = "none"; // no Home Assistant here
@@ -275,15 +276,7 @@ class NinaCard extends HTMLElement {
         // Home Assistant's plugin in (the user, 2026-12-02)
         const gear = this.root.querySelector("button.gear"), ha = this.root.querySelector("button.ha");
         gear.style.display = "";
-        const turn = this.root.querySelector("button.turn"); // portrait ⇄ landscape, between ⌂ and the gear
-        const drawTurn = () => {
-          const up = window.__ninaShell?.upright?.();
-          turn.title = up ? "Landscape: her pages beside her" : "Portrait: her screen alone"; turn.setAttribute("aria-label", turn.title);
-          turn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true" style="display:block">${up
-            ? '<rect x="3" y="7" width="18" height="11" rx="2"/>' : '<rect x="7" y="3" width="10" height="18" rx="2"/>'}</svg>`;
-        };
-        turn.style.display = ""; turn.addEventListener("click", () => window.__ninaShell?.turn?.());
-        this.drawTurn = drawTurn; setTimeout(drawTurn); addEventListener("resize", drawTurn);
+        this.turnButton();
         gear.addEventListener("click", () => window.__ninaShell?.mode("settings"));
         this.plugins = (ps) => { ha.style.display = (ps || []).some((p) => p.name === "home-assistant") ? "" : "none"; };
         ha.style.display = "none";
@@ -342,6 +335,19 @@ class NinaCard extends HTMLElement {
       (this.gSteps || []).forEach(clearTimeout); (this.sceneSteps || []).forEach(clearTimeout); clearTimeout(this.sceneEnd);
       clearInterval(this.stg?.hello); clearInterval(this.audioBeat); removeEventListener("resize", this.drawTurn || (() => {}));
     }
+  }
+  // turnButton: portrait ⇄ landscape (her shell's switch), beside the gear: in a browser and in her app (the user,
+  // 2026-12-03: a tablet whose sensor would not turn it; the device turning overrides the choice)
+  turnButton() {
+    const turn = this.root.querySelector("button.turn"); // portrait ⇄ landscape, between ⌂ and the gear
+    const drawTurn = () => {
+      const up = window.__ninaShell?.upright?.();
+      turn.title = up ? "Landscape: her pages beside her" : "Portrait: her screen alone"; turn.setAttribute("aria-label", turn.title);
+      turn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true" style="display:block">${up
+        ? '<rect x="3" y="7" width="18" height="11" rx="2"/>' : '<rect x="7" y="3" width="10" height="18" rx="2"/>'}</svg>`;
+    };
+    turn.style.display = ""; turn.addEventListener("click", () => window.__ninaShell?.turn?.());
+    this.drawTurn = drawTurn; setTimeout(drawTurn); addEventListener("resize", drawTurn);
   }
   // restore: what the presenter says is shown, shown by this card (made again: her screen turned). Upright, the open card
   // over her face and the glyphs; beside her pages (landscape), nothing over her face: the presenter keeps it for later.

@@ -79,7 +79,8 @@
     // and the layout (upright: her screen alone; on its side: her pages beside her), which the switch turns without a
     // reload: the presenter keeps the conversation and what is shown, her card is made again over it.
     const AWAY = q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
-    // her app has no switch (the device's own turning decides there): no choice kept there, or none could undo it
+    // the switch's choice kept on this device (a browser's); in her app the switch turns the device's screen itself
+    // (NinaApp.rotate: the user, 2026-12-03, a tablet whose sensor would not turn it) and its shape decides: no choice
     const kept = window.NinaApp ? null : (() => { try { return localStorage.getItem("nina.layout"); } catch { return null; } })();
     let choice = q.has("portrait") ? "portrait" : q.has("landscape") ? "landscape" : kept;
     let PORTRAIT, LANDSCAPE, REMOTE; // REMOTE: her screen alone or beside her pages as her app's (not the desktop's side by side)
@@ -234,22 +235,37 @@
       hub().saveScreen?.(); card?.guestDock?.();
     };
     window.__ninaShell.openPage = (tool, args) => side()?.ninaOpenFor?.(tool, args);
-    window.__ninaShell.turn = () => {
+    // setChoice: the layout chosen (portrait, landscape; null: the device's shape decides), the active card handed over
+    const setChoice = (c) => {
       turning = true;
       const wasUpright = window.__ninaShell.upright();
-      if (!wasUpright) fromSide();
-      choice = wasUpright ? "landscape" : "portrait";
-      try { localStorage.setItem("nina.layout", choice); } catch {}
+      choice = c;
+      try { c ? localStorage.setItem("nina.layout", c) : localStorage.removeItem("nina.layout"); } catch {}
       const u = new URL(location.href); u.searchParams.delete("portrait"); u.searchParams.delete("landscape"); history.replaceState(null, "", u);
       decide();
       document.body.classList.toggle("remote", REMOTE);
       document.body.classList.toggle("portrait", PORTRAIT);
       layout();
+      const nowUpright = window.__ninaShell.upright();
+      if (!wasUpright && nowUpright) fromSide(); // her page still up: its card again
       if (!REMOTE && !document.body.classList.contains("ha")) sideUp(); // a desktop on its side: her pages beside her
       makeCard(); // a new view of the same presenter: the conversation, the mic and voice, what is shown
-      if (wasUpright) toSide();
+      if (wasUpright && !nowUpright) toSide();
       turning = false;
     };
+    window.__ninaShell.turn = () => {
+      const to = window.__ninaShell.upright() ? "landscape" : "portrait";
+      if (window.NinaApp?.rotate) { window.NinaApp.rotate(to); return; } // her app: the screen turns, the layout follows its shape
+      setChoice(to);
+    };
+    // the device turned (its shape changed: a real rotation, a window resized across): its signal overrides the choice
+    let shape = innerWidth > innerHeight;
+    addEventListener("resize", () => {
+      const s = innerWidth > innerHeight;
+      if (s === shape) return;
+      shape = s;
+      if (choice && !q.has("portrait") && !q.has("landscape")) setChoice(null);
+    });
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}
     window.__ninaStreams[location.origin].addEventListener("ev", (m) => { // the screen's one stream (nina-stream.js)
