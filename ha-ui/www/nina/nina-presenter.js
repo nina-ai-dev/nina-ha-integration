@@ -341,5 +341,6 @@ export const remote = {
   flush() { this.srcs.forEach((s) => { try { s.stop(); } catch {} }); this.srcs.clear(); this.next = 0; },
 };
 
+window.__ninaRemote = remote; // for a look from the browser's console (and tests): this device's audio, its hold
 // screen: what her screen shows over her face, kept here so a view made again (the layout turned) shows it again
 hub.screen ||= { guests: {}, openGuest: null, stg: null };
