@@ -171,19 +171,22 @@
     const layout = () => {
       const s = !PORTRAIT && REMOTE && OWN && (LANDSCAPE || innerWidth >= 800 && innerWidth > innerHeight);
       if (s === split) return;
+      if (ready && !turning && !s) fromSide(); // the device turned upright (her app): her page still up is its card again
       split = s;
       document.body.classList.toggle("split", s);
       if (s && !document.body.classList.contains("ha")) {
         show(SIDE); frame.classList.add("up"); document.getElementById("wait").classList.add("gone");
       }
+      if (ready && !turning) { makeCard(); if (s) toSide(); } // the device turned (her app, a window): the same as the switch
     };
     addEventListener("resize", layout);
     // the card's ⌂ button; faceStage: who shows the videos and photos (her face's stage when she has the screen alone,
     // the side page's when it is beside her), asked at each video: a tablet turned over changes it; her tools' cards too
     // (the user, 2026-12-02: with her side page beside her, nothing opens over her face: the page shows it)
     window.__ninaShell = { mode, get faceStage() { return REMOTE && !split; } };
+    let ready = false, turning = false; // ready: her card made; turning: the switch at work (it hands the card over itself)
     layout();
-    makeCard();
+    makeCard(); ready = true;
     // the switch (her card's button between ⌂ and the gear): upright ⇄ on its side, kept on this device, without a reload
     // (the user, 2026-12-02: the chat, the mic and voice, the open card kept)
     window.__ninaShell.upright = () => PORTRAIT || (REMOTE && !split);
@@ -192,8 +195,9 @@
     // her page still up is its card open again, gone home it is its glyph.
     const side = () => { try { return OWN ? frame.contentWindow : null; } catch { return null; } };
     const hub = () => window.__ninaHub;
-    const toSide = () => {
-      const s = hub()?.screen, w = side(); if (!s || !w?.ninaOpenFor) return;
+    const toSide = (tries = 20) => { // her pages may be loading still (her app upright has none): asked again until they answer
+      const s = hub()?.screen, w = side(); if (!s) return;
+      if (!w?.ninaOpenFor) { if (tries > 0) setTimeout(() => toSide(tries - 1), 250); return; }
       const g = s.openGuest && s.guests?.[s.openGuest];
       if (g?.tool) w.ninaOpenFor(g.tool, g.args);
       else if (s.stg && !s.stg.min && s.stg.what === "weather") w.ninaOpenFor("weather", {});
@@ -216,7 +220,22 @@
       }
       hub().saveScreen?.();
     };
+    // her pages' breadcrumb, a glyph on her side (the user, 2026-12-02): her page gone home is its card docked (its glyph);
+    // a tab tapped there drops it. Her card's glyph, tapped beside her pages, brings the page up again (openPage).
+    const guestOf = (path) => {
+      const s = hub()?.screen, w = side(); let k = null;
+      for (const [key, g] of Object.entries(s?.guests || {})) if (g.tool && w?.ninaPageFor?.(g.tool, g.args) === path && (!k || g.at > s.guests[k].at)) k = key;
+      return k;
+    };
+    window.__ninaShell.crumb = (path, dropped) => {
+      const s = hub()?.screen; if (!s) return;
+      if (path) { const k = guestOf(path); if (k && s.openGuest === k) s.openGuest = null; }
+      else if (dropped) { const k = guestOf(dropped); if (k) { delete s.guests[k]; if (s.openGuest === k) s.openGuest = null; } }
+      hub().saveScreen?.(); card?.guestDock?.();
+    };
+    window.__ninaShell.openPage = (tool, args) => side()?.ninaOpenFor?.(tool, args);
     window.__ninaShell.turn = () => {
+      turning = true;
       const wasUpright = window.__ninaShell.upright();
       if (!wasUpright) fromSide();
       choice = wasUpright ? "landscape" : "portrait";
@@ -229,6 +248,7 @@
       if (!REMOTE && !document.body.classList.contains("ha")) sideUp(); // a desktop on its side: her pages beside her
       makeCard(); // a new view of the same presenter: the conversation, the mic and voice, what is shown
       if (wasUpright) toSide();
+      turning = false;
     };
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}

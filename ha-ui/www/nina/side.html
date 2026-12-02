@@ -157,7 +157,11 @@
     const home = q.get("page") && pages[q.get("page")] ? q.get("page") : "home", back = (conf.return_after || 90) * 1000;
     let timer, crumb = null; // crumb: the page Nina brought up (her tool), its glyph shown once it went back home
     const crumbBtn = document.getElementById("crumb");
+    // beside her in her shell, the glyph is hers, on her side (the user, 2026-12-02: on the left screen, as upright): her
+    // shell is told; alone (Home Assistant's frame, a page by itself) the glyph is this page's own
+    const shellOf = () => { try { return window.parent !== window ? window.parent.__ninaShell : null; } catch { return null; } };
     const showCrumb = (path) => {
+      if (shellOf()?.crumb) { shellOf().crumb(path); return; }
       const p = PAGES.find((x) => x.path === path); if (!p) return;
       crumbBtn.innerHTML = `<ha-icon icon="${p.icon}"></ha-icon><span>${p.title.toLowerCase()}</span>`;
       crumbBtn.title = `${p.title}: again`; crumbBtn.hidden = false;
@@ -177,7 +181,7 @@
       lastUse = Date.now(); arm();
     }, { passive: true, capture: true });
     function go(path, tapped) {
-      if (tapped) crumb = null; // a tab tapped (home or another): the breadcrumb dropped
+      if (tapped) { if (crumb && shellOf()?.crumb) shellOf().crumb(null, crumb); crumb = null; } // a tab tapped (home or another): the breadcrumb dropped
       else if (path !== home) crumb = path; // hers: the page she brought up
       if (tapped || path !== home) crumbBtn.hidden = true; // a page open: no glyph for it (her going home keeps the glyph)
       for (const [k, s] of Object.entries(pages)) s.classList.toggle("on", k === path);

@@ -451,6 +451,10 @@ class NinaCard extends HTMLElement {
     this.guestOpen(kind, sc);
   }
   guestOpen(key, sc) {
+    const shell = window.__ninaShell, g0 = this.guests?.[key];
+    if (shell && !shell.faceStage && g0?.tool && shell.openPage) { // beside her pages: its glyph brings its page up, not a card over her face
+      shell.openPage(g0.tool, g0.args); this.openGuest = key; this.guestDock(); return;
+    }
     sc ||= this.scenes || { frames: {}, frame_seconds: 2.5, show_seconds: 12 };
     if (key === "stage") { this.stageShow(); return; }
     const g = this.guests[key], box = this.root.querySelector(".guest");
