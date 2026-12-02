@@ -117,8 +117,10 @@
     }
     // her logs (what I am doing and why: the narration; what Nina did at home: Home Assistant's plugin) at the bottom of
     // Home, each over a scene of her look as her other cards are (the user, 2026-12-02: no background, and above the rest)
+    // what Nina did at home (the Home Assistant plugin's log) is in her narration card now, its commands between her
+    // sentences (the user, 2026-12-02: the same moments, one list): not on Home a second time
     const LOGS = { "nina-narration-card": "explain", "nina-home-log-card": "habits" };
-    for (const p of PAGES) if (p.path === "home") p.cards = [...p.cards.filter(([t]) => !LOGS[t]), ...p.cards.filter(([t]) => LOGS[t])];
+    for (const p of PAGES) if (p.path === "home") p.cards = [...p.cards.filter(([t]) => !LOGS[t]), ...p.cards.filter(([t]) => LOGS[t] && t !== "nina-home-log-card")];
     const make = ([tag, conf]) => {
       if (tag === "clock") {
         const d = document.createElement("div"); d.className = "clock";

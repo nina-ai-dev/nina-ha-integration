@@ -5,8 +5,11 @@
 // is the accountability. Fed by her panel's "narration" events (sticky: a page loading gets the last chains).
 //
 //   type: custom:nina-narration-card
-//   max: 8                 # sentences shown (default 8)
-//   height: 360px          # optional
+//   max: 40                # entries kept and shown, newest first (default 40), in a list that scrolls
+//   height: 320px          # the list's height (default 320px: it grows, the list scrolls)
+//   commands: true         # her home's commands between the sentences (default true): what each tool call asked and
+//                          # how it went, short, as "what Nina did at home" showed them apart (the user, 2026-12-02: the
+//                          # same moments, the narration's trace and its commands, one list)
 //
 // Its switch (the user, 2026-12-01) shows only when the narration's model is on this device: the host's local
 // model (Ollama), or OpenRouter on the tablet and the phone (her settings: nina-narration-settings-card, below).
@@ -43,10 +46,22 @@ const narr = window.__ninaNarration || (window.__ninaNarration = {
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const hm = (at) => new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 const KIND = { refusal: "refused", held: "held", surprise: "surprise", doubt: "doubt" };
+// her home's tools, as the commands show them (the Home Assistant plugin's home log's names)
+const TOOL = { home_lights: "lights", home_glow: "light colour", home_air: "ventilation", home_comfort: "comfort", home_media: "TV",
+  home_music: "music", home_scenes: "the home's scene", home_timers: "timer", home_habits: "habits" };
+// a command: a home tool's call as one short line (what was asked, how it went), or null for another event
+const command = (e) => {
+  if (e.ev !== "tool" || !TOOL[e.name]) return null;
+  const a = e.args || {}, r = e.result || {};
+  const what = [a.intent && String(a.intent).toLowerCase(), a.device || a.room || a.genre || a.subject].filter(Boolean).join(" ");
+  let text = String(r.text || ""), pending = false;
+  text = text.replace(/\s*\(Sent to the device[^)]*\)\s*/i, () => { pending = true; return " "; }).trim();
+  return { at: e.at || Date.now() / 1000, tool: TOOL[e.name], what, status: r.status || "", text: text + (pending ? " · sent, the device has not confirmed yet" : "") };
+};
 
 class NinaNarrationCard extends HTMLElement {
   setConfig(c) {
-    this.c = Object.assign({ max: 8 }, c);
+    this.c = Object.assign({ max: 40, height: "320px", commands: true }, c);
     if (this.root) return;
     this.root = this.attachShadow({ mode: "open" });
     this.root.innerHTML = `
@@ -70,6 +85,12 @@ class NinaNarrationCard extends HTMLElement {
   li .tag.remote { background: transparent; border: 1px solid #f0b08a; color: #f0b08a; }
   li .tag.surprise { background: #b0558f; } li .tag.held { background: #8a7a3c; } li .tag.batch { background: #44607a; }
   li .text { line-height: 1.35; }
+  li.cmd { cursor: default; padding: 3px 8px; background: transparent; border-left: 2px solid rgba(240,160,60,.55); border-radius: 0 6px 6px 0;
+           font-size: .88em; opacity: .9; }
+  li.cmd.refused, li.cmd.error { border-left-color: #b0558f; }
+  li.cmd b { font-weight: 600; }
+  ol { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; padding-right: 4px; }
+  ol::-webkit-scrollbar { width: 6px; } ol::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
   li .why { display: none; margin-top: 6px; font-size: .8em; line-height: 1.35; color: rgba(255,255,255,.82); }
   li.open .why { display: block; }
   .why h4 { margin: 6px 0 2px; font-size: .85em; font-weight: 600; opacity: .8; }
@@ -89,6 +110,7 @@ class NinaNarrationCard extends HTMLElement {
 </ha-card>`;
     if (this.c.height) this.root.querySelector("ol").style.maxHeight = this.c.height;
     this.items = [];
+    this.cmds = []; // her home's commands (commands: true)
     this.opened = new Set();
   }
 
@@ -100,6 +122,11 @@ class NinaNarrationCard extends HTMLElement {
       if (r.error) this.root.querySelector(".off").textContent = "not changed: " + r.error;
     });
     narr.on((e) => this.take(e)); // the last chains (sticky on her panel), then each one
+    if (this.c.commands) { // her home's commands: those her panel kept (recent), then each one
+      const put = (e) => { const c = command(e); if (!c) return false; this.cmds.push(c); if (this.cmds.length > 200) this.cmds.splice(0, this.cmds.length - 200); return true; };
+      fetch(`${PANEL()}/api/recent`).then((r) => r.json()).then((d) => { for (const e of (Array.isArray(d) ? d : [])) put(e); this.draw(); }).catch(() => {});
+      ninaStream(PANEL()).addEventListener("ev", (m) => { if (put(JSON.parse(m.data))) this.draw(); });
+    }
   }
 
   take(e) {
@@ -113,7 +140,10 @@ class NinaNarrationCard extends HTMLElement {
   draw() {
     const ol = this.root.querySelector("ol");
     const items = this.items.slice(-this.c.max).reverse(); // the newest first
-    this.root.querySelector(".empty").style.display = items.length || !(this.state?.available && this.state?.on) ? "none" : "";
+    // her sentences and her home's commands, one list by time, the newest first, max in all
+    const all = [...items.map((t) => ({ n: t, at: t.at || 0 })), ...(this.c.commands ? this.cmds.map((c) => ({ c, at: c.at })) : [])]
+      .sort((a, b) => b.at - a.at).slice(0, this.c.max);
+    this.root.querySelector(".empty").style.display = all.length || !(this.state?.available && this.state?.on) ? "none" : "";
     const last = this.items[this.items.length - 1];
     const st = this.state, sw = this.root.querySelector(".sw"), off = this.root.querySelector(".off");
     sw.hidden = !st?.available; // the switch only where the model is
@@ -127,7 +157,12 @@ class NinaNarrationCard extends HTMLElement {
       : st.using === "google" ? `now: ${st.model} at Google, with your Gemini key: what the rules did goes to Google, without your own words`
       : st.leaves_device ? `now: ${st.model} through OpenRouter (this device has no local model): chains leave the device, without the person's own words`
       : `now: ${st.model} on this device`;
-    ol.innerHTML = items.map((t) => {
+    ol.innerHTML = all.map((en) => {
+      if (en.c) { // a command: short, one line
+        const c = en.c, how = c.status === "refused" ? " (refused)" : c.status === "error" ? " (failed)" : "";
+        return `<li class="cmd ${esc(c.status)}"><span class="at">${hm(c.at)}</span><b>${esc(c.tool)}${c.what ? ": " + esc(c.what) : ""}</b>${how}${c.text ? " · " + esc(c.text) : ""}</li>`;
+      }
+      const t = en.n;
       const key = `${t.seq_from}-${t.seq_to}`;
       const tags = (KIND[t.kind] ? `<span class="tag ${esc(t.kind)}">${KIND[t.kind]}</span>` : "")
         + (t.batched ? `<span class="tag batch" title="the model was behind: ${t.chains} chains told together">${t.chains} together</span>` : "")
@@ -140,7 +175,7 @@ class NinaNarrationCard extends HTMLElement {
         <div class="why">${rules ? `<h4>The rules that fired</h4>${rules}` : ""}<h4>The trace rows (#${t.seq_from}–${t.seq_to})</h4>${rows}
           <h4>Told by</h4><div class="rule">${esc(t.model || "nobody: the rows themselves")}${t.where === "google" ? (t.model ? " at Google (left the device)" : " (sent to Google, and not answered)") : t.where === "openrouter" ? " through OpenRouter (left the device)" : t.model ? " on this device" : ""}${t.error ? ` · ${esc(t.error)}` : ""}</div></div></li>`;
     }).join("");
-    ol.querySelectorAll("li").forEach((li) => li.addEventListener("click", () => {
+    ol.querySelectorAll("li[data-k]").forEach((li) => li.addEventListener("click", () => {
       const k = li.dataset.k;
       this.opened.has(k) ? this.opened.delete(k) : this.opened.add(k);
       li.classList.toggle("open");
