@@ -19,6 +19,13 @@
   nav.more-l { mask-image: linear-gradient(90deg, transparent, #000 40px); }
   nav.more-l.more-r { mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
   nav.dragging { cursor: grabbing; } nav.dragging button { pointer-events: none; }
+  /* the breadcrumb: the page Nina brought up, after it went back home, a glyph on the edge to bring it again (the user,
+     2026-12-02); a tap on any tab drops it */
+  #crumb { position: fixed; right: 0; top: 22%; z-index: 20; width: 60px; height: 68px; padding: 0; border: 1px solid rgba(233,221,211,.18);
+           border-right: 0; border-radius: 14px 0 0 14px; background: rgba(20,16,14,.86); color: #e9ddd3; cursor: pointer;
+           display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 11px system-ui, sans-serif;
+           box-shadow: 0 6px 20px rgba(0,0,0,.45); --mdc-icon-size: 24px; }
+  #crumb[hidden] { display: none; }
   nav button { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(233,221,211,.08); color: #c9b8aa;
                font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; --mdc-icon-size: 18px; }
   nav button.on { background: #d97757; color: #fff; }
@@ -30,6 +37,7 @@
 <body>
   <nav></nav>
   <main></main>
+  <button id="crumb" hidden></button>
   <script>globalThis.NINA_PANEL = location.origin; // this page is her panel's: its cards talk to it, whatever its port (never another Nina's on 8770)</script>
   <script src="nina-stream.js"></script>
   <script type="module">
@@ -143,12 +151,34 @@
     const conf = await fetch("views.json").then((r) => r.json()).catch(() => ({}));
     // opened on a page (her settings, from her app): that page is its home
     const home = q.get("page") && pages[q.get("page")] ? q.get("page") : "home", back = (conf.return_after || 90) * 1000;
-    let timer;
+    let timer, crumb = null; // crumb: the page Nina brought up (her tool), its glyph shown once it went back home
+    const crumbBtn = document.getElementById("crumb");
+    const showCrumb = (path) => {
+      const p = PAGES.find((x) => x.path === path); if (!p) return;
+      crumbBtn.innerHTML = `<ha-icon icon="${p.icon}"></ha-icon><span>${p.title.toLowerCase()}</span>`;
+      crumbBtn.title = `${p.title}: again`; crumbBtn.hidden = false;
+    };
+    crumbBtn.addEventListener("click", () => { if (crumb) go(crumb); }); // again, as she brought it up: home after its time, the glyph again
+    let cur = home, curTapped = false;
+    const arm = () => { // the page's time back home, from now (her page, or one tapped: twice as long)
+      clearTimeout(timer);
+      const path = cur;
+      if (path !== home) timer = setTimeout(() => { go(home); if (crumb === path) showCrumb(path); }, curTapped ? back * 2 : back);
+    };
+    // someone using the page (moving over it, scrolling, tapping, a key): its time starts again (the user, 2026-12-02: not
+    // collapsed while it is being used); at most once a second
+    let lastUse = 0;
+    for (const t of ["pointerdown", "pointermove", "wheel", "keydown", "touchstart"]) addEventListener(t, () => {
+      if (cur === home || Date.now() - lastUse < 1000) return;
+      lastUse = Date.now(); arm();
+    }, { passive: true, capture: true });
     function go(path, tapped) {
+      if (tapped) crumb = null; // a tab tapped (home or another): the breadcrumb dropped
+      else if (path !== home) crumb = path; // hers: the page she brought up
+      if (tapped || path !== home) crumbBtn.hidden = true; // a page open: no glyph for it (her going home keeps the glyph)
       for (const [k, s] of Object.entries(pages)) s.classList.toggle("on", k === path);
       nav.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.path === path); if (b.dataset.path === path && (b.offsetLeft < nav.scrollLeft || b.offsetLeft + b.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollTo({ left: b.offsetLeft - 24, behavior: "smooth" }); }); // its tab in sight (the row alone, never the page)
-      clearTimeout(timer);
-      if (path !== home) timer = setTimeout(() => go(home), tapped ? back * 2 : back);
+      cur = path; curTapped = !!tapped; arm();
     }
     go(q.get("page") && pages[q.get("page")] ? q.get("page") : home);
     window.ninaGo = (path) => { if (pages[path]) go(path, true); }; // her shell's gear: this page's settings again, whatever tab was left open

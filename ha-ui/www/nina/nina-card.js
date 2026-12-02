@@ -352,9 +352,10 @@ class NinaCard extends HTMLElement {
   .gbar button.main { background: #d97757; color: #fff; }
   .gcap { font-size: 1.05em; line-height: 1.4; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
   /* the weather's card: her words, then the forecast graph (nina-weather.js) under them, taller (the user, 2026-12-02) */
-  ha-card > .guest.graph { height: min(680px, 86%); }
+  ha-card > .guest.graph { top: 56px; height: auto; } /* from under her header to above her line: the graph as large as it can be */
   .guest.graph .gbody { margin-top: 0; flex: 1; min-height: 0; }
-  .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; }
+  .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; scrollbar-width: none; } /* a finger scrolls it: no bar */
+  .guest.graph .ggraph::-webkit-scrollbar { display: none; }
   .gnote { font-size: .8em; opacity: .85; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   ha-card > .stage { position: absolute; left: 12px; right: 12px; bottom: 76px; height: min(440px, 50%); z-index: 4; border-radius: 22px;
                      overflow: hidden; border: 1px solid rgba(233,221,211,.18); box-shadow: 0 12px 40px rgba(0,0,0,.5); background: #000; }
@@ -371,7 +372,7 @@ class NinaCard extends HTMLElement {
   .sctl button.main { background: #d97757; color: #fff; }
   .scount { margin-left: auto; font-size: .8em; opacity: .75; font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (min-width: 700px) { /* the tablet on its side: the card in the right half, Nina on the left */
-    ha-card > .guest, ha-card > .stage:not([hidden]) { left: 50%; right: 12px; top: 76px; bottom: 76px; height: auto; } }
+    :host(:not([portrait])) ha-card > .guest, :host(:not([portrait])) ha-card > .stage:not([hidden]) { left: 50%; right: 12px; top: 76px; bottom: 76px; height: auto; } }
   ha-card > .dock { position: absolute; right: 0; top: 22%; z-index: 4; display: flex; flex-direction: column; gap: 8px; }
   .tab { width: 60px; height: 68px; padding: 0; background: rgba(20,16,14,.86); border: 1px solid rgba(233,221,211,.18); border-right: 0;
          border-radius: 16px 0 0 16px; color: #e9ddd3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-size: 11px; cursor: pointer; }
@@ -529,12 +530,16 @@ class NinaCard extends HTMLElement {
       { // the guest card's own controls (the layer works in her app, or with config guests: true)
         const gq = (s) => this.root.querySelector(s);
         gq(".guest").addEventListener("click", () => this.guestTouch());
+        let lastUse = 0; // used (a pointer moving over it, a scroll, a touch): its time starts again (the user, 2026-12-02)
+        for (const t of ["pointermove", "pointerdown", "wheel", "touchstart"]) gq(".guest").addEventListener(t, () => {
+          if (Date.now() - lastUse < 1000) return; lastUse = Date.now(); this.guestTouch();
+        }, { passive: true, capture: true });
         gq(".gdock").addEventListener("click", (ev) => { ev.stopPropagation(); this.guestMin(); });
         gq(".gclose").addEventListener("click", (ev) => { // ×: closed; the radio stops with it (a Clock timer cannot be cancelled from here: its tab stays)
           ev.stopPropagation();
           const k = this.openGuest;
           if (k === "music") { this.stopRadio(); this.guestEnd("music"); }
-          else if (k === "info" || k === "weather") this.guestEnd(k); // her words, the weather: closed, no glyph
+          else if (this.guests?.[k]?.kind === "info") this.guestEnd(k); // a tool's card: closed, no glyph
           else this.guestMin();
         });
       }
@@ -625,6 +630,8 @@ class NinaCard extends HTMLElement {
   // scene's crossfades when it opens; a tab is a still icon and a word (a timer's: its time left).
   async guest(e) {
     if (!window.NinaApp && !this.c.guests) return;
+    const shell = window.__ninaShell; // her side page beside her (a desktop, a tablet on its side): it shows the tool, not a card over her face
+    if (shell && !shell.faceStage) return;
     this.scenes ||= await fetch(`${ASSETS}scenes/scenes.json`).then((r) => r.json()).catch(() => null);
     const sc = this.scenes || { tools: {}, frames: {}, frame_seconds: 2.5, show_seconds: 12 };
     const tablet = { radio: "music", alarm: "timers", timer: "timers" }; // her app's own tools
@@ -651,8 +658,9 @@ class NinaCard extends HTMLElement {
       } else if (+e.args?.minutes > 0) end = Date.now() + e.args.minutes * 60000;
       this.guests.timers = { kind, scene, title: e.name === "alarm" ? "Alarm" : "Timer", sub: label || (e.result?.text || ""), end, alarm: e.name === "alarm", at: Date.now() };
     } else {
-      // the weather: her words and the forecast graph, in a slot of its own (another tool's words do not take its glyph)
-      const key = scene === "weather" ? "weather" : "info";
+      // each tool's card in a slot of its own (its scene's), docking to its glyph: the breadcrumbs of what was looked at
+      // (the user, 2026-12-02); the weather's with the forecast graph under her words
+      const key = scene;
       this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now(),
         graph: scene === "weather" };
       this.guestOpen(key, sc);
@@ -677,7 +685,7 @@ class NinaCard extends HTMLElement {
     this.root.querySelector(".gicon").innerHTML = icons[g.kind];
     this.root.querySelector(".gtitle").textContent = g.title;
     this.root.querySelector(".gsub").textContent = g.sub;
-    this.root.querySelector(".gdock").style.display = g.kind === "info" && !g.graph ? "none" : "";
+    this.root.querySelector(".gdock").style.display = "";
     box.classList.toggle("graph", !!g.graph);
     box.hidden = false;
     this.guestBody();
@@ -746,13 +754,13 @@ class NinaCard extends HTMLElement {
     if (window.NinaApp) { window.NinaApp.set("radio", false); return; }
     this.api("/api/do", { action: "music", arg: "stop" }).catch(() => {});
   }
-  running(key) { if (key === "stage") return !!this.stg; if (key === "weather") return !!this.guests?.weather; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn !== false) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
+  running(key) { if (key === "stage") return !!this.stg; if (this.guests?.[key]?.kind === "info") return true; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn !== false) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
   guestTouch(sc) { // the open card stays 8 s more (running: then docks) or show_seconds (nothing running: then closes)
     sc ||= this.scenes || { show_seconds: 12 };
     const key = this.openGuest; if (!key) return;
     clearTimeout(this.gIdle); clearInterval(this.gCount);
-    const graph = !!this.guests?.[key]?.graph, run = key !== "info" || graph; // the weather's graph docks as Android's cards do (the user, 2026-12-02)
-    const until = Date.now() + (graph ? 30000 : run ? 8000 : sc.show_seconds * 1000); // a graph: half a minute to read it, then its glyph
+    const g = this.guests?.[key], graph = !!g?.graph, run = true; // every card docks to its glyph (the user, 2026-12-02)
+    const until = Date.now() + (graph ? 30000 : g?.kind === "info" ? sc.show_seconds * 1000 : 8000); // a graph: half a minute to read it
     const note = this.root.querySelector(".gnote");
     const tick = () => { const s = Math.ceil((until - Date.now()) / 1000); note.textContent = run ? `to the edge in ${s} s · tap to keep it` : ""; };
     tick(); if (run) this.gCount = setInterval(tick, 1000);
@@ -773,16 +781,18 @@ class NinaCard extends HTMLElement {
   }
   guestDock() { // the tabs: the running guests not open, newest on top; still icons, one word
     const dock = this.root.querySelector(".dock");
-    const keys = Object.keys(this.guests || {}).filter((k) => k !== this.openGuest && k !== "info" && k !== "stage" && this.running(k))
+    const keys = Object.keys(this.guests || {}).filter((k) => k !== this.openGuest && k !== "stage" && this.running(k))
       .sort((a, b) => this.guests[b].at - this.guests[a].at);
     const icon = { music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-4"/><circle cx="8" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/></svg>',
       timers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
       stage: this.stageIcon(), weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 19z"/></svg>' };
+    const scIcon = (k) => `<img src="${ASSETS}scenes/${this.guests[k].scene}/1.webp" alt="" style="width:30px;height:30px;border-radius:50%;object-fit:cover">`;
     if (this.stg?.min) keys.unshift("stage"); // the stage docked: its tab, newest on top
-    dock.replaceChildren(...keys.map((k) => {
+    dock.replaceChildren(...keys.slice(0, 5).map((k) => { // five at most, the newest
       const b = document.createElement("button"); b.className = "tab"; b.dataset.k = k;
-      b.setAttribute("aria-label", ({ music: "The radio", timers: "The timer", weather: "The forecast", stage: ({ videos: "The video", weather: "The forecast" })[this.stg?.what] || "The photos" })[k] + ": open its card");
-      b.innerHTML = icon[k] + `<span>${k === "music" ? "radio" : k === "weather" ? "weather" : k === "stage" ? (({ videos: "video", weather: "weather" })[this.stg?.what] || "photos") : this.left(this.guests[k])}</span>`;
+      const info = this.guests?.[k]?.kind === "info";
+      b.setAttribute("aria-label", info ? `${this.guests[k].title}: open its card` : ({ music: "The radio", timers: "The timer", stage: ({ videos: "The video", weather: "The forecast" })[this.stg?.what] || "The photos" })[k] + ": open its card");
+      b.innerHTML = (icon[k] || (info ? scIcon(k) : "")) + `<span>${info ? this.guests[k].title.toLowerCase() : k === "music" ? "radio" : k === "stage" ? (({ videos: "video", weather: "weather" })[this.stg?.what] || "photos") : this.left(this.guests[k])}</span>`;
       b.addEventListener("click", () => this.guestOpen(k));
       return b;
     }));

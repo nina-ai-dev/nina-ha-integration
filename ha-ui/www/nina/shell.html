@@ -56,6 +56,8 @@
   body.remote.split #nina { width: 46%; }
   body.remote.split #side { display: block; left: 46%; }
   body.remote.split.ha #side { left: 0; }
+  /* ?portrait: her app upright in a desktop's browser (tests, the user 2026-12-02): her screen alone, a phone's width */
+  body.portrait #nina { left: 50%; transform: translateX(-50%); width: min(100%, 56.25vh); }
 </style></head>
 <body>
   <div id="nina"></div>
@@ -70,8 +72,11 @@
   <script type="module">
     import "./nina-card.js";
     const q = new URLSearchParams(location.search);
-    const REMOTE = q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
+    // ?portrait: her app upright, in any window (a desktop's browser is wide: tests, the user 2026-12-02)
+    const PORTRAIT = q.has("portrait");
+    const REMOTE = PORTRAIT || q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
     document.body.classList.toggle("remote", REMOTE);
+    document.body.classList.toggle("portrait", PORTRAIT);
     const HA = q.get("ha") || (location.protocol === "https:" ? `https://${location.hostname}:8443` : `${location.protocol}//${location.hostname}:8123`);
     // her side: her own cards on her panel (side.html, the user, 2026-11-28); ?side=ha: Home Assistant's nina-side as before
     const OWN = q.get("side") !== "ha", SIDE = OWN ? `side.html${q.get("playlist") ? "?playlist=" + encodeURIComponent(q.get("playlist")) : ""}` : `${HA}/nina-side/home?kiosk`, FULL = window.NinaApp || q.get("full") === "own" ? "side.html?page=settings" : `${HA}/home-panel/home`; // her app: no Home Assistant, her own settings (side.html) instead // the full interface, in her scheme (dashboards/home.yaml)
@@ -79,6 +84,7 @@
 
     // Nina's card: her panel is this page's own origin
     const card = document.createElement("nina-card");
+    if (PORTRAIT) card.setAttribute("portrait", ""); // upright whatever the window's shape: her cards over her lower half
     card.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: REMOTE, remote: REMOTE }); // remote: the mic and voice buttons are this device's
     document.getElementById("nina").appendChild(card);
 
@@ -140,7 +146,7 @@
     // split: her app's tablet on its side, her side page beside her (her own pages only: Home Assistant's stays behind ⌂)
     let split = false;
     const layout = () => {
-      const s = REMOTE && OWN && innerWidth >= 800 && innerWidth > innerHeight;
+      const s = !PORTRAIT && REMOTE && OWN && innerWidth >= 800 && innerWidth > innerHeight;
       if (s === split) return;
       split = s;
       document.body.classList.toggle("split", s);
@@ -150,7 +156,8 @@
     };
     addEventListener("resize", layout);
     // the card's ⌂ button; faceStage: who shows the videos and photos (her face's stage when she has the screen alone,
-    // the side page's when it is beside her), asked at each video: a tablet turned over changes it
+    // the side page's when it is beside her), asked at each video: a tablet turned over changes it; her tools' cards too
+    // (the user, 2026-12-02: with her side page beside her, nothing opens over her face: the page shows it)
     window.__ninaShell = { mode, get faceStage() { return REMOTE && !split; } };
     layout();
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
