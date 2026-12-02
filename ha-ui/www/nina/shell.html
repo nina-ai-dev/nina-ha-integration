@@ -186,8 +186,39 @@
     // the switch (her card's button between ⌂ and the gear): upright ⇄ on its side, kept on this device, without a reload
     // (the user, 2026-12-02: the chat, the mic and voice, the open card kept)
     window.__ninaShell.upright = () => PORTRAIT || (REMOTE && !split);
+    // the active card kept between the two (the user, 2026-12-02): upright it is the card over her face, beside her the page
+    // Nina brought up. Turned on its side, the open card's page comes up as hers (her time, then its glyph); turned upright,
+    // her page still up is its card open again, gone home it is its glyph.
+    const side = () => { try { return OWN ? frame.contentWindow : null; } catch { return null; } };
+    const hub = () => window.__ninaHub;
+    const toSide = () => {
+      const s = hub()?.screen, w = side(); if (!s || !w?.ninaOpenFor) return;
+      const g = s.openGuest && s.guests?.[s.openGuest];
+      if (g?.tool) w.ninaOpenFor(g.tool, g.args);
+      else if (s.stg && !s.stg.min && s.stg.what === "weather") w.ninaOpenFor("weather", {});
+    };
+    const fromSide = () => {
+      const s = hub()?.screen, w = side(); if (!s || !w?.ninaShown) return;
+      const shown = w.ninaShown();
+      let open = null;
+      for (const [k, g] of Object.entries(s.guests || {})) {
+        const p = g.tool && w.ninaPageFor(g.tool, g.args);
+        if (p && shown.hers && p === shown.path && (!open || g.at > s.guests[open].at)) open = k;
+      }
+      const was = s.openGuest, g = was && s.guests?.[was], p = g?.tool && w.ninaPageFor(g.tool, g.args);
+      if (was && !open && p && p !== shown.crumb) delete s.guests[was]; // dropped beside her (a tab tapped): no glyph upright either
+      s.openGuest = open; // hers still up: its card open; else its glyph (docked), as the page's glyph is
+      if (s.stg?.what === "weather") { // the weather's stage, as its page: up, docked to its glyph, or dropped
+        if (shown.hers && shown.path === "weather") s.stg.min = false;
+        else if (shown.crumb === "weather") s.stg.min = true;
+        else s.stg = null;
+      }
+      hub().saveScreen?.();
+    };
     window.__ninaShell.turn = () => {
-      choice = window.__ninaShell.upright() ? "landscape" : "portrait";
+      const wasUpright = window.__ninaShell.upright();
+      if (!wasUpright) fromSide();
+      choice = wasUpright ? "landscape" : "portrait";
       try { localStorage.setItem("nina.layout", choice); } catch {}
       const u = new URL(location.href); u.searchParams.delete("portrait"); u.searchParams.delete("landscape"); history.replaceState(null, "", u);
       decide();
@@ -196,6 +227,7 @@
       layout();
       if (!REMOTE && !document.body.classList.contains("ha")) sideUp(); // a desktop on its side: her pages beside her
       makeCard(); // a new view of the same presenter: the conversation, the mic and voice, what is shown
+      if (wasUpright) toSide();
     };
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}

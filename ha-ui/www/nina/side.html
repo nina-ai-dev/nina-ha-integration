@@ -188,6 +188,11 @@
     window.ninaGo = (path) => { if (pages[path]) go(path, true); }; // her shell's gear: this page's settings again, whatever tab was left open
     if (Array.isArray(told)) conf.tools = { ...(conf.tools || {}), ...pluginTools }; // each plugin's tools bring its pages up
     const viewOf = (e) => { const t = (conf.tools || {})[e.name]; if (!t) return null; return typeof t === "string" ? t : t[(e.args || {}).intent] || t["*"] || null; };
+    // for her shell's switch (the active card kept between portrait and landscape, the user 2026-12-02): which page a tool
+    // brings up, opening it as hers, and what this page shows (hers still up, or its glyph)
+    window.ninaPageFor = (name, args) => { const v = viewOf({ name, args }); return v && pages[v] ? v : null; };
+    window.ninaOpenFor = (name, args) => { const v = window.ninaPageFor(name, args); if (v && v !== home) go(v); return v; };
+    window.ninaShown = () => ({ path: cur, hers: crumb != null && crumb === cur && cur !== home, crumb: crumbBtn.hidden ? null : crumb });
     ((window.__ninaStreams ||= {})[location.origin] ||= (() => { // her panel's one stream on this page (shared with the cards)
       const t = new EventTarget();
       const open = () => {

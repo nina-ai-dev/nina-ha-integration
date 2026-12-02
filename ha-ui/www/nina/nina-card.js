@@ -410,8 +410,8 @@ class NinaCard extends HTMLElement {
   // scene's crossfades when it opens; a tab is a still icon and a word (a timer's: its time left).
   async guest(e) {
     if (!window.NinaApp && !this.c.guests) return;
-    const shell = window.__ninaShell; // her side page beside her (a desktop, a tablet on its side): it shows the tool, not a card over her face
-    if (shell && !shell.faceStage) return;
+    const shell = window.__ninaShell; // her side page beside her (a desktop, a tablet on its side): it shows the tool, not a card over her face;
+    const beside = shell && !shell.faceStage; // the card is kept (the presenter's), open, for the switch to show it upright
     this.scenes ||= await fetch(`${ASSETS}scenes/scenes.json`).then((r) => r.json()).catch(() => null);
     const sc = this.scenes || { tools: {}, frames: {}, frame_seconds: 2.5, show_seconds: 12 };
     const tablet = { radio: "music", alarm: "timers", timer: "timers" }; // her app's own tools
@@ -442,10 +442,12 @@ class NinaCard extends HTMLElement {
       // (the user, 2026-12-02); the weather's with the forecast graph under her words
       const key = scene;
       this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now(),
-        graph: scene === "weather" };
+        graph: scene === "weather", tool: e.name, args: e.args || {} }; // its tool: the page that shows it beside her
+      if (beside) { this.openGuest = key; hub.saveScreen(); return; }
       this.guestOpen(key, sc);
       return;
     }
+    if (beside) { this.guests[kind].tool = e.name; this.guests[kind].args = e.args || {}; hub.saveScreen(); return; }
     this.guestOpen(kind, sc);
   }
   guestOpen(key, sc) {
