@@ -85,7 +85,8 @@ class NinaWeatherCard extends HTMLElement {
 <style>
   :host { display: block; }
   .wx { position: relative; border-radius: 14px; overflow: hidden; color: #f3eee8; font: 13px/1.3 Roboto, "Noto Sans", system-ui, sans-serif;
-        background: linear-gradient(180deg, rgba(36,30,28,.96), rgba(22,19,18,.98)); }
+        background: linear-gradient(180deg, rgba(36,30,28,.52), rgba(22,19,18,.62)); backdrop-filter: blur(2px); }
+  /* see-through: the scene of the card it sits in shows behind the graph (the user, 2026-12-02) */
   .now { display: flex; align-items: center; gap: 12px; padding: 12px 14px 8px; }
   .now .big { font-size: 34px; font-weight: 300; letter-spacing: -1px; }
   .now .what { flex: 1; min-width: 0; }
