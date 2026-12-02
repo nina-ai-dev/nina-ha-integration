@@ -79,7 +79,8 @@
     // and the layout (upright: her screen alone; on its side: her pages beside her), which the switch turns without a
     // reload: the presenter keeps the conversation and what is shown, her card is made again over it.
     const AWAY = q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
-    const kept = (() => { try { return localStorage.getItem("nina.layout"); } catch { return null; } })();
+    // her app has no switch (the device's own turning decides there): no choice kept there, or none could undo it
+    const kept = window.NinaApp ? null : (() => { try { return localStorage.getItem("nina.layout"); } catch { return null; } })();
     let choice = q.has("portrait") ? "portrait" : q.has("landscape") ? "landscape" : kept;
     let PORTRAIT, LANDSCAPE, REMOTE; // REMOTE: her screen alone or beside her pages as her app's (not the desktop's side by side)
     const decide = () => { PORTRAIT = choice === "portrait"; LANDSCAPE = choice === "landscape"; REMOTE = PORTRAIT || AWAY; };
