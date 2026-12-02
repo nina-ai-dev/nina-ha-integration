@@ -85,8 +85,10 @@ class NinaWeatherCard extends HTMLElement {
 <style>
   :host { display: block; }
   .wx { position: relative; border-radius: 14px; overflow: hidden; color: #f3eee8; font: 13px/1.3 Roboto, "Noto Sans", system-ui, sans-serif;
-        background: linear-gradient(180deg, rgba(36,30,28,.52), rgba(22,19,18,.62)); backdrop-filter: blur(2px); }
-  /* see-through: the scene of the card it sits in shows behind the graph (the user, 2026-12-02) */
+        --solid: rgba(30,25,23,.97); }
+  /* the card itself solid (today, the days, the axes, the legend); only the graphs see-through, the scene of the card it
+     sits in behind them (the user, 2026-12-02: a see-through card was a background over a background) */
+  .now, .legend, .src, .msg, .ax { background: var(--solid); }
   .now { display: flex; align-items: center; gap: 12px; padding: 12px 14px 8px; }
   .now .big { font-size: 34px; font-weight: 300; letter-spacing: -1px; }
   .now .what { flex: 1; min-width: 0; }
@@ -189,6 +191,8 @@ class NinaWeatherCard extends HTMLElement {
     const el = (tag, attrs, parent) => { const n = document.createElementNS(SVGNS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); (parent || svg).appendChild(n); return n; };
     const svg = document.createElementNS(SVGNS, "svg");
     svg.setAttribute("width", W); svg.setAttribute("height", H); svg.style.display = "block";
+    el("rect", { x: 0, y: 0, width: W, height: STRIP, fill: "rgba(30,25,23,.97)" }); // the days' strip solid: only the graphs see-through
+    for (const [y, h] of [[yA, PA], [yB, PB], [yC, PC]]) el("rect", { x: 0, y, width: W, height: h, fill: "rgba(20,16,15,.5)" }); // a veil: the scene seen, the lines read
 
     // night bands (from the sun at her place) and day lines
     const days = this.days(hs);
