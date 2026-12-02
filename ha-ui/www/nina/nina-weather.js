@@ -98,7 +98,10 @@ class NinaWeatherCard extends HTMLElement {
             scrollbar-color: rgba(255,255,255,.22) transparent; touch-action: pan-x; }
   .scroll::-webkit-scrollbar { height: 6px; } .scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
   svg text { font: 10px Roboto, "Noto Sans", system-ui, sans-serif; fill: ${C.axis}; }
-  .read { min-height: 32px; padding: 4px 14px 2px; font-size: 12px; display: flex; flex-wrap: wrap; gap: 2px 12px; }
+  /* the time the line is on, read at the top (after today's summary, before the days): on a short screen it was under
+     the chart, out of sight while the line was moved (the user, 2026-12-02) */
+  .read { min-height: 32px; padding: 0 14px 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px 12px;
+          border-bottom: 1px solid rgba(255,255,255,.06); }
   .read i { font-style: normal; opacity: .7; }
   .read .t { font-weight: 500; }
   .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 2px 14px 2px; font-size: 11px; opacity: .8; }
@@ -109,8 +112,8 @@ class NinaWeatherCard extends HTMLElement {
 <div class="wx">
   <div class="now"><div class="ic"></div><div class="big"></div><div class="what"><b></b><span></span></div></div>
   <div class="msg">Asking for the forecast…</div>
-  <div class="chart" hidden><div class="ax l"></div><div class="scroll"></div><div class="ax r"></div></div>
   <div class="read"></div>
+  <div class="chart" hidden><div class="ax l"></div><div class="scroll"></div><div class="ax r"></div></div>
   <div class="legend" hidden>
     <span style="--c:${C.temp}">Temperature °C</span><span style="--c:${C.feels}">Feels like</span><span style="--c:${C.dew}">Dew point</span>
     <span style="--c:#c8ccd2">Clouds %</span><span style="--c:${C.hum}">Humidity %</span><span style="--c:${C.pres}">Pressure hPa</span>

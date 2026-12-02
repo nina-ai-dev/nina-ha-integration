@@ -11,7 +11,14 @@
 <style>
   html, body { margin: 0; min-height: 100%; background: #14100e; color: #e9ddd3; font: 16px system-ui, sans-serif; }
   body { padding: 8px 8px 12px 4px; box-sizing: border-box; }
-  nav { display: flex; gap: 4px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; }
+  /* the tabs scroll sideways: a finger, the mouse's wheel or a drag (the user, 2026-12-02: on a desktop the ones past
+     the edge could not be reached); a faded edge says more are that way */
+  nav { position: relative; display: flex; gap: 4px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; user-select: none; }
+  nav::-webkit-scrollbar { display: none; }
+  nav.more-r { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  nav.more-l { mask-image: linear-gradient(90deg, transparent, #000 40px); }
+  nav.more-l.more-r { mask-image: linear-gradient(90deg, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+  nav.dragging { cursor: grabbing; } nav.dragging button { pointer-events: none; }
   nav button { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(233,221,211,.08); color: #c9b8aa;
                font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; --mdc-icon-size: 18px; }
   nav button.on { background: #d97757; color: #fff; }
@@ -114,6 +121,22 @@
       b.innerHTML = `<ha-icon icon="${p.icon}"></ha-icon><span>${p.title}</span>`;
       b.addEventListener("click", () => go(p.path, true)); nav.append(b);
     }
+    // the tabs past the edge: the wheel scrolls them sideways, the mouse drags them (a drag is not a tap), the faded edges
+    const edges = () => { nav.classList.toggle("more-l", nav.scrollLeft > 2); nav.classList.toggle("more-r", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2); };
+    nav.addEventListener("scroll", edges, { passive: true }); new ResizeObserver(edges).observe(nav);
+    nav.addEventListener("wheel", (e) => {
+      if (nav.scrollWidth <= nav.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+      e.preventDefault(); nav.scrollLeft += e.deltaY;
+    }, { passive: false });
+    let drag = null;
+    nav.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && e.button === 0) drag = { x: e.clientX, left: nav.scrollLeft, moved: false }; });
+    window.addEventListener("pointermove", (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.x;
+      if (!drag.moved && Math.abs(dx) > 5) { drag.moved = true; nav.classList.add("dragging"); }
+      if (drag.moved) nav.scrollLeft = drag.left - dx;
+    });
+    window.addEventListener("pointerup", () => { if (drag?.moved) setTimeout(() => nav.classList.remove("dragging")); drag = null; });
     // the page her tools bring up (views.json), home again after return_after seconds without another
     const conf = await fetch("views.json").then((r) => r.json()).catch(() => ({}));
     // opened on a page (her settings, from her app): that page is its home
@@ -121,7 +144,7 @@
     let timer;
     function go(path, tapped) {
       for (const [k, s] of Object.entries(pages)) s.classList.toggle("on", k === path);
-      nav.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.path === path));
+      nav.querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.path === path); if (b.dataset.path === path && (b.offsetLeft < nav.scrollLeft || b.offsetLeft + b.offsetWidth > nav.scrollLeft + nav.clientWidth)) nav.scrollTo({ left: b.offsetLeft - 24, behavior: "smooth" }); }); // its tab in sight (the row alone, never the page)
       clearTimeout(timer);
       if (path !== home) timer = setTimeout(() => go(home), tapped ? back * 2 : back);
     }
