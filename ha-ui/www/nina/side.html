@@ -115,6 +115,10 @@
             ...theirSettings, p.cards[p.cards.length - 1]] });
       PAGES = [home, ...theirs, ...tail];
     }
+    // her logs (what I am doing and why: the narration; what Nina did at home: Home Assistant's plugin) at the bottom of
+    // Home, each over a scene of her look as her other cards are (the user, 2026-12-02: no background, and above the rest)
+    const LOGS = { "nina-narration-card": "explain", "nina-home-log-card": "habits" };
+    for (const p of PAGES) if (p.path === "home") p.cards = [...p.cards.filter(([t]) => !LOGS[t]), ...p.cards.filter(([t]) => LOGS[t])];
     const make = ([tag, conf]) => {
       if (tag === "clock") {
         const d = document.createElement("div"); d.className = "clock";
@@ -125,6 +129,12 @@
       if (tag === "row") { const r = document.createElement("div"); r.className = "row"; r.append(...conf.map(make)); return r; }
       const el = document.createElement(tag);
       try { el.setConfig(conf); } catch (e) { const d = document.createElement("div"); d.textContent = `${tag}: ${e.message}`; return d; }
+      if (LOGS[tag]) { // its scene under a veil, as her domain cards'; the text shadowed to be read
+        const img = new URL(`scenes/${LOGS[tag]}/1.webp`, location.href).href;
+        el.style.setProperty("--nina-card-bg", `linear-gradient(180deg, rgba(20,16,14,.66), rgba(20,16,14,.78)), url("${img}") center / cover, #14100e`);
+        el.style.setProperty("--nina-card-shadow", "0 1px 2px rgba(0,0,0,.85)");
+        el.style.display = "block"; el.style.borderRadius = "14px"; el.style.overflow = "hidden";
+      }
       return el;
     };
     const nav = document.querySelector("nav"), main = document.querySelector("main"), pages = {};

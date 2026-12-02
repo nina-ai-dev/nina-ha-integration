@@ -52,7 +52,8 @@ class NinaNarrationCard extends HTMLElement {
     this.root.innerHTML = `
 <style>
   :host { display: block; }
-  ha-card { position: relative; overflow: hidden; padding: 12px 14px; box-sizing: border-box; background: #14100e; color: #fff; border: 0; }
+  ha-card { position: relative; overflow: hidden; padding: 12px 14px; box-sizing: border-box; background: var(--nina-card-bg, #14100e); color: #fff; border: 0;
+            text-shadow: var(--nina-card-shadow, none); } /* her page's scene behind it, when it gives one */
   .head { display: flex; align-items: baseline; gap: 10px; }
   .title { font-weight: 600; letter-spacing: .01em; }
   .sub { font-size: .8em; color: rgba(255,255,255,.6); margin-left: auto; }

@@ -111,6 +111,10 @@ class NinaDomainCard extends HTMLElement {
   ha-card.tall .vl { font-size: 1.02em; margin: 8px 0; }
   .vl.list ol { margin: 4px 0 0; padding-left: 1.7em; } .vl.list li { margin: 3px 0; padding-left: 2px; }
   .vl.list li .at { display: block; font-size: .78em; opacity: .6; } .vl.list .none { opacity: .6; font-size: .9em; }
+  .vl.timers ul { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .vl.timers li { display: flex; align-items: baseline; gap: 10px; padding: 4px 10px; border-radius: 10px; background: rgba(20,16,14,.55); }
+  .vl.timers .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl.timers .left { font-variant-numeric: tabular-nums; font-weight: 600; color: #f0a03c; white-space: nowrap; }
   .swatches { position: relative; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
   .swatches:empty { display: none; }
   .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); cursor: pointer; padding: 0;
@@ -207,6 +211,7 @@ class NinaDomainCard extends HTMLElement {
     const re = this.c.view ? new RegExp(this.c.view) : null, box = this.root.querySelector(".inner");
     const ls = re ? (bus.view || []).filter((l) => re.test(l.key)) : [];
     box.replaceChildren(...ls.slice(0, this.c.compact ? 2 : 12).map((l) => {
+      if (/^timer\./.test(l.key) && Array.isArray(l.items)) return this.timersOf(l); // her timers: a list, each counting down
       if (Array.isArray(l.items) && !this.c.compact) return this.listOf(l); // a list: numbered, from the top, each with its time
       const d = document.createElement("div"), i = l.text.indexOf(":");
       d.className = "vl";
@@ -214,8 +219,32 @@ class NinaDomainCard extends HTMLElement {
       else d.textContent = l.text;
       return d;
     }));
+    if (this.c.scene === "timers") { // the count in its subtitle; none: as configured
+      const n = ls.filter((l) => /^timer\./.test(l.key)).reduce((a, l) => a + (l.items?.length || 0), 0);
+      this.root.querySelector(".sub").textContent = n ? `${n} set` : (this.c.subtitle || "");
+    }
     if (!ls.length && this.c.empty) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
     if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
+  }
+  // timersOf: her timers (her panel's timer.nina line, nina-live timers.Host.Items) as a list, each with its time left (a
+  // countdown, ticking each second), when it comes back, or what it waits for (the user, 2026-12-02: two or three timers,
+  // a list, not a line)
+  timersOf(l) {
+    const wrap = document.createElement("div"); wrap.className = "vl timers";
+    const ol = document.createElement("ul");
+    const left = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s / 60) % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+    const rows = [];
+    const when = (it) => { const t = it.at ? Date.parse(it.at) : NaN; return isNaN(t) || t < 946684800000 ? Infinity : t; };
+    for (const it of [...l.items].sort((a, b) => when(a) - when(b))) { // the next to ring first
+      const li = document.createElement("li"), t = document.createElement("span"), m = document.createElement("span");
+      t.className = "what"; t.textContent = it.text; m.className = "left";
+      const at = it.at ? new Date(it.at) : null, ok = at && !isNaN(at) && at.getFullYear() > 2000;
+      rows.push(() => { m.textContent = it.when ? (ok ? `${it.when} · next ${at.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : it.when) : ok ? left(at - Date.now()) : ""; });
+      li.append(t, m); ol.append(li);
+    }
+    const tick = () => rows.forEach((f) => f());
+    tick(); clearInterval(this.tTimers); this.tTimers = setInterval(() => (wrap.isConnected ? tick() : clearInterval(this.tTimers)), 1000);
+    wrap.append(ol); return wrap;
   }
   // listOf: a to-do list line with its items: its name, then its items numbered in the list's order, each with when it
   // was put there (the time alone today, else the day) and its due day
