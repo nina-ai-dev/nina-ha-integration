@@ -351,6 +351,10 @@ class NinaCard extends HTMLElement {
   .gbar button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: #e9ddd3; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .gbar button.main { background: #d97757; color: #fff; }
   .gcap { font-size: 1.05em; line-height: 1.4; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
+  /* the weather's card: her words, then the forecast graph (nina-weather.js) under them, taller (the user, 2026-12-02) */
+  ha-card > .guest.graph { height: min(680px, 86%); }
+  .guest.graph .gbody { margin-top: 0; flex: 1; min-height: 0; }
+  .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; }
   .gnote { font-size: .8em; opacity: .85; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   ha-card > .stage { position: absolute; left: 12px; right: 12px; bottom: 76px; height: min(440px, 50%); z-index: 4; border-radius: 22px;
                      overflow: hidden; border: 1px solid rgba(233,221,211,.18); box-shadow: 0 12px 40px rgba(0,0,0,.5); background: #000; }
@@ -647,7 +651,8 @@ class NinaCard extends HTMLElement {
       } else if (+e.args?.minutes > 0) end = Date.now() + e.args.minutes * 60000;
       this.guests.timers = { kind, scene, title: e.name === "alarm" ? "Alarm" : "Timer", sub: label || (e.result?.text || ""), end, alarm: e.name === "alarm", at: Date.now() };
     } else {
-      this.guests.info = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now() };
+      this.guests.info = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now(),
+        graph: scene === "weather" }; // the weather: her words and the forecast graph
     }
     this.guestOpen(kind === "info" ? "info" : kind, sc);
   }
@@ -669,6 +674,7 @@ class NinaCard extends HTMLElement {
     this.root.querySelector(".gtitle").textContent = g.title;
     this.root.querySelector(".gsub").textContent = g.sub;
     this.root.querySelector(".gdock").style.display = g.kind === "info" ? "none" : "";
+    box.classList.toggle("graph", !!g.graph);
     box.hidden = false;
     this.guestBody();
     this.guestTouch(sc);
@@ -691,8 +697,18 @@ class NinaCard extends HTMLElement {
       body.querySelector(".k").textContent = g.alarm ? "rings at " + new Date(g.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "time left";
       this.guestTick();
     } else {
-      body.innerHTML = `<div class="gcap"></div>`;
+      body.innerHTML = g.graph ? `<div class="gcap"></div><div class="ggraph"></div>` : `<div class="gcap"></div>`;
       body.querySelector(".gcap").textContent = g.text;
+      if (g.graph) { // the forecast graph under her words, as on her Weather page; a touch keeps the card
+        const box = body.querySelector(".ggraph");
+        box.addEventListener("pointerdown", () => this.guestTouch());
+        import(`${ASSETS}nina-weather.js`).then(() => {
+          if (this.guests?.[this.openGuest] !== g) return;
+          const w = document.createElement("nina-weather-card");
+          w.setConfig({ panel: this.c.panel || location.origin });
+          box.append(w);
+        }).catch(() => {});
+      }
     }
   }
   left(g) { const s = Math.max(0, Math.round((g.end - Date.now()) / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}h${String(Math.floor(s / 60) % 60).padStart(2, "0")}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
@@ -732,7 +748,7 @@ class NinaCard extends HTMLElement {
     const key = this.openGuest; if (!key) return;
     clearTimeout(this.gIdle); clearInterval(this.gCount);
     const run = key !== "info";
-    const until = Date.now() + (run ? 8000 : sc.show_seconds * 1000);
+    const until = Date.now() + (run ? 8000 : this.guests?.[key]?.graph ? 60000 : sc.show_seconds * 1000); // a graph: a minute to read it
     const note = this.root.querySelector(".gnote");
     const tick = () => { const s = Math.ceil((until - Date.now()) / 1000); note.textContent = run ? `to the edge in ${s} s · tap to keep it` : ""; };
     tick(); if (run) this.gCount = setInterval(tick, 1000);

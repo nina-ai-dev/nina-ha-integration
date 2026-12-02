@@ -191,8 +191,9 @@ class NinaWeatherCard extends HTMLElement {
     const el = (tag, attrs, parent) => { const n = document.createElementNS(SVGNS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); (parent || svg).appendChild(n); return n; };
     const svg = document.createElementNS(SVGNS, "svg");
     svg.setAttribute("width", W); svg.setAttribute("height", H); svg.style.display = "block";
-    el("rect", { x: 0, y: 0, width: W, height: STRIP, fill: "rgba(30,25,23,.97)" }); // the days' strip solid: only the graphs see-through
-    for (const [y, h] of [[yA, PA], [yB, PB], [yC, PC]]) el("rect", { x: 0, y, width: W, height: h, fill: "rgba(20,16,15,.5)" }); // a veil: the scene seen, the lines read
+    // the days and the graphs see-through over a light veil: the picture behind them seen, the lines and numbers read (the
+    // user, 2026-12-02: "not transparent enough, I cannot see the background picture")
+    for (const [y, h] of [[0, STRIP], [yA, PA], [yB, PB], [yC, PC]]) el("rect", { x: 0, y, width: W, height: h, fill: "rgba(20,16,15,.28)" });
 
     // night bands (from the sun at her place) and day lines
     const days = this.days(hs);
