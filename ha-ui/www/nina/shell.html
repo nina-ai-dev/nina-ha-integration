@@ -74,10 +74,16 @@
     const q = new URLSearchParams(location.search);
     // ?portrait: her app upright, in any window (a desktop's browser is wide: tests, the user 2026-12-02); ?landscape: on its
     // side whatever the window. Without either, the choice of the switch (her card's button) kept on this device, else the window's shape.
+    // Two things apart (nina-live docs/design/screens-presenter.md): AWAY, where this screen is (away from her: the tailnet,
+    // a phone), which decides whose microphone and speaker her mic and voice buttons are (this device's, else the room's);
+    // and the layout (upright: her screen alone; on its side: her pages beside her), which the switch turns without a
+    // reload: the presenter keeps the conversation and what is shown, her card is made again over it.
+    const AWAY = q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
     const kept = (() => { try { return localStorage.getItem("nina.layout"); } catch { return null; } })();
-    const PORTRAIT = q.has("portrait") || (!q.has("landscape") && kept === "portrait");
-    const LANDSCAPE = !PORTRAIT && (q.has("landscape") || kept === "landscape");
-    const REMOTE = PORTRAIT || q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
+    let choice = q.has("portrait") ? "portrait" : q.has("landscape") ? "landscape" : kept;
+    let PORTRAIT, LANDSCAPE, REMOTE; // REMOTE: her screen alone or beside her pages as her app's (not the desktop's side by side)
+    const decide = () => { PORTRAIT = choice === "portrait"; LANDSCAPE = choice === "landscape"; REMOTE = PORTRAIT || AWAY; };
+    decide();
     document.body.classList.toggle("remote", REMOTE);
     document.body.classList.toggle("portrait", PORTRAIT);
     const HA = q.get("ha") || (location.protocol === "https:" ? `https://${location.hostname}:8443` : `${location.protocol}//${location.hostname}:8123`);
@@ -85,11 +91,16 @@
     const OWN = q.get("side") !== "ha", SIDE = OWN ? `side.html${q.get("playlist") ? "?playlist=" + encodeURIComponent(q.get("playlist")) : ""}` : `${HA}/nina-side/home?kiosk`, FULL = window.NinaApp || q.get("full") === "own" ? "side.html?page=settings" : `${HA}/home-panel/home`; // her app: no Home Assistant, her own settings (side.html) instead // the full interface, in her scheme (dashboards/home.yaml)
     const STAY = (+q.get("stay") || 600) * 1000, WARN = 10; // ?stay=SECONDS (tests): how long Home Assistant stays up
 
-    // Nina's card: her panel is this page's own origin
-    const card = document.createElement("nina-card");
-    if (PORTRAIT) card.setAttribute("portrait", ""); // upright whatever the window's shape: her cards over her lower half
-    card.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: REMOTE, remote: REMOTE, gear: !window.NinaApp }); // remote: the mic and voice buttons are this device's
-    document.getElementById("nina").appendChild(card);
+    // Nina's card, a view of the presenter (config shared): her panel is this page's own origin; made again when the
+    // layout turns, the presenter's conversation and cards shown by the new one
+    let card = null;
+    const makeCard = () => {
+      const c = document.createElement("nina-card");
+      if (PORTRAIT) c.setAttribute("portrait", ""); // upright whatever the window's shape: her cards over her lower half
+      c.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: REMOTE, remote: AWAY, gear: !window.NinaApp, shared: true }); // remote: the mic and voice buttons are this device's (away from her), whatever the layout
+      if (card) card.replaceWith(c); else document.getElementById("nina").appendChild(c);
+      card = c;
+    };
 
     // the clock while the house wakes up
     const tick = () => {
@@ -120,8 +131,12 @@
     const probe = () => fetch(`${HA}/manifest.json?${Date.now()}`, { mode: "no-cors", cache: "no-store" })
       .then(() => { haUp = true; show(document.body.classList.contains("ha") ? FULL : SIDE); })
       .catch(() => setTimeout(probe, 2000));
-    if (!REMOTE && OWN) show(SIDE); // her own side at once; Home Assistant (for ⌂) once it answers
-    if (!REMOTE) probe(); // remote: Home Assistant only when asked for
+    let probed = false;
+    const sideUp = () => { // her pages beside her on a desktop: her own side at once; Home Assistant (for ⌂) once it answers
+      if (OWN) { show(SIDE); frame.classList.add("up"); document.getElementById("wait").classList.add("gone"); }
+      if (!probed) { probed = true; probe(); }
+    };
+    if (!REMOTE) sideUp(); // remote: Home Assistant only when asked for
 
     // Nina ⇄ Home Assistant's full interface
     let back, warn;
@@ -167,12 +182,20 @@
     // (the user, 2026-12-02: with her side page beside her, nothing opens over her face: the page shows it)
     window.__ninaShell = { mode, get faceStage() { return REMOTE && !split; } };
     layout();
-    // the switch (her card's button between ⌂ and the gear): upright ⇄ on its side, kept on this device; the page starts again
-    // in the other (the user, 2026-12-02)
-    window.__ninaShell.upright = () => document.body.classList.contains("portrait") || (REMOTE && !split);
+    makeCard();
+    // the switch (her card's button between ⌂ and the gear): upright ⇄ on its side, kept on this device, without a reload
+    // (the user, 2026-12-02: the chat, the mic and voice, the open card kept)
+    window.__ninaShell.upright = () => PORTRAIT || (REMOTE && !split);
     window.__ninaShell.turn = () => {
-      try { localStorage.setItem("nina.layout", window.__ninaShell.upright() ? "landscape" : "portrait"); } catch {}
-      const u = new URL(location.href); u.searchParams.delete("portrait"); u.searchParams.delete("landscape"); location.replace(u);
+      choice = window.__ninaShell.upright() ? "landscape" : "portrait";
+      try { localStorage.setItem("nina.layout", choice); } catch {}
+      const u = new URL(location.href); u.searchParams.delete("portrait"); u.searchParams.delete("landscape"); history.replaceState(null, "", u);
+      decide();
+      document.body.classList.toggle("remote", REMOTE);
+      document.body.classList.toggle("portrait", PORTRAIT);
+      layout();
+      if (!REMOTE && !document.body.classList.contains("ha")) sideUp(); // a desktop on its side: her pages beside her
+      makeCard(); // a new view of the same presenter: the conversation, the mic and voice, what is shown
     };
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}

@@ -33,279 +33,18 @@
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
-const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
-  const t = new EventTarget();
-  const open = () => {
-    const es = new EventSource(`${panel}/api/events`);
-    for (const k of ["ev", "status"]) es.addEventListener(k, (m) => t.dispatchEvent(new MessageEvent(k, { data: m.data })));
-    es.onopen = () => t.dispatchEvent(new Event("up"));
-    es.onerror = () => { es.close(); t.dispatchEvent(new Event("down")); setTimeout(open, 5000); };
-  };
-  open();
-  return t;
-})());
+import { hub, remote } from "./nina-presenter.js";
 const ASSETS = new URL(".", import.meta.url).pathname;
 
-const hub = window.__ninaHub || (window.__ninaHub = {
-  msgs: [], status: null, prefs: null, cards: new Set(), started: false, said: "", nina: null, panel: null,
-  persona: null, // Nina's persona now (her temperament: the panel's persona events)
-  surprises: null, // {unseen, open}: surprises she has not told about; the domains' records still open
-  cue(what) { this.cards.forEach((c) => c.scene?.(what)); }, // a tool, a new persona, a surprise: its scene (scenes.json), where the card shows scenes
-  talkUntil: 0, // with her voice off: her face "speaks" her text reply until then (as long as saying it would take)
-  quietTalk(text) { if (this.prefs && this.prefs.voice === false && text) this.talkUntil = Math.max(this.talkUntil, Date.now() + Math.min(20000, 600 + text.length * 65)); },
-  // one render per frame at most, and at most ~8 a second while her words stream (each render rebuilds
-  // the chat: per word, the Fire 7's Chromium 100 dropped a quarter of its frames, 2026-11-27)
-  emit() {
-    if (this.pending) return;
-    const due = Math.max(0, (this.last || 0) + 120 - Date.now());
-    this.pending = setTimeout(() => requestAnimationFrame(() => {
-      this.pending = 0; this.last = Date.now(); this.cards.forEach((c) => c.render());
-    }), due);
-  },
-  viewer: null, // {angle, distance, elevation, at}: where the person is (the radar's reading)
-  presence: null, // {present, near, inReach}: the radar's (sensor.nina_viewer): someone in reach, she attends
-  look(v) { this.viewer = Object.assign({}, v, { at: Date.now() }); },
-  cur: null,        // the person's turn as it is heard: {cls, parts: [{seq, text, final}]}, until the turn goes to her
-  listening: null,  // an utterance open (its seq): the dots, until its words come
-  tent: new Set(),  // utterances over her voice: shown only once they are a barge-in
-  part(seq) {
-    // a new utterance while the open bubble is no longer the last (her words, a note came after it): the open one
-    // is closed where it stands (its utterances kept, so a late final still corrects it) and the new one starts
-    // at the end, in the order spoken (Pascal, 2026-11-28: a later utterance had joined a bubble above her reply)
-    if (this.cur && this.msgs[this.msgs.length - 1] !== this.cur && !this.cur.parts.some((x) => x.seq === seq)) {
-      if (this.cur.parts.some((x) => x.text)) {
-        this.closed ||= new Map();
-        this.cur.parts.forEach((x) => { x.final = true; this.closed.set(x.seq, this.cur); });
-        this.cur.live = false; this.joined(); this.split = this.cur;
-      } else this.msgs = this.msgs.filter((m) => m !== this.cur); // nothing shown yet: no empty bubble left behind
-      this.cur = null;
-    }
-    if (!this.cur) { this.cur = { cls: "user", text: "", parts: [], t: Date.now(), live: true }; this.msgs.push(this.cur); if (this.msgs.length > 50) this.msgs.shift(); }
-    let p = this.cur.parts.find((x) => x.seq === seq);
-    if (!p) { p = { seq, text: "", final: false }; this.cur.parts.push(p); }
-    return p;
-  },
-  // her name alone wakes her at the sound's end, and its turn comes before its transcript (~1.5 s): the turn's bubble
-  // is that sound's, so the transcript corrects it ("Nina" → "Hey Nina") and is not a second one (the user,
-  // 2026-12-01: always "Nina Nina" or "Nina Hey Nina")
-  bare: null,       // such a sound's seq, until its turn
-  bareText: null,   // {text, t}: such a transcript, now in its bubble: what follows the name in it comes as a turn too
-  bareRest(t) {     // the turn's words are some of that transcript's, in order (no look at which: any language)
-    const b = this.bareText, words = (x) => x.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);
-    if (!b || Date.now() - b.t > 15000) return false;
-    const all = words(b.text), w = words(t);
-    let i = 0;
-    for (const x of all) if (x === w[i]) i++;
-    if (!w.length || i < w.length || w.length >= all.length) return false;
-    this.bareText = null;
-    return true;
-  },
-  joined() { if (this.cur) this.cur.text = this.cur.parts.map((p) => p.text).filter(Boolean).join(" "); },
-  drop(seq) { // an utterance that was not the person's words (her echo, a phantom name, kept local asleep)
-    if (this.listening === seq) this.listening = null;
-    if (this.cur) {
-      this.cur.parts = this.cur.parts.filter((p) => p.seq !== seq);
-      if (!this.cur.parts.length) { this.msgs = this.msgs.filter((m) => m !== this.cur); this.cur = null; } else this.joined();
-    }
-    this.emit();
-  },
-  add(cls, text) {
-    if (!text || !text.trim()) return null;
-    const m = { cls, text: text.trim(), t: Date.now() };
-    this.msgs.push(m);
-    if (this.msgs.length > 50) this.msgs.shift();
-    this.emit();
-    return m;
-  },
-  start(panel) {
-    if (this.started) return;
-    this.started = true; this.panel = panel;
-    const stream = ninaStream(panel);
-    const connect = () => { // her state, at the start and on each reconnect
-      fetch(panel + "/api/state").then((r) => r.json()).then((s) => { this.prefs = s.prefs; this.status = s.status; this.persona = s.facts?.persona?.artwork || this.persona; this.surprises = s.facts?.surprises || this.surprises; this.emit(); })
-        .catch(() => { this.status = null; this.emit(); });
-    };
-    {
-      const es = stream;
-      es.addEventListener("status", (m) => { this.status = JSON.parse(m.data); this.cards.forEach((c) => c.stageDuck?.(this.status)); this.emit(); });
-      es.addEventListener("ev", (m) => {
-        const e = JSON.parse(m.data);
-        switch (e.ev) {
-          case "photos_pick": // add_photos (nina-live services/google): the Picker's QR until it ends
-            this.pick = e.state === "open" ? e : e.state === "copying" ? Object.assign({}, this.pick, { copying: true }) : null;
-            if (e.state !== "open" && e.state !== "copying") this.pickNote = { at: Date.now(),
-              text: e.state === "done" ? `${e.copied || 0} photo${e.copied === 1 ? "" : "s"} added to ${e.album || "her album"}` :
-                e.state === "expired" ? "the photo picker expired: ask again" : "the photos were not added: " + (e.error || e.state) };
-            this.emit(); break;
-          case "typed": this.add("user", e.text); break;
-          case "bare_name": this.bare = e.seq; this.bareText = null; break;
-          case "vad_start": if (e.tentative) this.tent.add(e.seq); else { this.listening = e.seq; this.emit(); } break;
-          case "vad_end": if (this.listening === e.seq) setTimeout(() => { if (this.listening === e.seq) { this.listening = null; this.emit(); } }, 2500); break;
-          case "barge_duck": this.tent.delete(e.seq); this.listening = e.seq; this.emit(); break; // a voice over hers: shown from now on
-          case "interim":
-            if (this.tent.has(e.seq) || !e.text || this.closed?.has(e.seq)) break; // a closed utterance: no new bubble
-            if (/^\W*nina\W*$/i.test(e.text.trim()) && /['"‘’“”()]/.test(e.text)) break; // noise transcribed as her name in quotes ('Nina'): not words (it often gets no final to drop it)
-            { const p = this.part(e.seq); if (!p.final) { p.text = e.text.trim(); this.listening = null; this.joined(); this.emit(); } }
-            break;
-          case "heard":
-            if (e.tentative) break; // over her voice: echo or barge_in decide
-            if (this.closed?.has(e.seq)) { // late: its turn closed the bubble already: the corrected words there (the tablet showed both, 2026-11-27)
-              const m = this.closed.get(e.seq);
-              if (m.bare && e.text?.trim()) this.bareText = { text: e.text, t: Date.now() };
-              if (e.text?.trim() && m.parts?.length === 1) { m.parts[0].text = e.text.trim(); m.text = e.text.trim(); this.emit(); }
-              break;
-            }
-            if (e.late && !this.cur?.parts.some((p) => p.seq === e.seq)) break; // late, and no bubble of its own: nothing new to show
-            if (!e.text || !e.text.trim()) { // an empty final (Gemini's transcriber takes back what it wrote at times):
-              const p = this.cur?.parts.find((x) => x.seq === e.seq); // the words shown while the person spoke stand, as the ears keep them
-              if (p && p.text) { p.final = true; if (this.listening === e.seq) this.listening = null; this.joined(); this.emit(); }
-              else this.drop(e.seq); // nothing was shown: no words, no bubble
-              break;
-            }
-            if (/^\W*nina\W*$/i.test(e.text.trim()) && /['"‘’“”()]/.test(e.text)) { this.drop(e.seq); break; } // a noise transcribed as her name in quotes ('Nina'): no turn follows, no bubble
-            { const p = this.part(e.seq); p.text = e.text.trim(); p.final = true; if (this.listening === e.seq) this.listening = null; this.joined(); this.emit(); }
-            break;
-          case "barge_in": { this.tent.delete(e.seq); const p = this.part(e.seq); p.text = (e.heard || "").trim(); p.final = true; this.joined(); this.emit(); break; }
-          case "echo": case "phantom_name": case "asleep_local": this.tent.delete(e.seq); this.drop(e.seq); break;
-          case "aside": if (this.cur) { this.cur.cls = "user aside"; this.cur.live = false; this.cur = null; this.emit(); } break;
-          case "turn":
-            if (e.note) { // a NOTE (a task's result): she says it herself next, so the raw note only when her voice is off
-              const speaks = window.NinaApp ? window.NinaApp.get("voice") : !!this.prefs?.voice;
-              if (!speaks) this.add("note", e.text.replace(/^NOTE \((\w+)\): /, ""));
-            }
-            else if (/^SAY: /.test(e.text)) { /* Nina's own words handed to her voice (a narration): shown as her reply, not as the person's */ }
-            else if (!e.typed_shown) {
-              const t = e.text.replace(/^\((You were|You are)[^)]*\)\n/, "").trim(), last = this.msgs[this.msgs.length - 1];
-              if (this.cur && t) { // heard as it was spoken: the turn's text settles it (her echo stripped, utterances joined)
-                this.closed ||= new Map(); // a late transcript of these utterances corrects this bubble, not a new one
-                this.cur.parts.forEach((p) => this.closed.set(p.seq, this.cur));
-                if (this.closed.size > 200) this.closed = new Map([...this.closed].slice(-100));
-                const norm = (x) => x.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").replace(/\s+/g, " ").trim();
-                let tt = t; // a bubble closed above her reply (part) holds this turn's first words: not repeated here
-                if (this.split && norm(t).startsWith(norm(this.split.text))) tt = t.split(/\s+/).slice(this.split.text.split(/\s+/).length).join(" ") || t;
-                if (norm(this.cur.parts.map((p) => p.text).join(" ")) !== norm(tt)) this.cur.parts = [{ seq: 0, text: tt, final: true }];
-                this.cur.parts.forEach((p) => (p.final = true));
-                this.cur.live = false; this.joined(); this.cur = null; this.listening = null; this.emit();
-              } else if (t && this.bare != null) { // her name alone: its transcript is still to come
-                const m = this.add("user", t);
-                m.parts = [{ seq: this.bare, text: m.text, final: true }]; m.bare = true;
-                (this.closed ||= new Map()).set(this.bare, m);
-              } else if (t && this.bareRest(t)) { /* the words after her name: in her name's bubble already */
-              } else if (t && !(last && last.cls === "user" && last.text === t && Date.now() - last.t < 5000)) this.add("user", t); // a typed line: shown already; empty: only her note
-            }
-            if (!e.note && !/^SAY: /.test(e.text)) this.bare = null;
-            this.nina = null; this.said = ""; this.split = null; break;
-          case "said":
-            this.said += e.text;
-            if (!this.nina) this.nina = this.add("nina", this.said); else { this.nina.text = this.said.trim(); this.emit(); }
-            break;
-          case "reply_done":
-            this.quietTalk(e.said || this.said);
-            if (!this.nina && e.said) this.add("nina", e.said); else if (this.nina) { this.nina.text = (e.said || this.said).trim(); this.emit(); }
-            this.nina = null; this.said = ""; break;
-          case "prefs": this.prefs = e.prefs; this.emit(); break;
-          case "persona":
-            try { if (e.artwork) localStorage.setItem("nina.persona", e.artwork); } catch { /* no storage */ }
-            if (e.artwork && e.artwork !== this.persona) { const had = this.persona; this.persona = e.artwork; if (had) this.cue("persona"); this.emit(); } break;
-          case "surprises": { const was = this.surprises?.unseen || 0; this.surprises = { unseen: e.unseen || 0, open: e.open || 0 }; if (this.surprises.unseen > was) this.cue("surprise"); this.emit(); break; }
-          case "tool": this.cue(e.name); this.cards.forEach((c) => c.guest?.(e)); break;
-          case "settings": if (e.plugins) this.cards.forEach((c) => c.plugins?.(e.plugins)); break; // a plugin in or out: ⌂ with Home Assistant's
-          case "stage": this.cards.forEach((c) => c.stageEv?.(e)); break; // her screen tool: videos, photos, close, ⏮ ⏭ ⏸ ▶
-          case "view": { // her context lines: off her app, the music player's line says whether music plays
-            const ps = (e.lines || []).filter((l) => /^media_player\.music/.test(l.key));
-            this.musicOn = ps.length ? ps.some((l) => /:\s*playing/.test(l.text)) : undefined;
-            this.cards.forEach((c) => c.musicFollow?.()); break;
-          }
-          case "album_photos": this.cards.forEach((c) => c.albumEv?.(e)); break; // an album's photos, asked for by the stage
-        }
-      });
-      es.addEventListener("down", () => { this.status = null; this.emit(); });
-      es.addEventListener("up", connect);
-    }
-    connect();
-  },
-});
-
-
-// remote: this device's own microphone and speaker (her screen on a phone, through the tailnet; the
-// user, 2026-11-25: talk from the phone while the room's mic is off, or from the room). Her panel's
-// /api/audio WebSocket: the microphone up (s16le mono 16 kHz), her voice down (24 kHz); while on,
-// she hears this device instead of the room, and speaks here instead of the room. The browser's own
-// echo cancelling keeps her voice out of the phone's microphone.
-const WORKLET = `registerProcessor("nina-mic", class extends AudioWorkletProcessor {
-  process(ins) { const c = ins[0] && ins[0][0]; if (c) this.port.postMessage(c.slice(0)); return true; } });`;
-const remote = {
-  ws: null, mic: false, voice: false, ctx: null, stream: null, src: null, node: null, next: 0, srcs: new Set(), carry: [], panel: "",
-  async audio() {
-    if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-    if (this.ctx.state === "suspended") await this.ctx.resume();
-    return this.ctx;
-  },
-  open() {
-    if (this.ws && this.ws.readyState < 2) return;
-    const ws = new WebSocket(this.panel.replace(/^http/, "ws") + "/api/audio");
-    ws.binaryType = "arraybuffer";
-    ws.onopen = () => this.sync();
-    ws.onmessage = (m) => {
-      if (typeof m.data === "string") { try { if (JSON.parse(m.data).cut) this.flush(); } catch {} return; }
-      this.play(m.data);
-    };
-    ws.onclose = () => { if (this.ws === ws) this.ws = null; if (this.mic || this.voice) setTimeout(() => this.open(), 2000); };
-    this.ws = ws;
-  },
-  sync() { if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ mic: this.mic, voice: this.voice })); },
-  async toggle(panel, p) {
-    this.panel = panel;
-    const on = !this[p];
-    const ctx = await this.audio(); // a tap: the browsers let sound start only from one
-    if (p === "mic") {
-      if (on) {
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
-        if (!this.node) await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: "text/javascript" })));
-        this.src = ctx.createMediaStreamSource(this.stream);
-        this.node = new AudioWorkletNode(ctx, "nina-mic");
-        const ratio = ctx.sampleRate / 16000;
-        let pos = 0;
-        this.node.port.onmessage = (e) => { // to 16 kHz (linear), then 20 ms frames of s16le
-          const x = e.data, out = [];
-          for (; pos < x.length; pos += ratio) {
-            const i = Math.floor(pos), f = pos - i, a = x[i], b = i + 1 < x.length ? x[i + 1] : a;
-            out.push(a + (b - a) * f);
-          }
-          pos -= x.length;
-          this.carry.push(...out);
-          while (this.carry.length >= 320) {
-            const fr = this.carry.splice(0, 320), pcm = new Int16Array(320);
-            for (let k = 0; k < 320; k++) pcm[k] = Math.max(-32768, Math.min(32767, Math.round(fr[k] * 32767)));
-            if (this.ws?.readyState === 1 && this.mic) this.ws.send(pcm.buffer);
-          }
-        };
-        this.src.connect(this.node);
-      } else {
-        this.stream?.getTracks().forEach((t) => t.stop());
-        this.src?.disconnect(); this.node?.port && (this.node.port.onmessage = null); this.node?.disconnect();
-        this.stream = this.src = null; this.node = null; this.carry = [];
-      }
-    }
-    this[p] = on;
-    if (this.mic || this.voice) this.open(); else this.flush();
-    this.sync();
-    if (!this.mic && !this.voice && this.ws) { const ws = this.ws; this.ws = null; setTimeout(() => ws.close(), 300); }
-  },
-  play(buf) { // her voice: 24 kHz s16le, each chunk after the last
-    if (!this.voice || !this.ctx) return;
-    const pcm = new Int16Array(buf), ab = this.ctx.createBuffer(1, pcm.length, 24000), ch = ab.getChannelData(0);
-    for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
-    const s = this.ctx.createBufferSource();
-    s.buffer = ab; s.connect(this.ctx.destination);
-    const t = Math.max(this.ctx.currentTime + 0.08, this.next);
-    s.start(t); this.next = t + ab.duration;
-    this.srcs.add(s); s.onended = () => this.srcs.delete(s);
-  },
-  flush() { this.srcs.forEach((s) => { try { s.stop(); } catch {} }); this.srcs.clear(); this.next = 0; },
-};
-
 class NinaCard extends HTMLElement {
+  // what is shown over her face: the presenter's (hub.screen) for her screen's card (config shared), so a card made again
+  // shows it again; a card of its own (a Home Assistant dashboard's, one opened large) keeps its own
+  get guests() { return this.c?.shared ? hub.screen.guests : this._guests; }
+  set guests(v) { if (this.c?.shared) hub.screen.guests = v || {}; else this._guests = v; }
+  get openGuest() { return this.c?.shared ? hub.screen.openGuest : this._openGuest; }
+  set openGuest(v) { if (this.c?.shared) hub.screen.openGuest = v; else this._openGuest = v; }
+  get stg() { return this.c?.shared ? hub.screen.stg : this._stg; }
+  set stg(v) { if (this.c?.shared) hub.screen.stg = v; else this._stg = v; }
   setConfig(c) {
     this.toggleAttribute("lite", !!c.lite); // a small device: no blur over her face
     this.c = Object.assign({ max_messages: 20, message_max_age: 300 }, c || {});
@@ -541,7 +280,7 @@ class NinaCard extends HTMLElement {
             ? '<rect x="3" y="7" width="18" height="11" rx="2"/>' : '<rect x="7" y="3" width="10" height="18" rx="2"/>'}</svg>`;
         };
         turn.style.display = ""; turn.addEventListener("click", () => window.__ninaShell?.turn?.());
-        setTimeout(drawTurn); addEventListener("resize", drawTurn);
+        this.drawTurn = drawTurn; setTimeout(drawTurn); addEventListener("resize", drawTurn);
         gear.addEventListener("click", () => window.__ninaShell?.mode("settings"));
         this.plugins = (ps) => { ha.style.display = (ps || []).some((p) => p.name === "home-assistant") ? "" : "none"; };
         ha.style.display = "none";
@@ -587,12 +326,30 @@ class NinaCard extends HTMLElement {
         window.__ninaShell ? window.__ninaShell.mode("ha") : (history.pushState(null, "", "/home-panel/home"), // no reload: no splash
           window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }))));
       hub.start(this.panel);
-      setInterval(() => this.render(), 5000);
-      if (window.NinaApp) setInterval(() => this.musicFollow(), 2000);
+      this.ticks = [setInterval(() => this.render(), 5000)];
+      if (window.NinaApp) this.ticks.push(setInterval(() => this.musicFollow(), 2000));
+      if (this.c.shared) setTimeout(() => this.restore()); // made again (her screen turned): what was shown, shown again
     }
   }
   connectedCallback() { if (/Firefox\//.test(navigator.userAgent)) this.setAttribute("gecko", ""); hub.cards.add(this); if (this.root) this.render(); this.animate(true); this.gl?.start(); }
-  disconnectedCallback() { hub.cards.delete(this); this.animate(false); this.gl?.stop(); }
+  disconnectedCallback() {
+    hub.cards.delete(this); this.animate(false); this.gl?.stop();
+    if (this.c?.shared) { // gone for good (her screen turned: a new card takes over): its timers stop, what it showed stays in the presenter
+      (this.ticks || []).forEach(clearInterval); clearTimeout(this.gIdle); clearInterval(this.gCount); clearInterval(this.gTick);
+      (this.gSteps || []).forEach(clearTimeout); (this.sceneSteps || []).forEach(clearTimeout); clearTimeout(this.sceneEnd);
+      clearInterval(this.stg?.hello); clearInterval(this.audioBeat); removeEventListener("resize", this.drawTurn || (() => {}));
+    }
+  }
+  // restore: what the presenter says is shown, shown by this card (made again: her screen turned). Upright, the open card
+  // over her face and the glyphs; beside her pages (landscape), nothing over her face: the presenter keeps it for later.
+  restore() {
+    const shell = window.__ninaShell, alone = shell ? shell.faceStage : true;
+    if (!alone) return;
+    const s = hub.screen.stg;
+    if (s) { hub.screen.stg = null; this.stageOpen(s.what, s.o || {}); if (s.min) this.stageMin(); }
+    else if (hub.screen.openGuest && hub.screen.guests[hub.screen.openGuest]) this.guestOpen(hub.screen.openGuest);
+    this.guestDock();
+  }
   // face builds the frames' stack (the base, then the overlays).
   face(want) {
     let dir = this.c.face;
@@ -849,7 +606,7 @@ class NinaCard extends HTMLElement {
   stageOpen(what, o) {
     this.stageEnd(true);
     if (this.openGuest) this.guestMin();
-    const st = this.stg = { what, playing: true, muted: false, vol: 70, duck: false, min: false, at: Date.now() };
+    const st = this.stg = { what, o, playing: true, muted: false, vol: 70, duck: false, min: false, at: Date.now() };
     const q = (x) => this.root.querySelector(x), body = q(".sbody");
     q(".stage .gicon").innerHTML = this.stageIcon();
     q(".stage .gtitle").textContent = o.title || ({ videos: "Videos", weather: "Weather" })[what] || "Photos";
@@ -857,6 +614,9 @@ class NinaCard extends HTMLElement {
     q(".scount").textContent = "";
     const sctl = q(".sctl"); if (sctl) sctl.style.visibility = what === "weather" ? "hidden" : ""; // nothing to play or step through
     body.style.bottom = what === "weather" ? "0" : ""; // no controls' row under the graph
+    // the weather's graph is see-through: its scene behind it, not the stage's black (the user, 2026-12-02: "a black card")
+    q(".stage").style.background = what === "weather" ? `#1e1917 url("${ASSETS}scenes/weather/1.webp") center / cover` : "";
+    if (what === "weather" && this.guests?.weather) { delete this.guests.weather; this.guestDock(); } // the stage shows it: not its card's glyph too
     if (what === "weather") { // her forecast graph (nina-weather.js), as on her Weather page: asked for, or what she was asked
       st.playing = false;
       body.innerHTML = "";
