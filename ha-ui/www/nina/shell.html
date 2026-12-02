@@ -58,6 +58,12 @@
   body.remote.split.ha #side { left: 0; }
   /* ?portrait: her app upright in a desktop's browser (tests, the user 2026-12-02): her screen alone, a phone's width */
   body.portrait #nina { left: 50%; transform: translateX(-50%); width: min(100%, 56.25vh); }
+  /* the switch between her screen upright and on its side (the user, 2026-12-02: for him and her users), kept on this device */
+  #turn { position: fixed; right: 10px; bottom: 10px; z-index: 14; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0;
+          display: flex; align-items: center; justify-content: center; cursor: pointer; color: #e9ddd3;
+          background: rgba(20,16,14,.6); box-shadow: 0 1px 4px rgba(0,0,0,.4); opacity: .7; }
+  #turn:hover { opacity: 1; }
+  body.ha #turn { display: none; }
 </style></head>
 <body>
   <div id="nina"></div>
@@ -72,8 +78,11 @@
   <script type="module">
     import "./nina-card.js";
     const q = new URLSearchParams(location.search);
-    // ?portrait: her app upright, in any window (a desktop's browser is wide: tests, the user 2026-12-02)
-    const PORTRAIT = q.has("portrait");
+    // ?portrait: her app upright, in any window (a desktop's browser is wide: tests, the user 2026-12-02); ?landscape: on its
+    // side whatever the window. Without either, the choice of the switch (#turn) kept on this device, else the window's shape.
+    const kept = (() => { try { return localStorage.getItem("nina.layout"); } catch { return null; } })();
+    const PORTRAIT = q.has("portrait") || (!q.has("landscape") && kept === "portrait");
+    const LANDSCAPE = !PORTRAIT && (q.has("landscape") || kept === "landscape");
     const REMOTE = PORTRAIT || q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
     document.body.classList.toggle("remote", REMOTE);
     document.body.classList.toggle("portrait", PORTRAIT);
@@ -146,7 +155,7 @@
     // split: her app's tablet on its side, her side page beside her (her own pages only: Home Assistant's stays behind ⌂)
     let split = false;
     const layout = () => {
-      const s = !PORTRAIT && REMOTE && OWN && innerWidth >= 800 && innerWidth > innerHeight;
+      const s = !PORTRAIT && REMOTE && OWN && (LANDSCAPE || innerWidth >= 800 && innerWidth > innerHeight);
       if (s === split) return;
       split = s;
       document.body.classList.toggle("split", s);
@@ -160,6 +169,20 @@
     // (the user, 2026-12-02: with her side page beside her, nothing opens over her face: the page shows it)
     window.__ninaShell = { mode, get faceStage() { return REMOTE && !split; } };
     layout();
+    { // the switch: upright ⇄ on its side, kept on this device; the page starts again in the other
+      const b = document.createElement("button"); b.id = "turn";
+      const upright = () => document.body.classList.contains("portrait") || (REMOTE && !split);
+      const draw = () => { const up = upright(); b.title = up ? "Turn to landscape: her pages beside her" : "Turn to portrait: her screen alone";
+        b.setAttribute("aria-label", b.title);
+        b.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">${up
+          ? '<rect x="3" y="7" width="18" height="11" rx="2"/><path d="M8 4h8" stroke-linecap="round"/>'
+          : '<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2" stroke-linecap="round"/>'}</svg>`; };
+      b.addEventListener("click", () => {
+        try { localStorage.setItem("nina.layout", upright() ? "landscape" : "portrait"); } catch {}
+        const u = new URL(location.href); u.searchParams.delete("portrait"); u.searchParams.delete("landscape"); location.replace(u);
+      });
+      addEventListener("resize", draw); draw(); document.body.append(b);
+    }
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}
     window.__ninaStreams[location.origin].addEventListener("ev", (m) => { // the screen's one stream (nina-stream.js)
