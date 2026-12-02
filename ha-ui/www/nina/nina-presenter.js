@@ -257,7 +257,15 @@ export const remote = {
     ws.binaryType = "arraybuffer";
     ws.onopen = () => this.sync();
     ws.onmessage = (m) => {
-      if (typeof m.data === "string") { try { if (JSON.parse(m.data).cut) this.flush(); } catch {} return; }
+      if (typeof m.data === "string") {
+        let j; try { j = JSON.parse(m.data); } catch { return; }
+        if (j.cut) this.flush();
+        // her panel's turns (fsttm-live sessions.go): she is busy with another terminal, this one waits (its place in the
+        // line, the hold music), or it has her (the floor) (the user, 2026-12-02: the office's two PCs, one after the other)
+        if ("hold" in j) { this.hold = j.hold ? { pos: j.pos || 1 } : null; this.holdMusic(!!this.hold); hub.emit(); }
+        if ("floor" in j) { this.floor = !!j.floor; if (j.floor) { this.hold = null; this.holdMusic(false); } hub.emit(); }
+        return;
+      }
       this.play(m.data);
     };
     ws.onclose = () => { if (this.ws === ws) this.ws = null; if (this.mic || this.voice) setTimeout(() => this.open(), 2000); };
@@ -298,6 +306,7 @@ export const remote = {
       }
     }
     this[p] = on;
+    if (!this.mic && !this.voice) { this.hold = null; this.holdMusic(false); } // it asks for her no more: no waiting
     if (this.mic || this.voice) this.open(); else this.flush();
     this.sync();
     if (!this.mic && !this.voice && this.ws) { const ws = this.ws; this.ws = null; setTimeout(() => ws.close(), 300); }
@@ -311,6 +320,23 @@ export const remote = {
     const t = Math.max(this.ctx.currentTime + 0.08, this.next);
     s.start(t); this.next = t + ab.duration;
     this.srcs.add(s); s.onended = () => this.srcs.delete(s);
+  },
+  // holdMusic: a soft tune, repeated while this terminal waits for her (as a call centre's hold), on this device's speaker
+  holdMusic(on) {
+    clearInterval(this.holdT); this.holdT = 0;
+    if (!on || !this.ctx) return;
+    const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46], step = 0.42;
+    const phrase = () => {
+      const t0 = this.ctx.currentTime + 0.05;
+      notes.forEach((f, i) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = "sine"; o.frequency.value = f;
+        g.gain.setValueAtTime(0, t0 + i * step); g.gain.linearRampToValueAtTime(0.05, t0 + i * step + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0008, t0 + i * step + step * 0.95);
+        o.connect(g); g.connect(this.ctx.destination); o.start(t0 + i * step); o.stop(t0 + (i + 1) * step);
+      });
+    };
+    phrase(); this.holdT = setInterval(phrase, notes.length * step * 1000 + 1200);
   },
   flush() { this.srcs.forEach((s) => { try { s.stop(); } catch {} }); this.srcs.clear(); this.next = 0; },
 };

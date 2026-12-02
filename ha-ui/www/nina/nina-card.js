@@ -1022,6 +1022,20 @@ class NinaCard extends HTMLElement {
     // asleep, a voice is only a voice: "listening" from her name on (the user, 2026-12-01: the radio on, she seemed to
     // wake for half a second and sleep again; she had not heard her name)
     this.state(!s.mind && !s.awake ? "asleep" : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : "asleep");
+    this.holdShown();
+  }
+  // a terminal waiting for her (her panel's turns): its state and hint say so, with its place, the hold music playing
+  holdShown() {
+    if (!this.c.remote) return;
+    const h = remote.hold, hint = this.root.querySelector(".hint");
+    if (h) {
+      this.state(h.pos > 1 ? `busy · ${h.pos} in line` : "busy · you are next");
+      hint.textContent = "I'm talking with someone else. Please wait: I'll be with you in a moment.";
+      this.held = true;
+    } else if (this.held) {
+      this.held = false;
+      hint.textContent = this.c.input ? "Write to her below." : "Say “Nina”, or tap the mic.";
+    }
   }
 }
 // what her screen shows, told to her panel after each change (the presenter's saveScreen): a page starting, here or on
