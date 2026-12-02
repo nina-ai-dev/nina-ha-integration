@@ -20,8 +20,8 @@
 //                            # the card's content (her panel's view event: the weather, the agenda, the timers, the players)
 //   inside: [nina-weather-card, {}]  # her own screens: one of her cards as the content, in this frame (her words on top
 //                            # when she uses the domain), instead of the lines
-//   go: weather              # her own screens: a tap on the card opens that page of hers (the domain's full card) instead
-//                            # of a larger copy of this one (the user, 2026-12-02: the same card from the tab and the tap)
+//   expand_inside: [nina-weather-card, {}]  # her own screens: the card opened large holds this card of hers instead of
+//                            # the lines (the user, 2026-12-02: the weather's tap opens the same graph as its tab, in this frame)
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
@@ -136,10 +136,7 @@ class NinaDomainCard extends HTMLElement {
     if (this.c.compact) card.classList.add("compact");
     if (parseInt(this.c.height) >= 400) card.classList.add("tall");
     this.root.querySelector("ha-icon").setAttribute("icon", this.c.icon || "mdi:home");
-    if (this.c.go && !window.loadCardHelpers) { // her own screens: a tap anywhere opens the domain's page (else the card large)
-      card.addEventListener("click", (e) => { if (!e.target.closest?.("button")) window.ninaGo ? window.ninaGo(this.c.go) : this.open(); });
-      card.classList.add("expandable"); card.style.cursor = "pointer";
-    } else if (!this.c.expanded) { // a single click on its icon or title: the card large (expand: a fuller card for it)
+    if (!this.c.expanded) { // a single click on its icon or title: the card large (expand: a fuller card for it)
       for (const s of [".icon", ".title"]) this.root.querySelector(s).addEventListener("click", (e) => { e.stopPropagation(); this.open(); });
       card.classList.add("expandable");
     }
@@ -177,6 +174,9 @@ class NinaDomainCard extends HTMLElement {
     const { expand, card } = await EXPAND;
     const conf = { ...this.c, compact: false, expanded: true, focus: undefined, height: "min(78vh, 560px)", card: this.c.expand || this.c.card };
     delete conf.expand;
+    if (this.c.expand_inside && !window.loadCardHelpers) { // her card inside the large one, instead of the lines
+      conf.inside = this.c.expand_inside; delete conf.expand_inside; delete conf.view; delete conf.empty;
+    }
     expand(card("nina-domain-card", conf));
   }
   async inner(conf) {
