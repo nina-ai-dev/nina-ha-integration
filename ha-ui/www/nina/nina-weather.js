@@ -257,6 +257,20 @@ class NinaWeatherCard extends HTMLElement {
     const nowX = X(Date.now());
     if (nowX >= 0 && nowX <= W) el("line", { x1: nowX, x2: nowX, y1: STRIP, y2: H, stroke: "rgba(255,255,255,.35)" });
     const cur = el("line", { x1: 0, x2: 0, y1: STRIP - 4, y2: H, stroke: C.now, "stroke-width": 1.2 });
+    // the values where the cursor crosses each line, as labels on the chart (Weather Underground's way, the user,
+    // 2026-12-02): each series its own colour, the labels of a panel kept apart, beside the line on the side with room
+    this.marks = { g: el("g", { "pointer-events": "none" }), W, panels: [
+      { top: yA, bottom: yA + PA, items: [
+        [(h) => h.temp, yT, C.temp, (v) => `${f0(v)}°`, "#fff"],
+        [(h) => (Math.abs(h.feels - h.temp) >= 0.5 ? h.feels : null), yT, C.feels, (v) => `${f0(v)}°`, "#fff"],
+        [(h) => h.dew, yT, C.dew, (v) => `${f0(v)}°`, "#fff"]] },
+      { top: yB, bottom: yB + PB, items: [
+        [(h) => h.pres, yP, C.pres, (v) => `${Math.round(v).toLocaleString()} hPa`, "#111"],
+        [(h) => h.hum, yPct, C.hum, (v) => `${f0(v)}%`, "#111"],
+        [(h) => h.cloud, yPct, "#c8ccd2", (v) => `${f0(v)}%`, "#111"]] },
+      { top: yC, bottom: yC + PC, items: [
+        [(h) => (h.wind == null ? null : kmh(h.wind)), yW, C.wind, (v) => `${f0(v)} km/h`, "#fff"],
+        [(h) => (h.rain ? h.rain / (h.h || 1) : null), yR, C.rain, (v) => `${f1(v)} mm/h`, "#fff"]] }] };
 
     // the axes, fixed while the chart scrolls
     const axis = (box, side, ticks) => {
@@ -270,7 +284,9 @@ class NinaWeatherCard extends HTMLElement {
     lt.push([yW(wMax), `${wMax}`, C.wind], [yC + PC, "0"]);
     axis(this.root.querySelector(".ax.l"), "l", lt);
     const rt = []; for (let v = pLo; v <= pHi; v += Math.max(5, Math.round((pHi - pLo) / 4 / 5) * 5)) rt.push([yP(v), `${v}`, C.pres]);
-    rt.push([yR(rainMax), `${f1(rainMax)} mm`, C.rain]);
+    // the rain scale's top only where the forecast reaches it: it read "1.0 mm" with 0.2 mm in ten days, the scale's
+    // floor (1 mm an hour) taken for an amount (the user, 2026-12-02); the amounts are the days' and the cursor's
+    if (rainMax > 1) rt.push([yR(rainMax), `${f1(rainMax)}mm`, C.rain]);
     axis(this.root.querySelector(".ax.r"), "r", rt);
 
     const box = this.root.querySelector(".scroll");
@@ -297,6 +313,7 @@ class NinaWeatherCard extends HTMLElement {
 
   point(h, x, cur) {
     cur.setAttribute("x1", x); cur.setAttribute("x2", x);
+    this.labels(h, x);
     const d = new Date(h.ms), when = d.toLocaleDateString([], { weekday: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) + (h.h === 6 ? "–" + new Date(h.ms + 6 * 36e5).toLocaleTimeString([], { hour: "2-digit", hour12: false }) : "");
     const parts = [`<span class="t">${when}</span>`, `<span>${icon(h.sym, 14)} ${cond(h.sym)}</span>`,
       `<span style="color:${C.temp}">${f0(h.temp)} °C</span>`];
@@ -308,6 +325,30 @@ class NinaWeatherCard extends HTMLElement {
     if (h.rain != null) parts.push(`<span style="color:${C.sum}">${f1(h.rain)} mm${h.h === 6 ? " in 6 h" : ""}${h.pop != null ? ` · ${f0(h.pop)}%` : ""}</span>`);
     if (h.wind != null) parts.push(`<span style="color:${C.wind}">${f0(kmh(h.wind))} km/h${h.dir != null ? " " + compass(h.dir) : ""}${h.gust != null ? ` <i>gusts</i> ${f0(kmh(h.gust))}` : ""}</span>`);
     this.root.querySelector(".read").innerHTML = parts.join("");
+  }
+
+  // the labels at the cursor: per panel, sorted by height and pushed apart so none covers another, inside the panel
+  labels(h, x) {
+    const m = this.marks; if (!m) return;
+    const { g, W } = m, LH = 15, gap = 2;
+    g.replaceChildren();
+    const box = this.root.querySelector(".scroll"), seen = box && box.clientWidth ? box.scrollLeft + box.clientWidth : W;
+    const right = x + 80 < Math.min(W, seen); // beside the line, on the side with room in sight
+    for (const p of m.panels) {
+      const ls = p.items.map(([get, y, bg, fmt, fg]) => { const v = get(h); return v == null ? null : { y: y(v), text: fmt(v), bg, fg }; }).filter(Boolean)
+        .sort((a, b) => a.y - b.y);
+      for (let i = 0; i < ls.length; i++) ls[i].y = Math.max(ls[i].y, p.top + LH / 2, i ? ls[i - 1].y + LH + gap : -Infinity);
+      for (let i = ls.length - 1; i >= 0; i--) ls[i].y = Math.min(ls[i].y, p.bottom - LH / 2, i < ls.length - 1 ? ls[i + 1].y - LH - gap : Infinity);
+      for (const l of ls) {
+        const t = document.createElementNS(SVGNS, "text"); t.textContent = l.text;
+        t.setAttribute("y", (l.y + 3.5).toFixed(1)); t.style.fill = l.fg; t.style.fontWeight = "600"; t.style.fontSize = "11px";
+        const r = document.createElementNS(SVGNS, "rect"); r.setAttribute("rx", 3); r.setAttribute("height", LH); r.setAttribute("y", (l.y - LH / 2).toFixed(1));
+        r.setAttribute("fill", l.bg); r.setAttribute("opacity", ".92");
+        g.append(r, t);
+        const w = (t.getComputedTextLength() || l.text.length * 6.6) + 10, x0 = right ? x + 6 : x - 6 - w;
+        r.setAttribute("x", x0.toFixed(1)); r.setAttribute("width", w.toFixed(1)); t.setAttribute("x", (x0 + 5).toFixed(1));
+      }
+    }
   }
 
   summary(hs, today) {
