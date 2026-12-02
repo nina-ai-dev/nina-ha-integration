@@ -20,6 +20,9 @@ R=${REPO_ROOT:-$HOME/repo}
 export PATH=/usr/local/go/bin:$PATH   # GOTOOLCHAIN as the machine has it: auto fetches the go.mod release where the installed Go is older (Pascal: 1.22)
 # -mod=mod lets a repo's build fetch what its go.mod lacks; in a Go workspace (a go.work over the repos, as
 # ~/repo/pascal-main has) go refuses it ("-mod may only be set to readonly or vendor"), so there: readonly
+# nina-ai-dev's own modules from GitHub directly (go.sum still checks them): a commit of minutes ago is not yet in Go's
+# public proxy and checksum database, and the first build after a pin moved failed there
+export GOPRIVATE=${GOPRIVATE:-github.com/nina-ai-dev}
 if [ -z "${GOFLAGS:-}" ]; then
   if [ -n "${GOWORK:-}" ] && [ "$GOWORK" != off ] || [ -f "$R/go.work" ]; then export GOFLAGS=-mod=readonly; else export GOFLAGS=-mod=mod; fi
 fi
