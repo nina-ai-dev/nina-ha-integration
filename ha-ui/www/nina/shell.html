@@ -94,7 +94,7 @@
     // Nina's card: her panel is this page's own origin
     const card = document.createElement("nina-card");
     if (PORTRAIT) card.setAttribute("portrait", ""); // upright whatever the window's shape: her cards over her lower half
-    card.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: REMOTE, remote: REMOTE }); // remote: the mic and voice buttons are this device's
+    card.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: REMOTE, remote: REMOTE, gear: !window.NinaApp }); // remote: the mic and voice buttons are this device's
     document.getElementById("nina").appendChild(card);
 
     // the clock while the house wakes up
@@ -131,16 +131,20 @@
 
     // Nina ⇄ Home Assistant's full interface
     let back, warn;
+    // "settings": her own settings page full, as her app's gear opens it (the user, 2026-12-02: the gear beside ⌂ in a browser)
+    const SETTINGS = `side.html?page=settings`;
     const mode = (m) => {
       clearTimeout(back); clearInterval(warn); document.body.classList.remove("soon");
-      document.body.classList.toggle("ha", m === "ha");
-      if (REMOTE) { // Home Assistant full, kept until "Nina"; her screen alone otherwise
-        if (m === "ha") { haUp = true; frame.classList.add("up"); document.getElementById("wait").classList.add("gone"); show(FULL); }
+      const full = m === "ha" || m === "settings", url = m === "settings" ? SETTINGS : FULL;
+      document.body.classList.toggle("ha", full);
+      if (REMOTE) { // Home Assistant (or her settings) full, kept until "Nina"; her screen alone otherwise
+        if (full) { haUp = haUp || m === "ha"; frame.classList.add("up"); document.getElementById("wait").classList.add("gone"); show(url); }
         else if (split) show(SIDE); // on its side: her cards again beside her
         return;
       }
-      if (m === "ha" ? haUp : (haUp || OWN)) show(m === "ha" ? FULL : SIDE);
-      if (m === "ha") back = setTimeout(soon, STAY);
+      if (m === "settings") { frame.classList.add("up"); show(url); }
+      else if (m === "ha" ? haUp : (haUp || OWN)) show(m === "ha" ? FULL : SIDE);
+      if (full) back = setTimeout(soon, STAY);
     };
     const soon = () => { // ten minutes in Home Assistant: back to Nina unless someone taps
       let n = WARN;

@@ -209,6 +209,7 @@ const hub = window.__ninaHub || (window.__ninaHub = {
             if (e.artwork && e.artwork !== this.persona) { const had = this.persona; this.persona = e.artwork; if (had) this.cue("persona"); this.emit(); } break;
           case "surprises": { const was = this.surprises?.unseen || 0; this.surprises = { unseen: e.unseen || 0, open: e.open || 0 }; if (this.surprises.unseen > was) this.cue("surprise"); this.emit(); break; }
           case "tool": this.cue(e.name); this.cards.forEach((c) => c.guest?.(e)); break;
+          case "settings": if (e.plugins) this.cards.forEach((c) => c.plugins?.(e.plugins)); break; // a plugin in or out: ⌂ with Home Assistant's
           case "stage": this.cards.forEach((c) => c.stageEv?.(e)); break; // her screen tool: videos, photos, close, ⏮ ⏭ ⏸ ▶
           case "view": { // her context lines: off her app, the music player's line says whether music plays
             const ps = (e.lines || []).filter((l) => /^media_player\.music/.test(l.key));
@@ -425,6 +426,7 @@ class NinaCard extends HTMLElement {
   button.on { background: var(--primary-color, #d97757); color: var(--text-primary-color, #fff); }
   button:disabled { opacity: .35; cursor: default; }
   button.ha { padding: 6px 11px; font-size: 1.15em; line-height: 1; }
+  button.gear { padding: 6px 8px; line-height: 1; }
   .flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .7em; font-weight: 600;
           background: #d97757; color: #fff; cursor: pointer; vertical-align: middle; text-shadow: none; }
   .flag.quiet { background: rgba(255,255,255,.18); font-weight: 400; }
@@ -476,7 +478,7 @@ class NinaCard extends HTMLElement {
   <div class="dock"></div>
   <div class="top"><div class="orb asleep"></div>
     <div class="who"><div class="name">Nina <span class="flag" hidden></span></div><div class="state">…</div></div>
-    <div class="toggles"><button data-p="mic">mic</button><button data-p="voice">voice</button><button class="ha" title="Home Assistant: add and configure devices">⌂</button><button class="addph" title="Add photos: Google Photos' picker, into her album" style="display:none">photos</button><button class="radiost on" title="Stop the radio" style="display:none">■ radio</button></div></div>
+    <div class="toggles"><button data-p="mic">mic</button><button data-p="voice">voice</button><button class="ha" title="Home Assistant: add and configure devices">⌂</button><button class="gear" title="Her settings" aria-label="Her settings" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="addph" title="Add photos: Google Photos' picker, into her album" style="display:none">photos</button><button class="radiost on" title="Stop the radio" style="display:none">■ radio</button></div></div>
   <div class="pick" hidden><img alt="QR code: open Google Photos' picker"><div class="pickn"></div></div>
   <div class="chat"></div>
   <div class="hint">Say “Nina”, or tap the mic.</div>
@@ -527,6 +529,15 @@ class NinaCard extends HTMLElement {
         b.title = "Her settings"; b.setAttribute("aria-label", "Her settings");
         b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
       } else if (this.c.home === false) this.root.querySelector("button.ha").style.display = "none"; // no Home Assistant here
+      else if (this.c.gear) { // her screen in a browser (her shell's config: gear): the gear for her settings, as in her app; ⌂ beside it only with
+        // Home Assistant's plugin in (the user, 2026-12-02)
+        const gear = this.root.querySelector("button.gear"), ha = this.root.querySelector("button.ha");
+        gear.style.display = "";
+        gear.addEventListener("click", () => window.__ninaShell?.mode("settings"));
+        this.plugins = (ps) => { ha.style.display = (ps || []).some((p) => p.name === "home-assistant") ? "" : "none"; };
+        ha.style.display = "none";
+        fetch(`${this.panel || location.origin}/api/state`).then((r) => r.json()).then((st) => this.plugins(st.facts?.settings?.plugins)).catch(() => {});
+      }
       { // the guest card's own controls (the layer works in her app, or with config guests: true)
         const gq = (s) => this.root.querySelector(s);
         gq(".guest").addEventListener("click", () => this.guestTouch());
