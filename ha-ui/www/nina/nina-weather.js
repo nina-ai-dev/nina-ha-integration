@@ -25,7 +25,7 @@ const stream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
 
 const C = { temp: "#e0524a", feels: "#b862c8", dew: "#6aa84f", zero: "#4aa3df", cloud: "rgba(210,210,215,.38)", low: "rgba(210,210,215,.30)",
   hum: "#a9b24c", pres: "#ececec", rain: "#3d7be0", sum: "#7fb0ff", wind: "#5b8fd9", grid: "rgba(255,255,255,.07)", night: "rgba(0,0,0,.28)",
-  axis: "rgba(255,255,255,.55)", now: "#fff" };
+  axis: "rgba(255,255,255,.55)", now: "#fff", pop: "#3fa0e6", snow: "#e8f1ff" };
 
 // the sun: rise and set (ms) for a day at a place (the usual low-precision solar formulas, a minute or two off)
 function sunTimes(day, lat, lon) {
@@ -110,7 +110,7 @@ class NinaWeatherCard extends HTMLElement {
   <div class="legend" hidden>
     <span style="--c:${C.temp}">Temperature °C</span><span style="--c:${C.feels}">Feels like</span><span style="--c:${C.dew}">Dew point</span>
     <span style="--c:#c8ccd2">Clouds %</span><span style="--c:${C.hum}">Humidity %</span><span style="--c:${C.pres}">Pressure hPa</span>
-    <span style="--c:${C.rain}">Rain mm</span><span style="--c:${C.wind}">Wind km/h</span>
+    <span style="--c:${C.pop}">Chance of precipitation %</span><span style="--c:${C.rain}">Rain mm</span><span style="--c:${C.snow}">Snow cm</span><span style="--c:${C.wind}">Wind km/h</span>
   </div>
   <div class="src"></div>
 </div>`;
@@ -155,6 +155,8 @@ class NinaWeatherCard extends HTMLElement {
       if (!day) { day = by[k] = { start: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), hi: -Infinity, lo: Infinity, rain: 0, sym: "", noonDist: 99 }; out.push(day); }
       day.hi = Math.max(day.hi, h.temp); day.lo = Math.min(day.lo, h.temp);
       if (h.rain != null) day.rain += h.rain;
+      if (h.snow) day.snow = (day.snow || 0) + h.snow;
+      if (h.pop != null) day.pop = Math.max(day.pop ?? 0, h.pop);
       const dist = Math.abs(d.getHours() + (h.h === 6 ? 3 : 0) - 13);
       if (h.sym && dist < day.noonDist) { day.sym = h.sym; day.noonDist = dist; }
     }
@@ -178,7 +180,7 @@ class NinaWeatherCard extends HTMLElement {
     const pres = hs.map((h) => h.pres).filter((v) => v != null);
     const pLo = pres.length ? Math.floor(Math.min(...pres) / 5) * 5 - 5 : 990, pHi = pres.length ? Math.ceil(Math.max(...pres) / 5) * 5 + 5 : 1040;
     const yP = (v) => yB + PB - (v - pLo) / (pHi - pLo) * PB, yPct = (v) => yB + PB - v / 100 * PB;
-    const rainMax = Math.max(1, ...hs.map((h) => (h.rain || 0) / (h.h || 1)));
+    const rainMax = Math.max(1, ...hs.map((h) => Math.max(h.rain || 0, h.snow || 0) / (h.h || 1)));
     const winds = hs.map((h) => h.wind).filter((v) => v != null).map(kmh);
     const wMax = Math.max(10, Math.ceil(Math.max(0, ...winds) / 10) * 10);
     const yW = (v) => yC + PC - v / wMax * (PC - 6), yR = (mmh) => yC + PC - mmh / rainMax * (PC - 6);
@@ -210,7 +212,9 @@ class NinaWeatherCard extends HTMLElement {
       const hl = el("text", { x: cx, y: 27, "text-anchor": "middle" });
       hl.innerHTML = `<tspan style="fill:${C.temp}">${f0(d.hi)}°</tspan><tspan> | </tspan><tspan style="fill:${C.zero}">${f0(d.lo)}°</tspan>`;
       const g = el("g", { transform: `translate(${cx - 14} 31)` }); g.innerHTML = icon(d.sym, 28).replace(/^<svg[^>]*>|<\/svg>$/g, "").replace(/^/, '<g transform="scale(1.1667)">') + "</g>";
-      const r = el("text", { x: cx, y: 70, "text-anchor": "middle" }); r.textContent = `${f1(d.rain)} mm`; r.style.fill = d.rain >= 0.1 ? C.sum : C.axis;
+      const r = el("text", { x: cx, y: 70, "text-anchor": "middle" });
+      r.textContent = (d.snow >= 0.1 ? `${f1(d.snow)} cm snow` : `${f1(d.rain)} mm`) + (d.pop != null ? ` · ${f0(d.pop)}%` : "");
+      r.style.fill = d.rain >= 0.1 || d.snow >= 0.1 ? C.sum : C.axis;
     });
     // grids
     for (let v = tLo; v <= tHi; v += step) el("line", { x1: 0, x2: W, y1: yT(v), y2: yT(v), stroke: v === 0 ? C.zero : C.grid, "stroke-dasharray": v === 0 ? "4 4" : "" });
@@ -224,6 +228,9 @@ class NinaWeatherCard extends HTMLElement {
     // the sky: clouds (all; low ones darker under), humidity, pressure
     el("path", { d: area((h) => h.cloud, yPct, yB + PB), fill: C.cloud });
     el("path", { d: area((h) => h.low, yPct, yB + PB), fill: C.low });
+    // the chance of precipitation (Open-Meteo's where Met.no gives none): a blue area, as Weather Underground draws it
+    el("path", { d: area((h) => h.pop, yPct, yB + PB), fill: C.pop, opacity: 0.45 });
+    el("path", { d: path((h) => h.pop, yPct), fill: "none", stroke: C.pop, "stroke-width": 1.2 });
     el("path", { d: path((h) => h.hum, yPct), fill: "none", stroke: C.hum, "stroke-width": 1.4 });
     el("path", { d: path((h) => h.pres, yP), fill: "none", stroke: C.pres, "stroke-width": 1.6 });
     // the temperature
@@ -237,6 +244,11 @@ class NinaWeatherCard extends HTMLElement {
       const span = (h.h || 1) * pxh, perHour = h.rain / (h.h || 1);
       if (h.rain > 0) el("rect", { x: X(h.ms) + 0.5, y: yR(perHour), width: Math.max(1, span - 1), height: yC + PC - yR(perHour), fill: C.rain, opacity: 0.85 });
       sum += h.rain; total.push([X(h.ms) + span, sum]);
+    }
+    for (const h of hs) { // snowfall (cm over the step), white bars on the rain's scale
+      if (!h.snow) continue;
+      const span = (h.h || 1) * pxh, perHour = h.snow / (h.h || 1);
+      el("rect", { x: X(h.ms) + 0.5, y: yR(perHour), width: Math.max(1, span - 1), height: yC + PC - yR(perHour), fill: C.snow, opacity: 0.75 });
     }
     if (sum > 0) el("path", { d: total.map(([x, v], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${(yC + PC - v / Math.max(sum, rainMax) * (PC - 6)).toFixed(1)}`).join(""), fill: "none", stroke: C.sum, "stroke-width": 1, "stroke-dasharray": "3 2" });
     el("path", { d: path((h) => (h.wind == null ? null : kmh(h.wind)), yW), fill: "none", stroke: C.wind, "stroke-width": 1.6 });
@@ -260,10 +272,12 @@ class NinaWeatherCard extends HTMLElement {
       { top: yB, bottom: yB + PB, items: [
         [(h) => h.pres, yP, C.pres, (v) => `${Math.round(v).toLocaleString()} hPa`, "#111"],
         [(h) => h.hum, yPct, C.hum, (v) => `${f0(v)}%`, "#111"],
-        [(h) => h.cloud, yPct, "#c8ccd2", (v) => `${f0(v)}%`, "#111"]] },
+        [(h) => h.cloud, yPct, "#c8ccd2", (v) => `${f0(v)}%`, "#111"],
+        [(h) => h.pop, yPct, C.pop, (v) => `${f0(v)}% rain`, "#fff"]] },
       { top: yC, bottom: yC + PC, items: [
         [(h) => (h.wind == null ? null : kmh(h.wind)), yW, C.wind, (v) => `${f0(v)} km/h`, "#fff"],
-        [(h) => (h.rain ? h.rain / (h.h || 1) : null), yR, C.rain, (v) => `${f1(v)} mm/h`, "#fff"]] }] };
+        [(h) => (h.rain ? h.rain / (h.h || 1) : null), yR, C.rain, (v) => `${f1(v)} mm/h`, "#fff"],
+        [(h) => (h.snow ? h.snow / (h.h || 1) : null), yR, C.snow, (v) => `${f1(v)} cm/h snow`, "#111"]] }] };
 
     // the axes, fixed while the chart scrolls
     const axis = (box, side, ticks) => {
