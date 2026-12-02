@@ -98,12 +98,6 @@ class NinaWeatherCard extends HTMLElement {
             scrollbar-color: rgba(255,255,255,.22) transparent; touch-action: pan-x; }
   .scroll::-webkit-scrollbar { height: 6px; } .scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
   svg text { font: 10px Roboto, "Noto Sans", system-ui, sans-serif; fill: ${C.axis}; }
-  /* the time the line is on, read at the top (after today's summary, before the days): on a short screen it was under
-     the chart, out of sight while the line was moved (the user, 2026-12-02) */
-  .read { min-height: 32px; padding: 0 14px 6px; font-size: 12px; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 2px 12px;
-          border-bottom: 1px solid rgba(255,255,255,.06); }
-  .read i { font-style: normal; opacity: .7; }
-  .read .t { font-weight: 500; }
   .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 2px 14px 2px; font-size: 11px; opacity: .8; }
   .legend span::before { content: ""; display: inline-block; width: 10px; height: 3px; margin-right: 5px; vertical-align: middle; background: var(--c); border-radius: 2px; }
   .src { padding: 2px 14px 10px; font-size: 10px; opacity: .5; }
@@ -112,7 +106,6 @@ class NinaWeatherCard extends HTMLElement {
 <div class="wx">
   <div class="now"><div class="ic"></div><div class="big"></div><div class="what"><b></b><span></span></div></div>
   <div class="msg">Asking for the forecast…</div>
-  <div class="read"></div>
   <div class="chart" hidden><div class="ax l"></div><div class="scroll"></div><div class="ax r"></div></div>
   <div class="legend" hidden>
     <span style="--c:${C.temp}">Temperature °C</span><span style="--c:${C.feels}">Feels like</span><span style="--c:${C.dew}">Dew point</span>
@@ -259,8 +252,8 @@ class NinaWeatherCard extends HTMLElement {
     const cur = el("line", { x1: 0, x2: 0, y1: STRIP - 4, y2: H, stroke: C.now, "stroke-width": 1.2 });
     // the values where the cursor crosses each line, as labels on the chart (Weather Underground's way, the user,
     // 2026-12-02): each series its own colour, the labels of a panel kept apart, beside the line on the side with room
-    this.marks = { g: el("g", { "pointer-events": "none" }), W, panels: [
-      { top: yA, bottom: yA + PA, items: [
+    this.marks = { g: el("g", { "pointer-events": "none" }), W, timeY: [yA + 8, yC + PC + 7], panels: [
+      { top: yA + 18, bottom: yA + PA, items: [
         [(h) => h.temp, yT, C.temp, (v) => `${f0(v)}°`, "#fff"],
         [(h) => (Math.abs(h.feels - h.temp) >= 0.5 ? h.feels : null), yT, C.feels, (v) => `${f0(v)}°`, "#fff"],
         [(h) => h.dew, yT, C.dew, (v) => `${f0(v)}°`, "#fff"]] },
@@ -313,25 +306,26 @@ class NinaWeatherCard extends HTMLElement {
 
   point(h, x, cur) {
     cur.setAttribute("x1", x); cur.setAttribute("x2", x);
-    this.labels(h, x);
-    const d = new Date(h.ms), when = d.toLocaleDateString([], { weekday: "short" }) + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false }) + (h.h === 6 ? "–" + new Date(h.ms + 6 * 36e5).toLocaleTimeString([], { hour: "2-digit", hour12: false }) : "");
-    const parts = [`<span class="t">${when}</span>`, `<span>${icon(h.sym, 14)} ${cond(h.sym)}</span>`,
-      `<span style="color:${C.temp}">${f0(h.temp)} °C</span>`];
-    if (Math.abs(h.feels - h.temp) >= 0.5) parts.push(`<span><i>feels</i> ${f0(h.feels)} °C</span>`);
-    if (h.dew != null) parts.push(`<span><i>dew</i> ${f0(h.dew)} °C</span>`);
-    if (h.cloud != null) parts.push(`<span><i>clouds</i> ${f0(h.cloud)}%${h.low != null ? ` <i>(low ${f0(h.low)}%)</i>` : ""}</span>`);
-    if (h.hum != null) parts.push(`<span><i>humidity</i> ${f0(h.hum)}%</span>`);
-    if (h.pres != null) parts.push(`<span><i>pressure</i> ${f0(h.pres)} hPa</span>`);
-    if (h.rain != null) parts.push(`<span style="color:${C.sum}">${f1(h.rain)} mm${h.h === 6 ? " in 6 h" : ""}${h.pop != null ? ` · ${f0(h.pop)}%` : ""}</span>`);
-    if (h.wind != null) parts.push(`<span style="color:${C.wind}">${f0(kmh(h.wind))} km/h${h.dir != null ? " " + compass(h.dir) : ""}${h.gust != null ? ` <i>gusts</i> ${f0(kmh(h.gust))}` : ""}</span>`);
-    this.root.querySelector(".read").innerHTML = parts.join("");
+    const d = new Date(h.ms), hm = (t) => t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    const when = d.toLocaleDateString([], { weekday: "short", day: "numeric" }) + " " + hm(d) + (h.h === 6 ? "–" + hm(new Date(h.ms + 6 * 36e5)) : "");
+    this.labels(h, x, when);
   }
 
   // the labels at the cursor: per panel, sorted by height and pushed apart so none covers another, inside the panel
-  labels(h, x) {
+  labels(h, x, when) {
     const m = this.marks; if (!m) return;
     const { g, W } = m, LH = 15, gap = 2;
     g.replaceChildren();
+    // the time, on the line at the chart's top and at its bottom (in sight whichever end is scrolled to), kept in sight sideways
+    const box0 = this.root.querySelector(".scroll"), lo = box0 ? box0.scrollLeft : 0, hi = box0 && box0.clientWidth ? lo + box0.clientWidth : W;
+    for (const y of m.timeY) {
+      const t = document.createElementNS(SVGNS, "text"); t.textContent = when;
+      t.setAttribute("y", (y + 4).toFixed(1)); t.style.fill = "#14100e"; t.style.fontWeight = "600"; t.style.fontSize = "11px";
+      const r = document.createElementNS(SVGNS, "rect"); r.setAttribute("rx", 3); r.setAttribute("height", 15); r.setAttribute("y", (y - 7.5).toFixed(1)); r.setAttribute("fill", "#f3eee8");
+      g.append(r, t);
+      const w = (t.getComputedTextLength() || when.length * 6.6) + 10, x0 = Math.min(Math.max(x - w / 2, lo + 2), Math.min(W, hi) - w - 2);
+      r.setAttribute("x", x0.toFixed(1)); r.setAttribute("width", w.toFixed(1)); t.setAttribute("x", (x0 + 5).toFixed(1));
+    }
     const box = this.root.querySelector(".scroll"), seen = box && box.clientWidth ? box.scrollLeft + box.clientWidth : W;
     const right = x + 80 < Math.min(W, seen); // beside the line, on the side with room in sight
     for (const p of m.panels) {
