@@ -111,6 +111,15 @@ class NinaDomainCard extends HTMLElement {
   ha-card.tall .vl { font-size: 1.02em; margin: 8px 0; }
   .vl.list ol { margin: 4px 0 0; padding-left: 1.7em; } .vl.list li { margin: 3px 0; padding-left: 2px; }
   .vl.list li .at { display: block; font-size: .78em; opacity: .6; } .vl.list .none { opacity: .6; font-size: .9em; }
+  .vl.stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
+  .vl.stations .st { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 7px 9px; border: 0;
+    border-radius: 10px; background: rgba(20,16,14,.62); color: #f3eee8; font: inherit; font-size: .86em; text-align: left; cursor: pointer;
+    border: 1px solid rgba(233,221,211,.12); }
+  .vl.stations .st:hover { background: rgba(20,16,14,.78); }
+  .vl.stations .st.on { background: rgba(217,119,87,.85); border-color: transparent; }
+  .vl.stations .st.asked { opacity: .6; }
+  .vl.stations .n { font-weight: 600; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl.stations .g { font-size: .82em; opacity: .75; }
   .vl.timers ul { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .vl.timers li { display: flex; align-items: baseline; gap: 10px; padding: 4px 10px; border-radius: 10px; background: rgba(20,16,14,.55); }
   .vl.timers .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -211,9 +220,13 @@ class NinaDomainCard extends HTMLElement {
   showView() {
     if ((!this.c.view && !this.c.empty) || this.child || this.insideEl || window.loadCardHelpers) return; // inside Home Assistant: its own card; one of hers inside
     const re = this.c.view ? new RegExp(this.c.view) : null, box = this.root.querySelector(".inner");
-    const ls = re ? (bus.view || []).filter((l) => re.test(l.key)) : [];
-    box.replaceChildren(...ls.slice(0, this.c.compact ? 2 : 12).map((l) => {
+    // her stations (music.stations) on any card of the music's scene, whatever its view (the Home Assistant plugin's
+    // Radio card names only the players): her Radio card's tiles (the user, 2026-12-03)
+    const ls = re ? (bus.view || []).filter((l) => re.test(l.key) || (this.c.scene === "music" && l.key === "music.stations")) : [];
+    const lines = ls.filter((l) => l.key !== "music.stations"), st = ls.filter((l) => l.key === "music.stations"); // the players first, then her stations
+    box.replaceChildren(...[...lines.slice(0, this.c.compact ? 2 : 12), ...st].map((l) => {
       if (/^timer\./.test(l.key) && Array.isArray(l.items)) return this.timersOf(l); // her timers: a list, each counting down
+      if (l.key === "music.stations" && Array.isArray(l.items)) return this.stationsOf(l); // her stations: tiles, a tap plays one
       if (Array.isArray(l.items) && !this.c.compact) return this.listOf(l); // a list: numbered, from the top, each with its time
       const d = document.createElement("div"), i = l.text.indexOf(":");
       d.className = "vl";
@@ -227,6 +240,27 @@ class NinaDomainCard extends HTMLElement {
     }
     if (!ls.length && this.c.empty) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
     if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
+  }
+  // stationsOf: her stations (her panel's music.stations: the four played last, then by the taste's belief now) as small
+  // tiles in a grid: its name, its genre, played lately or liked, the one playing lit; a tap plays it (music_play: her
+  // music rules, as if its name were said). Compact (Home): the first six.
+  stationsOf(l) {
+    const grid = document.createElement("div"); grid.className = "vl stations";
+    for (const it of l.items.slice(0, this.c.compact ? 6 : 12)) {
+      const b = document.createElement("button"); b.type = "button"; b.className = "st" + (it.playing ? " on" : "");
+      const mark = it.playing ? "▶ playing" : it.recent ? "lately" : it.p >= 0.6 ? "♥ liked" : it.p && it.p < 0.4 ? "skipped" : "";
+      b.innerHTML = `<span class="n"></span><span class="g"></span>`;
+      b.querySelector(".n").textContent = it.text;
+      b.querySelector(".g").textContent = [it.genre && it.genre !== "gx" ? it.genre : "", mark].filter(Boolean).join(" · ");
+      b.title = `Play ${it.text}`;
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation(); b.disabled = true; b.classList.add("asked");
+        fetch(`${bus.panel}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "music_play", arg: it.text }) })
+          .then((r) => r.json()).then((r) => { if (r?.error) b.title = r.error; }).catch(() => {}).finally(() => { b.disabled = false; setTimeout(() => b.classList.remove("asked"), 1500); });
+      });
+      grid.append(b);
+    }
+    return grid;
   }
   // timersOf: her timers (her panel's timer.nina line, nina-live timers.Host.Items) as a list, each with its time left (a
   // countdown, ticking each second), when it comes back, or what it waits for (the user, 2026-12-02: two or three timers,
