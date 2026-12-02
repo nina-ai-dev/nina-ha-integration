@@ -126,6 +126,8 @@ class NinaDomainCard extends HTMLElement {
   ha-card.compact .icon { width: 26px; height: 26px; --mdc-icon-size: 16px; }
   ha-card.compact .inner { margin-top: 0; margin-right: 30px; }
   ha-card.compact .caption { position: absolute; left: 10px; right: 40px; bottom: 8px; margin: 0; z-index: 2; }
+  /* a small card blooming: its lines step back while her words are on it (the tablet, 2026-12-03: they ran over each other) */
+  ha-card.compact .inner { transition: opacity .4s ease; } ha-card.compact.bloom .inner { opacity: 0; }
 </style>
 <ha-card>
   <div class="bg"></div>

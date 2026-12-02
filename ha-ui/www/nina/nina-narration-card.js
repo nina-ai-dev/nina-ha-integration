@@ -44,7 +44,7 @@ const narr = window.__ninaNarration || (window.__ninaNarration = {
   on(f) { this.subs.add(f); this.start(); if (this.last) f(this.last); },
 });
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const hm = (at) => new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const hm = (at) => new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
 const KIND = { refusal: "refused", held: "held", surprise: "surprise", doubt: "doubt" };
 // her home's tools, as the commands show them (the Home Assistant plugin's home log's names)
 const TOOL = { home_lights: "lights", home_glow: "light colour", home_air: "ventilation", home_comfort: "comfort", home_media: "TV",

@@ -972,7 +972,7 @@ class NinaActivityCard extends NinaBase {
       let lastArt = "";
       const rows = [];
       for (const e of items) {
-        const t = new Date(e.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+        const t = new Date(e.at * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
         let what = null;
         if (e.ev === "tool") what = [`${TOOL_WORDS[e.name] || e.name.replace(/^home_/, "")}`, e.result?.text || ""];
         else if (e.ev === "persona") { if (e.artwork !== lastArt) { what = [`her mood: ${e.mood}`, `as ${e.artwork}${e.override ? ", held" : ""}${e.moon ? ", " + e.moon : ""}`]; lastArt = e.artwork; } }
@@ -1020,7 +1020,7 @@ class NinaSurprisesCard extends NinaBase {
           if (!s) continue;
           const st = ruled.has(id) ? "ruled" : taken.has(id) ? "taken" : "open";
           const why = s.words || s.reading?.why || s.reading?.kind || JSON.stringify(s.reading || {}).slice(0, 120);
-          const t = new Date(s.ts).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+          const t = new Date(s.ts).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
           rows.push(`<div class="item"><div class="when">${t}</div><div class="what"><b>${s.member}</b><span class="pill ${st}">${st}</span><div>${why}</div></div></div>`);
         }
         list.innerHTML = rows.join("") || `<div class="empty">Nothing has surprised her: every rule did what it expected.</div>`;

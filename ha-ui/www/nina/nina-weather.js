@@ -325,7 +325,7 @@ class NinaWeatherCard extends HTMLElement {
 
   point(h, x, cur) {
     cur.setAttribute("x1", x); cur.setAttribute("x2", x);
-    const d = new Date(h.ms), hm = (t) => t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+    const d = new Date(h.ms), hm = (t) => t.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
     const when = d.toLocaleDateString([], { weekday: "short", day: "numeric" }) + " " + hm(d) + (h.h === 6 ? "–" + hm(new Date(h.ms + 6 * 36e5)) : "");
     this.labels(h, x, when);
   }

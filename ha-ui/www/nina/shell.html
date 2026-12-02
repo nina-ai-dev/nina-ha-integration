@@ -106,7 +106,7 @@
     // the clock while the house wakes up
     const tick = () => {
       const d = new Date();
-      document.getElementById("time").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+      document.getElementById("time").textContent = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
       document.getElementById("date").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
     };
     tick(); setInterval(tick, 10000);

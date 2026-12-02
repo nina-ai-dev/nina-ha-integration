@@ -125,7 +125,7 @@
       if (tag === "clock") {
         const d = document.createElement("div"); d.className = "clock";
         const tick = () => { const n = new Date();
-          d.innerHTML = `<h1>${n.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</h1><div>${n.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</div>`; };
+          d.innerHTML = `<h1>${n.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}</h1><div>${n.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" })}</div>`; };
         tick(); setInterval(tick, 10000); return d;
       }
       if (tag === "row") { const r = document.createElement("div"); r.className = "row"; r.append(...conf.map(make)); return r; }
