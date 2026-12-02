@@ -59,10 +59,12 @@
   /* ?portrait: her app upright in a desktop's browser (tests, the user 2026-12-02): her screen alone, a phone's width */
   body.portrait #nina { left: 50%; transform: translateX(-50%); width: min(100%, 56.25vh); }
   /* the switch between her screen upright and on its side (the user, 2026-12-02: for him and her users), kept on this device */
-  #turn { position: fixed; right: 10px; bottom: 10px; z-index: 14; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0;
+  /* in her own panel, bottom right (the user, 2026-12-02: lost in the window's corner); upright, above her line to write */
+  #turn { position: absolute; right: 18px; bottom: 18px; z-index: 14; width: 36px; height: 36px; border-radius: 50%; border: 0; padding: 0;
           display: flex; align-items: center; justify-content: center; cursor: pointer; color: #e9ddd3;
           background: rgba(20,16,14,.6); box-shadow: 0 1px 4px rgba(0,0,0,.4); opacity: .7; }
   #turn:hover { opacity: 1; }
+  body.remote:not(.split) #turn { bottom: 76px; right: 12px; }
   body.ha #turn { display: none; }
 </style></head>
 <body>
@@ -185,7 +187,7 @@
         try { localStorage.setItem("nina.layout", upright() ? "landscape" : "portrait"); } catch {}
         const u = new URL(location.href); u.searchParams.delete("portrait"); u.searchParams.delete("landscape"); location.replace(u);
       });
-      addEventListener("resize", draw); draw(); document.body.append(b);
+      addEventListener("resize", draw); draw(); document.getElementById("nina").append(b);
     }
     document.getElementById("toNina").addEventListener("click", () => mode("nina"));
     // the panel's ui action (her voice, a button): {"ev":"ui","mode":"ha"|"nina"}
