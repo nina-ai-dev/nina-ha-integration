@@ -1015,6 +1015,12 @@ class NinaCard extends HTMLElement {
     this.state(!s.mind && !s.awake ? "asleep" : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : "asleep");
   }
 }
+// what her screen shows, told to her panel after each change (the presenter's saveScreen): a page starting, here or on
+// another screen, shows it again
+for (const m of ["guestOpen", "guestMin", "guestEnd", "stageOpen", "stageMin", "stageEnd"]) {
+  const f = NinaCard.prototype[m];
+  NinaCard.prototype[m] = function (...a) { const r = f.apply(this, a); if (this.c?.shared) hub.saveScreen(); return r; };
+}
 customElements.define("nina-card", NinaCard);
 // F9 the mic, F8 her voice, as fsttm-web's panel (the user, 2026-11-30): on any page with her card, switched by the
 // first card there, as its own buttons switch them (the room's, a remote card's device, her app's); not while typing

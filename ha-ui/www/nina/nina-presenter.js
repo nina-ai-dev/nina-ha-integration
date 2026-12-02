@@ -92,14 +92,49 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     this.emit();
     return m;
   },
+  // history: the conversation's events her panel kept (turns, her replies) as the chat's bubbles, oldest first
+  history(evs) {
+    const msgs = [];
+    for (const e of evs) {
+      const t = (e.at || 0) * 1000 || Date.now();
+      if (e.ev === "turn") {
+        if (e.note || /^SAY: /.test(e.text || "")) continue; // a task's note, her narration: hers to say, not a bubble of the person's
+        const x = String(e.text || "").replace(/^\((You were|You are)[^)]*\)\n/, "").trim();
+        if (x) msgs.push({ cls: "user", text: x, t });
+      } else if (e.ev === "reply_done" && String(e.said || "").trim()) msgs.push({ cls: "nina", text: e.said.trim(), t });
+    }
+    this.msgs = msgs.slice(-50);
+    this.emit();
+  },
+  // screenFrom: what her screens showed, as her panel kept it (/api/state's facts.screen): shown again by a page starting
+  // with nothing shown, when it is recent (half an hour)
+  screenFrom(sc) {
+    const s = this.screen;
+    if (!sc || this.screenRestored || s.stg || s.openGuest || Object.keys(s.guests || {}).length) return;
+    this.screenRestored = true;
+    if (!sc.at || Date.now() / 1000 - sc.at > 1800) return;
+    s.guests = sc.guests || {}; s.openGuest = sc.openGuest || null; s.stg = sc.stg || null;
+    this.cards.forEach((c) => c.c?.shared && c.restore?.());
+  },
+  // saveScreen: what her screen shows, told to her panel (/api/screen), half a second after the last change
+  saveScreen() {
+    clearTimeout(this.saveT);
+    this.saveT = setTimeout(() => {
+      const s = this.screen, stg = s.stg ? { what: s.stg.what, o: s.stg.o || {}, min: !!s.stg.min } : null;
+      fetch(this.panel + "/api/screen", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ guests: s.guests || {}, openGuest: s.openGuest || null, stg }) }).catch(() => {});
+    }, 500);
+  },
   start(panel) {
     if (this.started) return;
     this.started = true; this.panel = panel;
     const stream = ninaStream(panel);
     const connect = () => { // her state, at the start and on each reconnect
-      fetch(panel + "/api/state").then((r) => r.json()).then((s) => { this.prefs = s.prefs; this.status = s.status; this.persona = s.facts?.persona?.artwork || this.persona; this.surprises = s.facts?.surprises || this.surprises; this.emit(); })
+      fetch(panel + "/api/state").then((r) => r.json()).then((s) => { this.prefs = s.prefs; this.status = s.status; this.persona = s.facts?.persona?.artwork || this.persona; this.surprises = s.facts?.surprises || this.surprises; this.emit(); this.screenFrom(s.facts?.screen); })
         .catch(() => { this.status = null; this.emit(); });
     };
+    // the conversation so far (her panel's /api/conversation): a page starting shows it, as a screen that was there would
+    fetch(panel + "/api/conversation").then((r) => r.json()).then((evs) => { if (!this.msgs.length && Array.isArray(evs)) this.history(evs); }).catch(() => {});
     {
       const es = stream;
       es.addEventListener("status", (m) => { this.status = JSON.parse(m.data); this.cards.forEach((c) => c.stageDuck?.(this.status)); this.emit(); });
