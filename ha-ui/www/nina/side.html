@@ -52,13 +52,13 @@
     // web/cards.json, told by her panel in the settings event's plugins). A panel that tells no plugins (older than
     // them) gets the pages as they were (LEGACY), so nothing changes before it does.
     const CORE_HOME = [["clock"],
-      D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather." }),
+      D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather.", go: "weather" }),
       D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS }),
       ["nina-narration-card", { max: 8, height: "320px" }]]; // what her domains did and why (narration/)
     const LEGACY = [
       { path: "home", title: "Home", icon: "mdi:home-heart", cards: [
         ["clock"],
-        D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather." }),
+        D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather.", go: "weather" }),
         D({ compact: true, scene: "music", focus: "92% 55%", title: "Radio", icon: "mdi:radio", view: MUSIC, empty: "Ask for a kind of music, a station, or “something”." }),
         ["row", [D({ compact: true, scene: "agenda", focus: "90% 45%", title: "Agenda", icon: "mdi:calendar-heart", view: AGENDA, empty: "Nothing in the calendar soon." }),
                  D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS })]],
@@ -72,8 +72,10 @@
       { path: "air", title: "Air", icon: "mdi:fan", cards: [D({ scene: "air", title: "Air", icon: "mdi:fan", height: "584px" })] },
       { path: "agenda", title: "Agenda", icon: "mdi:calendar-heart", cards: [
         D({ scene: "agenda", title: "Agenda", icon: "mdi:calendar-heart", height: "584px", view: AGENDA, empty: "Nothing in the calendar or the lists." })] },
+      // the weather: her domain card (its scene, her words on top when she tells the weather) with today and the meteogram
+      // inside (nina-weather.js: Met.no and Open-Meteo through her panel's weather_series); the Home card's tap opens it too
       { path: "weather", title: "Weather", icon: "mdi:weather-partly-cloudy", cards: [
-        ["nina-weather-card", {}]] }, // today, then the meteogram (nina-weather.js: Met.no through her panel's weather_series)
+        D({ scene: "weather", title: "Weather", icon: "mdi:weather-partly-cloudy", inside: ["nina-weather-card", {}] })] },
       { path: "surprises", title: "Surprises", icon: "mdi:flag", cards: [
         ["nina-surprises-card", { list_height: "210px" }], ["nina-activity-card", { list_height: "170px" }]] },
       { path: "settings", title: "Settings", icon: "mdi:account-cog", cards: [

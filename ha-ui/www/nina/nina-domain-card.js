@@ -18,6 +18,10 @@
 //   entities: [light.bedroom_led]  # their changes bloom it too (the domain used from Home Assistant, not by Nina)
 //   view: "^(calendar|list|todo)"  # her own screens (no Home Assistant): her context lines whose keys match, as
 //                            # the card's content (her panel's view event: the weather, the agenda, the timers, the players)
+//   inside: [nina-weather-card, {}]  # her own screens: one of her cards as the content, in this frame (her words on top
+//                            # when she uses the domain), instead of the lines
+//   go: weather              # her own screens: a tap on the card opens that page of hers (the domain's full card) instead
+//                            # of a larger copy of this one (the user, 2026-12-02: the same card from the tab and the tap)
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
@@ -132,9 +136,17 @@ class NinaDomainCard extends HTMLElement {
     if (this.c.compact) card.classList.add("compact");
     if (parseInt(this.c.height) >= 400) card.classList.add("tall");
     this.root.querySelector("ha-icon").setAttribute("icon", this.c.icon || "mdi:home");
-    if (!this.c.expanded) { // a single click on its icon or title: the card large (expand: a fuller card for it)
+    if (this.c.go && !window.loadCardHelpers) { // her own screens: a tap anywhere opens the domain's page (else the card large)
+      card.addEventListener("click", (e) => { if (!e.target.closest?.("button")) window.ninaGo ? window.ninaGo(this.c.go) : this.open(); });
+      card.classList.add("expandable"); card.style.cursor = "pointer";
+    } else if (!this.c.expanded) { // a single click on its icon or title: the card large (expand: a fuller card for it)
       for (const s of [".icon", ".title"]) this.root.querySelector(s).addEventListener("click", (e) => { e.stopPropagation(); this.open(); });
       card.classList.add("expandable");
+    }
+    if (this.c.inside && !window.loadCardHelpers) { // one of her cards inside this frame
+      const [tag, conf] = this.c.inside, el = document.createElement(tag);
+      try { el.setConfig?.(conf || {}); } catch (e) { el.textContent = `${tag}: ${e.message}`; }
+      this.insideEl = el; this.root.querySelector(".inner").appendChild(el);
     }
     this.root.querySelector(".title").textContent = this.c.title || "";
     this.root.querySelector(".sub").textContent = this.c.subtitle || "";
@@ -191,7 +203,7 @@ class NinaDomainCard extends HTMLElement {
   }
   // showView: her context lines whose keys match config view (her own screens: no Home Assistant card inside)
   showView() {
-    if ((!this.c.view && !this.c.empty) || this.child || window.loadCardHelpers) return; // inside Home Assistant: its own card
+    if ((!this.c.view && !this.c.empty) || this.child || this.insideEl || window.loadCardHelpers) return; // inside Home Assistant: its own card; one of hers inside
     const re = this.c.view ? new RegExp(this.c.view) : null, box = this.root.querySelector(".inner");
     const ls = re ? (bus.view || []).filter((l) => re.test(l.key)) : [];
     box.replaceChildren(...ls.slice(0, this.c.compact ? 2 : 12).map((l) => {
