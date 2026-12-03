@@ -49,9 +49,9 @@ func MCPBackends(ctx context.Context, c Config, m *semhome.Map, mapPath string) 
 		Device:    hass.NewDevice(ha, m),
 		TaskTools: hatools.Dial(ctx, c.MCP, stdlog.Printf), // her own three over Home Assistant's MCP servers
 		Music:     binding.Music{Call: ha.Service},
-		Glow: func(ctx context.Context, commands []string) error { // script.alexa_quiet: the Echo silenced
+		Hosts: []core.PluginHost{binding.Glow(func(ctx context.Context, commands []string) error { // script.alexa_quiet: the Echo silenced
 			return ha.Service(ctx, "script", "alexa_quiet", map[string]any{"commands": commands})
-		},
+		})},
 		Watch: func(ctx context.Context, apply func(semhome.Event) (semhome.Out, error), _ func(key, text string)) {
 			ha.Follow(ctx, ids, apply, now, 2*time.Second)
 		},
