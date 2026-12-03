@@ -223,8 +223,10 @@ class NinaDomainCard extends HTMLElement {
     // her stations (music.stations) on any card of the music's scene, whatever its view (the Home Assistant plugin's
     // Radio card names only the players): her Radio card's tiles (the user, 2026-12-03)
     const ls = re ? (bus.view || []).filter((l) => re.test(l.key) || (this.c.scene === "music" && l.key === "music.stations")) : [];
-    const lines = ls.filter((l) => l.key !== "music.stations"), st = ls.filter((l) => l.key === "music.stations"); // the players first, then her stations
-    box.replaceChildren(...[...lines.slice(0, this.c.compact ? 2 : 12), ...st].map((l) => {
+    // her stations only on the card opened large (the Music page, a tap), under its controls: on Home the card is the
+    // control (the user, 2026-12-03: focus on control; there may be no station, or many)
+    const lines = ls.filter((l) => l.key !== "music.stations"), st = this.c.compact ? [] : ls.filter((l) => l.key === "music.stations" && l.items?.length);
+    box.replaceChildren(...lines.slice(0, this.c.compact ? 2 : 12).map((l) => {
       if (/^timer\./.test(l.key) && Array.isArray(l.items)) return this.timersOf(l); // her timers: a list, each counting down
       if (l.key === "music.stations" && Array.isArray(l.items)) return this.stationsOf(l); // her stations: tiles, a tap plays one
       if (Array.isArray(l.items) && !this.c.compact) return this.listOf(l); // a list: numbered, from the top, each with its time
@@ -240,13 +242,14 @@ class NinaDomainCard extends HTMLElement {
     }
     if (!ls.length && this.c.empty) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
     if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
+    for (const l of st) box.append(this.stationsOf(l)); // then her stations, under the controls
   }
   // stationsOf: her stations (her panel's music.stations: the four played last, then by the taste's belief now) as small
   // tiles in a grid: its name, its genre, played lately or liked, the one playing lit; a tap plays it (music_play: her
   // music rules, as if its name were said). Compact (Home): the first six.
   stationsOf(l) {
     const grid = document.createElement("div"); grid.className = "vl stations";
-    for (const it of l.items.slice(0, this.c.compact ? 6 : 12)) {
+    for (const it of l.items.slice(0, 12)) {
       const b = document.createElement("button"); b.type = "button"; b.className = "st" + (it.playing ? " on" : "");
       const mark = it.playing ? "▶ playing" : it.recent ? "lately" : it.p >= 0.6 ? "♥ liked" : it.p && it.p < 0.4 ? "skipped" : "";
       b.innerHTML = `<span class="n"></span><span class="g"></span>`;

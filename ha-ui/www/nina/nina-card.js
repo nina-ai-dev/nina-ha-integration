@@ -277,7 +277,9 @@ class NinaCard extends HTMLElement {
         const gear = this.root.querySelector("button.gear"), ha = this.root.querySelector("button.ha");
         gear.style.display = "";
         this.turnButton();
-        gear.addEventListener("click", () => window.__ninaShell?.mode("settings"));
+        // her settings: beside her pages (landscape), their Settings page on the right, as its tab; upright, the whole screen
+        // (the user, 2026-12-03)
+        gear.addEventListener("click", () => { const sh = window.__ninaShell; if (sh?.faceStage === false && sh.openPage?.("settings")) return; sh?.mode("settings"); });
         this.plugins = (ps) => { ha.style.display = (ps || []).some((p) => p.name === "home-assistant") ? "" : "none"; };
         ha.style.display = "none";
         fetch(`${this.panel || location.origin}/api/state`).then((r) => r.json()).then((st) => this.plugins(st.facts?.settings?.plugins)).catch(() => {});
@@ -319,6 +321,7 @@ class NinaCard extends HTMLElement {
           .catch(() => this.state("her panel is not reachable")));
       }
       this.root.querySelector("button.ha").addEventListener("click", () =>
+        window.NinaApp && window.__ninaShell?.faceStage === false && window.__ninaShell.openPage?.("settings") ? null : // her app's gear beside her pages: Settings on the right
         window.__ninaShell ? window.__ninaShell.mode("ha") : (history.pushState(null, "", "/home-panel/home"), // no reload: no splash
           window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }))));
       hub.start(this.panel);
@@ -422,7 +425,7 @@ class NinaCard extends HTMLElement {
     const sc = this.scenes || { tools: {}, frames: {}, frame_seconds: 2.5, show_seconds: 12 };
     const tablet = { radio: "music", alarm: "timers", timer: "timers" }; // her app's own tools
     const scene = tablet[e.name] || sc.tools[e.name];
-    if (!scene) return;
+    if (!scene || scene === "glow" || scene === "air") return; // light and ventilation: Home Assistant's own dashboards, no card of hers (the user, 2026-12-03)
     const kind = scene === "music" ? "music" : scene === "timers" ? "timers" : "info";
     const st = e.result?.status || "";
     if (st === "error" || st === "refused") return; // her words say why; nothing to show

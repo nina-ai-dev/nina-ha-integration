@@ -234,7 +234,12 @@
       else if (dropped) { const k = guestOf(dropped); if (k) { delete s.guests[k]; if (s.openGuest === k) s.openGuest = null; } }
       hub().saveScreen?.(); card?.guestDock?.();
     };
-    window.__ninaShell.openPage = (tool, args) => side()?.ninaOpenFor?.(tool, args);
+    // openPage: a tool's page on her pages (tool, its args), or a page by its path ("settings"): true when one opened
+    window.__ninaShell.openPage = (tool, args) => {
+      const w = side(); if (!w) return false;
+      if (args === undefined && w.ninaGo && !w.ninaPageFor?.(tool, {})) { w.ninaGo(tool); return true; } // a page's path
+      return !!w.ninaOpenFor?.(tool, args);
+    };
     // setChoice: the layout chosen (portrait, landscape; null: the device's shape decides), the active card handed over
     const setChoice = (c) => {
       turning = true;
