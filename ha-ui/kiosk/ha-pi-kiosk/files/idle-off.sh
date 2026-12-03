@@ -1,8 +1,8 @@
 #!/bin/bash
-# The screen dark: Nina's kiosk page goes black (her panel's ui action, "dark": shell.html's black cover, on this
-# machine's own browser only). Not the outputs' power: this HDMI screen reconnects when its signal stops and the
-# compositor lights it again; no swaylock (it does not hold under labwc here); no DDC (the screen does not answer)
-# (pero, 2026-12-03). The radar (nina-radar) runs this after a minute with nobody in front of the screen.
+# The screen dark: a black swaylock over everything, run by swayidle after IDLE_OFF_SEC without a touch (the user,
+# 2026-12-03: "dimming with the timer; the radar only to wake"). Behind it Firefox draws nothing (her face stops
+# costing the CPU). Not the outputs' power: this HDMI screen reconnects (a click in its speakers) and comes back on.
 set -uo pipefail
-curl -s -m 3 -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"action":"ui","arg":"dark"}' "${PANEL:-http://127.0.0.1:8770}/api/do"
+pgrep -x swaylock >/dev/null && exit 0
+swaylock --daemonize --color 000000 || true
 true
