@@ -3,11 +3,13 @@ package main
 import (
 	"context"
 	"fmt"
+	stdlog "log"
 	"time"
 
 	semhome "github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go/home"
 	"github.com/nina-ai-dev/nina-ha-plugin/binding"
 	"github.com/nina-ai-dev/nina-ha-plugin/hass"
+	"github.com/nina-ai-dev/nina-ha-plugin/hatools"
 	"github.com/nina-ai-dev/nina-live/app"
 	"github.com/nina-ai-dev/nina-live/core"
 	"github.com/nina-ai-dev/nina-live/mcp"
@@ -44,8 +46,9 @@ func MCPBackends(ctx context.Context, c Config, m *semhome.Map, mapPath string) 
 		return app.Backends{}, err
 	}
 	return app.Backends{
-		Device: hass.NewDevice(ha, m),
-		Music:  binding.Music{Call: ha.Service},
+		Device:    hass.NewDevice(ha, m),
+		TaskTools: hatools.Dial(ctx, c.MCP, stdlog.Printf), // her own three over Home Assistant's MCP servers
+		Music:     binding.Music{Call: ha.Service},
 		Glow: func(ctx context.Context, commands []string) error { // script.alexa_quiet: the Echo silenced
 			return ha.Service(ctx, "script", "alexa_quiet", map[string]any{"commands": commands})
 		},
