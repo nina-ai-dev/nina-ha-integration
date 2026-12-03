@@ -11,7 +11,6 @@ import (
 	"github.com/nina-ai-dev/nina-live/app"
 	"github.com/nina-ai-dev/nina-live/core"
 	"github.com/nina-ai-dev/nina-live/mcp"
-	"github.com/nina-ai-dev/nina-live/music"
 )
 
 // MCPBackends: Home Assistant only through its MCP server, only for the home's devices and sensors (the user,
@@ -46,7 +45,7 @@ func MCPBackends(ctx context.Context, c Config, m *semhome.Map, mapPath string) 
 	}
 	return app.Backends{
 		Device: hass.NewDevice(ha, m),
-		Music:  music.HA{Call: ha.Service},
+		Music:  binding.Music{Call: ha.Service},
 		Glow: func(ctx context.Context, commands []string) error { // script.alexa_quiet: the Echo silenced
 			return ha.Service(ctx, "script", "alexa_quiet", map[string]any{"commands": commands})
 		},

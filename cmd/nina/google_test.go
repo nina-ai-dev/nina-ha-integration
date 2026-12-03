@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nina-ai-dev/nina-ha-plugin/binding"
 	"github.com/nina-ai-dev/nina-ha-plugin/hass"
 	"github.com/nina-ai-dev/nina-live/agenda"
 	"github.com/nina-ai-dev/nina-live/app"
@@ -32,8 +33,8 @@ func TestAReminderReachesTheGoogleCalendar(t *testing.T) {
 	}
 	defer L.Close()
 	var written []agenda.Write
-	ag := &agenda.Host{Entities: agenda.Default, Save: func(w agenda.Write) { written = append(written, w) },
-		Backend: agenda.HA{Call: func(ctx context.Context, d, s string, data map[string]any) error {
+	ag := &agenda.Host{Entities: binding.AgendaHandles, Save: func(w agenda.Write) { written = append(written, w) },
+		Backend: binding.Agenda{Call: func(ctx context.Context, d, s string, data map[string]any) error {
 			_, err := c.Service(ctx, d, s, data, false)
 			return err
 		}}}
