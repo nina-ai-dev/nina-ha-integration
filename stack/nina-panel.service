@@ -1,0 +1,11 @@
+[Unit]
+Description=Nina's screens beside Home Assistant's (acasa cmd/nina-panel: her persona in her container at 127.0.0.1:8771)
+After=network-online.target docker.service
+
+[Service]
+ExecStart=%h/repo/acasa/bin/nina-panel -listen 0.0.0.0:8772 -nina http://127.0.0.1:8771 -www %h/repo/acasa/ha-ui/www/nina
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target
