@@ -52,11 +52,6 @@
     import "./nina-narration-card.js";
     const q = new URLSearchParams(location.search);
     const playlist = q.get("playlist") || "PLSh0S6uPqqgA"; // the Claudia videos, as on her Home Assistant screen
-    const swatches = [ // the bedroom light's colours (Alexa's names): a swatch asks Nina, as if said
-      { name: "warm", color: "#f6c27a", say: "make the bedroom light warm white" }, { name: "amber", color: "#f0a03c", say: "make the bedroom light amber" },
-      { name: "sunset", color: "#e8743b", say: "make the bedroom light sunset" }, { name: "ember", color: "#b9442a", say: "make the bedroom light ember" },
-      { name: "white", color: "#f4f1ea", say: "make the bedroom light white" }, { name: "daylight", color: "#dfeaf5", say: "make the bedroom light daylight" },
-      { name: "cool", color: "#b9d4f0", say: "make the bedroom light cool white" }];
     const AGENDA = "^(calendar|list|todo)", WEATHER = "^weather", MUSIC = "^media_player", TIMERS = "^timer";
     const D = (c) => ["nina-domain-card", c];
     // the pages: the dashboard's views (dashboards/nina.yaml), each card's Home Assistant card replaced by her lines
@@ -75,13 +70,10 @@
         ["row", [D({ compact: true, scene: "agenda", focus: "90% 45%", title: "Agenda", icon: "mdi:calendar-heart", view: AGENDA, empty: "Nothing in the calendar soon." }),
                  D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS })]],
         ["row", [["nina-media-card", { show: "videos", videos: { playlist } }], ["nina-media-card", { show: "photos", photos: { album: q.get("album") || "Nina's gallery", interval: 10 } }]]],
-        D({ compact: true, scene: "air", focus: "8% 35%", title: "Air", icon: "mdi:fan", empty: "Ask Nina to air a room." }),
         ["nina-narration-card", { max: 8, height: "320px" }]] },
       { path: "music", title: "Music", icon: "mdi:music", cards: [
         D({ scene: "music", title: "Music", subtitle: "ask for a kind of music, a station, or “something”", icon: "mdi:radio", height: "584px", view: MUSIC })] },
-      { path: "light", title: "Light", icon: "mdi:lightbulb-on", cards: [
-        D({ scene: "glow", title: "Bedroom light", subtitle: "a colour asks Nina, through the kitchen Echo; “time for bed” fades it like a sunset", icon: "mdi:ceiling-light", height: "584px", swatches })] },
-      { path: "air", title: "Air", icon: "mdi:fan", cards: [D({ scene: "air", title: "Air", icon: "mdi:fan", height: "584px" })] },
+      // light and ventilation: Home Assistant's own dashboards (the user, 2026-12-03: done properly there), not her screens
       { path: "agenda", title: "Agenda", icon: "mdi:calendar-heart", cards: [
         D({ scene: "agenda", title: "Agenda", icon: "mdi:calendar-heart", height: "584px", view: AGENDA, empty: "Nothing in the calendar or the lists." })] },
       // the weather: her domain card (its scene, her words on top when she tells the weather) with today and the meteogram
