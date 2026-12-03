@@ -12,7 +12,7 @@ nudge() {
   now=$(date +%s)
   [ $((now - last)) -lt 20 ] && return
   last=$now
-  pgrep -x swaylock >/dev/null && /usr/local/lib/ha-pi-kiosk/idle-wake.sh
+  /usr/local/lib/ha-pi-kiosk/idle-wake.sh   # the screen on (its outputs' power: wlopm; on already, nothing changes)
   pkill -x swayidle
   setsid /usr/local/bin/display-idle.sh >/dev/null 2>&1 </dev/null &
 }

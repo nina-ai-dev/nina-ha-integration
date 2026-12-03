@@ -1,11 +1,7 @@
 #!/bin/bash
-# Resume from idle: restore backlight and dismiss swaylock.
-set -euo pipefail
-
-/usr/local/bin/backlight-control.sh on || true
-
-if command -v swaylock >/dev/null 2>&1; then
-  pkill -x -SIGUSR1 swaylock 2>/dev/null || true
-  sleep 0.2
-  pkill -x swaylock 2>/dev/null || true
-fi
+# The screen on again: every output's power on (wlopm). The radar runs it when someone is within reach; her
+# activity (screen-wake.sh: her wake word, a turn) too.
+set -uo pipefail
+for o in $(wlopm 2>/dev/null | awk '{print $1}'); do wlopm --on "$o"; done
+pkill -x swaylock 2>/dev/null || true   # an overlay from the older idle, if one is up
+true
