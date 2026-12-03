@@ -83,6 +83,7 @@
     // a phone), which decides whose microphone and speaker her mic and voice buttons are (this device's, else the room's);
     // and the layout (upright: her screen alone; on its side: her pages beside her), which the switch turns without a
     // reload: the presenter keeps the conversation and what is shown, her card is made again over it.
+    const KIOSK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const AWAY = q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
     // the switch's choice kept on this device (a browser's); in her app the switch turns the device's screen itself
     // (NinaApp.rotate: the user, 2026-12-03, a tablet whose sensor would not turn it) and its shape decides: no choice
@@ -282,12 +283,10 @@
       const e = JSON.parse(m.data);
       if (e.ev === "ui" && (e.mode === "ha" || e.mode === "nina")) mode(e.mode);
       // dark and lit: the kiosk's own screen only (this machine's browser), never a phone's or another's
-      if (e.ev === "ui" && (e.mode === "dark" || e.mode === "lit") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
-        document.getElementById("dark").classList.toggle("on", e.mode === "dark");
+      if (e.ev === "ui" && (e.mode === "dark" || e.mode === "lit") && KIOSK) e.mode === "dark" ? dark() : lit();
     });
-    document.getElementById("dark").addEventListener("click", () => { // a tap lights it (and tells the panel, for the radar's idle)
-      document.getElementById("dark").classList.remove("on");
-      fetch("/api/do", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ui", arg: "lit" }) }).catch(() => {});
-    });
+    document.getElementById("dark").addEventListener("click", () => lit()); // a tap lights it
+    function dark() { document.getElementById("dark").classList.add("on"); }
+    function lit() { document.getElementById("dark").classList.remove("on"); }
   </script>
 </body></html>

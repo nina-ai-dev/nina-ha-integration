@@ -1,8 +1,16 @@
 #!/bin/bash
-# The screen dark: a black swaylock over everything, run by swayidle after IDLE_OFF_SEC without a touch (the user,
-# 2026-12-03: "dimming with the timer; the radar only to wake"). Behind it Firefox draws nothing (her face stops
-# costing the CPU). Not the outputs' power: this HDMI screen reconnects (a click in its speakers) and comes back on.
-set -uo pipefail
-pgrep -x swaylock >/dev/null && exit 0
-swaylock --daemonize --color 000000 || true
+# Full idle-off: backlight off + black swaylock to absorb the wake touch.
+set -euo pipefail
+
+/usr/local/bin/backlight-control.sh off
+
+if command -v swaylock >/dev/null 2>&1; then
+  pkill -x swaylock 2>/dev/null || true
+  # Prefer daemonize when available; otherwise background.
+  if swaylock --help 2>&1 | grep -q -- '--daemonize'; then
+    swaylock --daemonize --color 000000 || true
+  else
+    swaylock --color 000000 >/dev/null 2>&1 &
+  fi
+fi
 true
