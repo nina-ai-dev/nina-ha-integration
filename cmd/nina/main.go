@@ -28,6 +28,15 @@ import (
 // section since 2026-11-29).
 type Config struct {
 	app.Config `yaml:",inline"`
+	// Hass: this home's Home Assistant: via mcp, only through its MCP server (Server: the mcp list's name; the
+	// deployment's own wiring, MCPBackends); otherwise the home-assistant plugin's (its settings, else this section:
+	// the plugin reads it, registry.Env.Section)
+	Hass struct {
+		URL    string `yaml:"url"`
+		Token  string `yaml:"token"` // its file
+		Via    string `yaml:"via"`
+		Server string `yaml:"server"`
+	} `yaml:"hass"`
 }
 
 func now() float64 { return float64(time.Now().UnixNano()) / 1e9 }
@@ -43,6 +52,7 @@ func main() {
 	if err := yaml.Unmarshal(b, &c); err != nil {
 		stdlog.Fatalf("%s: %v", *cfgPath, err)
 	}
+	c.Path = *cfgPath // the plugins' old sections (hass:) are read there
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	// the home: the home-assistant plugin's (nina-ha-plugin binding/: the map discovered from Home Assistant's
@@ -61,7 +71,6 @@ func main() {
 		if backs, err = MCPBackends(ctx, c, m, mapPath); err != nil {
 			stdlog.Fatal(err)
 		}
-		backs.HassURL, backs.HassToken = c.Hass.URL, c.Hass.Token // her setup checks the token
 	} else if backs, err = app.WithHome(ctx, c.Config, app.Backends{}); err != nil {
 		stdlog.Fatal(err)
 	}
