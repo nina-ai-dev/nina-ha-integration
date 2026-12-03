@@ -1,7 +1,8 @@
 #!/bin/bash
-# The screen on again: every output's power on (wlopm). The radar runs it when someone is within reach; her
-# activity (screen-wake.sh: her wake word, a turn) too.
+# The screen lit again: the kiosk page's black cover lifted (the radar when someone comes; her activity:
+# screen-wake.sh); an output an older idle switched off is switched on, and an older swaylock taken away.
 set -uo pipefail
-for o in $(wlopm 2>/dev/null | awk '{print $1}'); do wlopm --on "$o"; done
-pkill -x swaylock 2>/dev/null || true   # an overlay from the older idle, if one is up
+curl -s -m 3 -o /dev/null -X POST -H 'Content-Type: application/json' -d '{"action":"ui","arg":"lit"}' "${PANEL:-http://127.0.0.1:8770}/api/do"
+pkill -x swaylock 2>/dev/null || true
+for o in $(wlopm 2>/dev/null | awk '$2 == "off" {print $1}'); do wlopm --on "$o"; done
 true

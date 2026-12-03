@@ -58,8 +58,13 @@
   body.remote.split.ha #side { left: 0; }
   /* ?portrait: her app upright in a desktop's browser (tests, the user 2026-12-02): her screen alone, a phone's width */
   body.portrait #nina { left: 50%; transform: translateX(-50%); width: min(100%, 56.25vh); }
+  /* the screen dark (the radar: nobody in front of it, the user 2026-12-03): black over everything; a tap, or the radar
+     seeing someone, lifts it. This HDMI screen cannot be powered off (it reconnects and the compositor lights it again) */
+  #dark { position: fixed; inset: 0; z-index: 1000; background: #000; cursor: none; display: none; }
+  #dark.on { display: block; }
 </style></head>
 <body>
+  <div id="dark"></div>
   <div id="nina"></div>
   <div id="side">
     <div id="wait"><div class="time" id="time"></div><div id="date"></div><div id="msg">The house is waking up…</div></div>
@@ -276,6 +281,13 @@
     window.__ninaStreams[location.origin].addEventListener("ev", (m) => { // the screen's one stream (nina-stream.js)
       const e = JSON.parse(m.data);
       if (e.ev === "ui" && (e.mode === "ha" || e.mode === "nina")) mode(e.mode);
+      // dark and lit: the kiosk's own screen only (this machine's browser), never a phone's or another's
+      if (e.ev === "ui" && (e.mode === "dark" || e.mode === "lit") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname))
+        document.getElementById("dark").classList.toggle("on", e.mode === "dark");
+    });
+    document.getElementById("dark").addEventListener("click", () => { // a tap lights it (and tells the panel, for the radar's idle)
+      document.getElementById("dark").classList.remove("on");
+      fetch("/api/do", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "ui", arg: "lit" }) }).catch(() => {});
     });
   </script>
 </body></html>
