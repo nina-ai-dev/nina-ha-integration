@@ -1,13 +1,14 @@
-# A Nina Raspberry Pi: three parts, each installed on its own
+# A Nina Raspberry Pi: its parts, each installed on its own
 
 As pero runs since 2026-12-04 (a Pi 4 behind a 7" HDMI screen): Nina's persona in Docker, the kiosk that shows her
-screen, and, where there is one, the radar. No Home Assistant. Nothing is built on the Pi: Nina comes as a released
+screen, her music's player (MPD), and, where there is one, the radar. No Home Assistant. Nothing is built on the Pi: Nina comes as a released
 image, her plugins and the radar as released binaries.
 
 | Part | What | Installed by | Updated by |
 |---|---|---|---|
 | Nina | her persona (voice, rules, memory, panel on :8770) and her plugins | `docker compose` with `live/nina-compose.yaml` | `~/nina-update.sh` |
 | Kiosk | Firefox on her screen, the screen's idle (dim, then a black swaylock) | `ha-ui/kiosk/ha-pi-kiosk/setup.sh` | that again |
+| Music | MPD, the player her radio plays on (127.0.0.1:6600) | `live/mpd-install.sh` | apt, and that again |
 | Radar | an LD2410C on the UART: the screen's lock lifted when someone comes | `radar-install.sh` (fsttm-live release) | that again |
 
 ## 1. Nina (Docker)
@@ -45,7 +46,20 @@ IDLE_ENABLED=1  IDLE_DIM_SEC=120  IDLE_OFF_SEC=300   # after 5 min without a tou
 (it reconnects, a click in its speakers, and comes back on); swaylock is unlocked with SIGUSR1, never killed while it
 holds the lock (that leaves the session locked and black: then `sudo systemctl restart getty@tty1`).
 
-## 3. The radar (if the machine has one)
+## 3. Her music (MPD)
+
+Her music domain (her rules: "play some jazz", "stop", the radio ducked under her voice) plays on the host's MPD, a
+user service; no Home Assistant between. Without it she has no player, and a music request goes nowhere.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/nina-ai-dev/nina-ha-integration/main/live/mpd-install.sh | bash
+```
+
+It installs `mpd` and `mpc`, puts `live/mpd.conf` in `~/.config/mpd/` (its output PulseAudio's default sink, its
+mixer the stream's volume so her duck is heard at once), and starts `mpd` for the user (linger on). In
+`~/nina-data/nina.yaml`: `music: {mpd: 127.0.0.1:6600, curve: pulse, ...}`. `mpc status` says what plays.
+
+## 4. The radar (if the machine has one)
 
 An HLK-LD2410C on the Pi's UART (`/dev/serial0`, 256000 baud). Its release is fsttm-live's `radar-v*` tags:
 
