@@ -62,7 +62,7 @@ x-air-all: &air_all
         - {type: custom:bubble-card, card_type: button, button_type: switch, entity: switch.bedroom_badriom_heater, name: Heater, icon: mdi:radiator}
         - {type: custom:bubble-card, card_type: button, button_type: state, entity: sensor.bedroom_badriom_outside_temperature, name: Intake, icon: mdi:thermometer}
     - {type: custom:bubble-card, card_type: separator, name: Kitchen, icon: mdi:silverware-fork-knife}
-    - {type: custom:bubble-card, card_type: button, button_type: state, entity: sensor.kitchen_t_h_sensor_temperature, name: Temperature, icon: mdi:thermometer}
+    - {type: custom:bubble-card, card_type: button, button_type: state, entity: sensor.kitchen_t_h_sensor_1_temperature, name: Temperature, icon: mdi:thermometer}
 
 x-agenda-soon: &agenda_soon
   type: markdown
