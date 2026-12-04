@@ -8,7 +8,7 @@ require (
 )
 
 require (
-	github.com/nina-ai-dev/nina-live v0.5.4
+	github.com/nina-ai-dev/nina-live v0.5.5
 	gopkg.in/yaml.v3 v3.0.1
 )
 

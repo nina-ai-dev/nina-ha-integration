@@ -86,8 +86,8 @@ github.com/ncruces/go-strftime v1.1.0 h1:vtPmPWMkb539RGV9WpWT9EwJGvrOCKvMNI4obWL
 github.com/ncruces/go-strftime v1.1.0/go.mod h1:yVaq7iwCN09vHRrKBrrflXT0M9tTMG2KmZ9Fj7xeG/g=
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261202214449-3a16321b98e6 h1:g2v/kyPGxJFA7nerkuiNa3ePB5bKt8LN+By1+as1kjE=
 github.com/nina-ai-dev/fsttm-live v0.0.0-20261202214449-3a16321b98e6/go.mod h1:3WCwLEemRFS3PKcLT03YZ6J4EjR3VgD9lxUWxl4NBmI=
-github.com/nina-ai-dev/nina-live v0.5.4 h1:QFZWDqqVwtgo6OG2F7KJrj5MSwaCFehTjfN3GBTGiIM=
-github.com/nina-ai-dev/nina-live v0.5.4/go.mod h1:Vinwj/6VnhiNkmOszkPQy4ubV11sY5nkp9QLEuYUuss=
+github.com/nina-ai-dev/nina-live v0.5.5 h1:7LaVmYOEP4mK9OHb+CvTsvfu+JSDxriNcUSnKc8hqwE=
+github.com/nina-ai-dev/nina-live v0.5.5/go.mod h1:Vinwj/6VnhiNkmOszkPQy4ubV11sY5nkp9QLEuYUuss=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
 github.com/pkg/errors v0.9.1/go.mod h1:bwawxfHBFNV+L2hUp1rHADufV3IMtnDRdf1r5NINEl0=
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=

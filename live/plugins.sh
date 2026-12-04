@@ -8,9 +8,11 @@
 #   live/plugins.sh                    Home Assistant's (live/ha-plugin.sh), Google's, the communication plugin
 #   NINA_PLUGIN_STORE=… NINA_PLUGIN_CONFIG=… NINA_PLUGIN_DATA_ROOT=…   another Nina's (a test's)
 #
-#   google-services   Calendar and Tasks through Google's own Workspace MCP servers. Its sign-in is the file her
-#                     setup or nina-google-auth wrote (GOOGLE_TOKEN, default ~/.config/nina/google-token.json),
-#                     copied into its data folder (0600), where its process reads it.
+#   google-services   Calendar, Tasks and Gmail through Google's own Workspace MCP servers; YouTube on her screen
+#                     (its API key) and the Photos picker. Its sign-in is the file nina-google-auth wrote (GOOGLE_TOKEN,
+#                     default ~/.config/nina/google-token.json), copied into its data folder (0600). Its settings, where
+#                     none are set yet: youtube_key from YOUTUBE_KEY_FILE (default ~/.config/nina/youtube.key), her
+#                     playlists from PLAYLISTS ("Name=ID, …").
 #   communication     her WhatsApp: its process keeps the linked device's session in its data folder
 #                     (plugins-data/communication/whatsapp.db). The session her binary kept (WA_STORE, default
 #                     ~/.local/share/nina/whatsapp.db) is moved there once, with SQLite's own backup, so nothing is
@@ -31,6 +33,15 @@ if [ -s "$GOOGLE_TOKEN" ]; then
   echo "google-services: the sign-in copied into $DATA/google-services"
 else
   echo "google-services: no Google sign-in yet ($GOOGLE_TOKEN): run nina-google-auth, then this again" >&2
+fi
+G=${NINA_PLUGIN_CONFIG:-$HOME/.config/nina/plugins}/google-services   # its settings (her Settings' card)
+mkdir -p "$G" && chmod 700 "$G"
+YOUTUBE_KEY_FILE=${YOUTUBE_KEY_FILE:-$HOME/.config/nina/youtube.key}
+if [ ! -s "$G/youtube_key" ] && [ -s "$YOUTUBE_KEY_FILE" ]; then
+  install -m 600 "$YOUTUBE_KEY_FILE" "$G/youtube_key" && echo "google-services: the YouTube key in its settings"
+fi
+if [ ! -e "$G/config.yaml" ] && [ -n "${PLAYLISTS:-}" ]; then
+  (umask 077; printf 'playlists: "%s"\n' "$PLAYLISTS" > "$G/config.yaml") && echo "google-services: her playlists in its settings"
 fi
 WA_STORE=${WA_STORE:-${NINA_PLUGIN_DATA_ROOT:+none}}   # a test's Nina (its own data root) never takes this machine's session
 WA_STORE=${WA_STORE:-$HOME/.local/share/nina/whatsapp.db}
