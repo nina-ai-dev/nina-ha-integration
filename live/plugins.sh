@@ -5,7 +5,7 @@
 # reaches it over its MCP. This script is the integration's part: each installed (or updated) and given this
 # machine's settings; then restart her.
 #
-#   live/plugins.sh                    Home Assistant's (live/ha-plugin.sh), Google's, the communication plugin
+#   live/plugins.sh                    Home Assistant's (live/ha-plugin.sh), Google's, the communication plugin, Tuya's
 #   NINA_PLUGIN_STORE=… NINA_PLUGIN_CONFIG=… NINA_PLUGIN_DATA_ROOT=…   another Nina's (a test's)
 #
 #   google-services   Calendar, Tasks and Gmail through Google's own Workspace MCP servers; YouTube on her screen
@@ -13,6 +13,8 @@
 #                     default ~/.config/nina/google-token.json), copied into its data folder (0600). Its settings, where
 #                     none are set yet: youtube_key from YOUTUBE_KEY_FILE (default ~/.config/nina/youtube.key), her
 #                     playlists from PLAYLISTS ("Name=ID, …").
+#   tuya              the person's Tuya sensors (Smart Life): its account is linked from its own card on her Settings
+#                     (a user code and a QR code), nothing written here.
 #   communication     her WhatsApp: its process keeps the linked device's session in its data folder
 #                     (plugins-data/communication/whatsapp.db). The session her binary kept (WA_STORE, default
 #                     ~/.local/share/nina/whatsapp.db) is moved there once, with SQLite's own backup, so nothing is
@@ -21,7 +23,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bash live/ha-plugin.sh
 NP=(bin/nina-plugin ${NINA_PLUGIN_STORE:+-root "$NINA_PLUGIN_STORE"})   # built by ha-plugin.sh
-for p in google-services communication; do
+for p in google-services communication tuya; do
   if "${NP[@]}" list | grep -q "^$p "; then "${NP[@]}" update "$p"; else "${NP[@]}" install "$p@nina-plugins"; fi
   "${NP[@]}" list | grep "^$p "
 done
