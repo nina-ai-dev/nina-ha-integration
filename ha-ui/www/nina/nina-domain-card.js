@@ -20,6 +20,8 @@
 //                            # the card's content (her panel's view event: the weather, the agenda, the timers, the players)
 //   inside: [nina-weather-card, {}]  # her own screens: one of her cards as the content, in this frame (her words on top
 //                            # when she uses the domain), instead of the lines
+//   collapsible: true        # a glyph in its corner folds the card to its head and controls, and opens it again (a
+//                            # touch screen: the Radio card on Home, the user, 2026-12-04); remembered on this screen
 //   expand_inside: [nina-weather-card, {}]  # her own screens: the card opened large holds this card of hers instead of
 //                            # the lines (the user, 2026-12-02: the weather's tap opens the same graph as its tab, in this frame)
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
@@ -96,6 +98,10 @@ class NinaDomainCard extends HTMLElement {
                  padding: 1px 6px; border-radius: 999px; background: #d97757; color: #fff; white-space: nowrap; text-shadow: none; }
   .icon .badge:empty { display: none; }
   .title { font-weight: 600; letter-spacing: .01em; }
+  .fold { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; flex: none; display: none; place-items: center;
+          cursor: pointer; color: #fff; background: rgba(0,0,0,.38); }
+  .fold:active { transform: scale(.92); }
+  ha-card.collapsible .fold { display: grid; }
   .sub { font-size: .85em; color: rgba(255,255,255,.8); }
   .caption { position: relative; margin-top: 8px; font-size: 1.05em; line-height: 1.35;
              max-height: 0; opacity: 0; overflow: hidden; transition: max-height .8s ease, opacity .8s ease; }
@@ -141,7 +147,7 @@ class NinaDomainCard extends HTMLElement {
 <ha-card>
   <div class="bg"></div>
   <div class="head"><div class="icon"><ha-icon></ha-icon><span class="badge"></span></div>
-    <div><div class="title"></div><div class="sub"></div></div></div>
+    <div><div class="title"></div><div class="sub"></div></div><button class="fold" type="button"></button></div>
   <div class="caption"></div>
   <div class="swatches"></div>
   <div class="inner"></div>
@@ -159,6 +165,14 @@ class NinaDomainCard extends HTMLElement {
       const [tag, conf] = this.c.inside, el = document.createElement(tag);
       try { el.setConfig?.(conf || {}); } catch (e) { el.textContent = `${tag}: ${e.message}`; }
       this.insideEl = el; this.root.querySelector(".inner").appendChild(el);
+    }
+    if (this.c.collapsible && !this.c.expanded) { // the fold: the card to its head and controls, and back
+      card.classList.add("collapsible");
+      this.folded = localStorage.getItem(`nina-fold-${this.c.scene}`) === "1";
+      this.root.querySelector(".fold").addEventListener("click", (e) => {
+        e.stopPropagation(); this.folded = !this.folded;
+        localStorage.setItem(`nina-fold-${this.c.scene}`, this.folded ? "1" : "0"); this.showView();
+      });
     }
     this.root.querySelector(".title").textContent = this.c.title || "";
     this.root.querySelector(".sub").textContent = this.c.subtitle || "";
@@ -225,8 +239,16 @@ class NinaDomainCard extends HTMLElement {
     const ls = re ? (bus.view || []).filter((l) => re.test(l.key) || (this.c.scene === "music" && l.key === "music.stations")) : [];
     // her stations only on the card opened large (the Music page, a tap), under its controls: on Home the card is the
     // control (the user, 2026-12-03: focus on control; there may be no station, or many)
-    const lines = ls.filter((l) => l.key !== "music.stations"), st = this.c.compact ? [] : ls.filter((l) => l.key === "music.stations" && l.items?.length);
-    box.replaceChildren(...lines.slice(0, this.c.compact ? 2 : 12).map((l) => {
+    const lines = ls.filter((l) => l.key !== "music.stations"), st = this.c.compact || this.folded ? [] : ls.filter((l) => l.key === "music.stations" && l.items?.length);
+    const fold = this.root.querySelector(".fold"); // its glyph: a bar folds it, a square opens it
+    fold.innerHTML = this.folded ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'
+      : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 17h12"/></svg>';
+    fold.title = this.folded ? "Open" : "Fold"; fold.setAttribute("aria-label", fold.title);
+    if (this.c.scene === "music" && !this.c.compact) { // what plays, in its subtitle (her stations' playing one), else as configured
+      const on = ls.find((l) => l.key === "music.stations")?.items?.find((it) => it.playing);
+      this.root.querySelector(".sub").textContent = on ? `▶ ${on.text}` : (this.c.subtitle || "");
+    }
+    box.replaceChildren(...lines.slice(0, this.c.compact || this.folded ? 2 : 12).map((l) => {
       if (/^timer\./.test(l.key) && Array.isArray(l.items)) return this.timersOf(l); // her timers: a list, each counting down
       if (l.key === "music.stations" && Array.isArray(l.items)) return this.stationsOf(l); // her stations: tiles, a tap plays one
       if (Array.isArray(l.items) && !this.c.compact) return this.listOf(l); // a list: numbered, from the top, each with its time
@@ -240,7 +262,7 @@ class NinaDomainCard extends HTMLElement {
       const n = ls.filter((l) => /^timer\./.test(l.key)).reduce((a, l) => a + (l.items?.length || 0), 0);
       this.root.querySelector(".sub").textContent = n ? `${n} set` : (this.c.subtitle || "");
     }
-    if (!ls.length && this.c.empty) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
+    if (!ls.length && this.c.empty && !this.folded) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
     if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
     for (const l of st) box.append(this.stationsOf(l)); // then her stations, under the controls
   }
