@@ -9,13 +9,13 @@
 #   HA_URL=… HA_TOKEN_FILE=… GLOW_SCRIPT=… PERSONA_SENSOR=… CONFIG_MCP=… live/ha-plugin.sh
 #   NINA_PLUGIN_STORE=… NINA_PLUGIN_CONFIG=…     another Nina's store and settings (a test's)
 #
-# Its settings (her Settings' card shows and changes them): url, token; glow_script (the Echo's light through Alexa),
+# Its settings (her Settings' card shows and changes them): url, token; glow_script (a script lighting her glow; none here),
 # persona_sensor (her mood on Home Assistant's dashboards), config_mcp (ha-mcp, for her tasks' tools). Then restart her.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 HA_URL=${HA_URL:-http://127.0.0.1:8123}
 HA_TOKEN_FILE=${HA_TOKEN_FILE:-$HOME/.config/fsttm/hass.token}
-GLOW_SCRIPT=${GLOW_SCRIPT-alexa_quiet}
+GLOW_SCRIPT=${GLOW_SCRIPT-}   # none: no Alexa (the user, 2026-12-04); a machine with a glow light names its script
 PERSONA_SENSOR=${PERSONA_SENSOR-sensor.nina_persona}
 CONFIG_MCP=${CONFIG_MCP-http://127.0.0.1:8086/mcp}
 GOWORK=off CGO_ENABLED=0 go build -o bin/nina-plugin github.com/nina-ai-dev/nina-live/cmd/nina-plugin   # as acasa pins nina-live
@@ -36,4 +36,4 @@ glow_script: "$GLOW_SCRIPT"
 persona_sensor: "$PERSONA_SENSOR"
 config_mcp: "$CONFIG_MCP"
 YAML
-echo "home-assistant's settings: $D (url $HA_URL; the token kept there). Restart her: systemctl --user restart acasa-nina"
+echo "home-assistant's settings: $D (url $HA_URL; the token kept there)"

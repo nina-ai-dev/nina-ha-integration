@@ -26,9 +26,9 @@ views:
             grid_options: {columns: full}
             scene: glow
             title: LED Geiling lights
-            subtitle: through the kitchen Echo
+            subtitle: Tuya, directly
             icon: mdi:ceiling-light
-            entities: [light.bedroom_led]
+            entities: [light.bedroom_led_geiling_lights]
             swatches:
               - {name: warm, color: "#f6c27a", say: "make the bedroom light warm white"}
               - {name: amber, color: "#f0a03c", say: "make the bedroom light amber"}
@@ -37,7 +37,7 @@ views:
               - {name: cool, color: "#b9d4f0", say: "make the bedroom light cool white"}
             card:
               type: tile
-              entity: light.bedroom_led
+              entity: light.bedroom_led_geiling_lights
               name: Lamp
               features_position: bottom
               features: [{type: light-brightness}, {type: light-color-temp}]
@@ -93,7 +93,7 @@ views:
             scene: agenda
             title: Agenda
             icon: mdi:calendar-heart
-            card: {type: todo-list, entity: todo.my_tasks}
+            card: {type: todo-list, entity: todo.nina_local}
 
   - title: Nina
     path: nina

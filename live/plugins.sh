@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# plugins.sh: her plugins on this machine, each its own process (the user, 2026-12-04: "Home Assistant, its plugin and
+# Nina are three separate parts; only the integration brings them together"; "decouple Google and communication").
+# Nina's binary links none of them: each is installed in her plugin store from her marketplace, and she starts it and
+# reaches it over its MCP. This script is the integration's part: each installed (or updated) and given this
+# machine's settings; then restart her.
+#
+#   live/plugins.sh                    Home Assistant's (live/ha-plugin.sh), Google's, the communication plugin
+#   NINA_PLUGIN_STORE=… NINA_PLUGIN_CONFIG=… NINA_PLUGIN_DATA_ROOT=…   another Nina's (a test's)
+#
+#   google-services   Calendar and Tasks through Google's own Workspace MCP servers. Its sign-in is the file her
+#                     setup or nina-google-auth wrote (GOOGLE_TOKEN, default ~/.config/nina/google-token.json),
+#                     copied into its data folder (0600), where its process reads it.
+#   communication     her WhatsApp: its process keeps the linked device's session in its data folder
+#                     (plugins-data/communication/whatsapp.db). The session her binary kept (WA_STORE, default
+#                     ~/.local/share/nina/whatsapp.db) is moved there once, with SQLite's own backup, so nothing is
+#                     linked again; stop her first (update.sh restarts her after).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bash live/ha-plugin.sh
+NP=(bin/nina-plugin ${NINA_PLUGIN_STORE:+-root "$NINA_PLUGIN_STORE"})   # built by ha-plugin.sh
+for p in google-services communication; do
+  if "${NP[@]}" list | grep -q "^$p "; then "${NP[@]}" update "$p"; else "${NP[@]}" install "$p@nina-plugins"; fi
+  "${NP[@]}" list | grep "^$p "
+done
+DATA=${NINA_PLUGIN_DATA_ROOT:-$HOME/.local/share/nina/plugins-data}   # beside her log (nina.yaml log:)
+GOOGLE_TOKEN=${GOOGLE_TOKEN:-$HOME/.config/nina/google-token.json}
+mkdir -p "$DATA/google-services" && chmod 700 "$DATA" "$DATA/google-services"
+if [ -s "$GOOGLE_TOKEN" ]; then
+  install -m 600 "$GOOGLE_TOKEN" "$DATA/google-services/google-token.json"
+  echo "google-services: the sign-in copied into $DATA/google-services"
+else
+  echo "google-services: no Google sign-in yet ($GOOGLE_TOKEN): run nina-google-auth, then this again" >&2
+fi
+WA_STORE=${WA_STORE:-${NINA_PLUGIN_DATA_ROOT:+none}}   # a test's Nina (its own data root) never takes this machine's session
+WA_STORE=${WA_STORE:-$HOME/.local/share/nina/whatsapp.db}
+mkdir -p "$DATA/communication" && chmod 700 "$DATA/communication"
+if [ ! -s "$DATA/communication/whatsapp.db" ] && [ -s "$WA_STORE" ]; then
+  for s in nina acasa-nina; do   # the session is open in her while she runs: she stops for the move (update.sh starts her)
+    systemctl --user is-active -q "$s" 2>/dev/null && { echo "communication: $s stopped for the session's move"; systemctl --user stop "$s"; }
+  done
+  if command -v sqlite3 >/dev/null; then sqlite3 "$WA_STORE" ".backup '$DATA/communication/whatsapp.db'"; else cp "$WA_STORE" "$DATA/communication/whatsapp.db"; fi
+  chmod 600 "$DATA/communication/whatsapp.db"
+  mv "$WA_STORE" "$WA_STORE.moved-to-plugin"; rm -f "$WA_STORE-wal" "$WA_STORE-shm"
+  echo "communication: her WhatsApp session moved into $DATA/communication (the old one kept as $WA_STORE.moved-to-plugin)"
+fi
+echo "Restart her: systemctl --user restart acasa-nina"

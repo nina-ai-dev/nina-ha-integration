@@ -47,11 +47,8 @@ music:                                    # one knob for the radio and her voice
                                           # software mixer's lagged her duck by ~1 s: its output buffer)
   languages: [english]                    # the stations' languages, asked first (Radio Browser's; 2026-11-26)
 
-whatsapp:          # the person's primary number, linked (nina-live whatsapp/; the user, 2026-11-26): she answers only
-  enabled: true    # in its own "Message yourself" chat ("Nina: …"), never anyone else; keeps only that chat
-  answer: self
-  keep: [self]     # add group names to keep them (her card's, "what did they write?")
-  min_gap: 3s
+# whatsapp: the communication plugin's own process now (live/plugins.sh; the user, 2026-12-04): its defaults are what
+# this section said (answers only in the person's own chat, keeps only that chat; the session ~/.local/share/nina/whatsapp.db).
 
 radar: false   # the radar (the first Pi's) is not where this laptop's speakers are: its distance does not aim her voice
                # (2026-11-26: a reading of 0.54 m from the day before held her bubble at its minimum)
@@ -59,10 +56,8 @@ radar: false   # the radar (the first Pi's) is not where this laptop's speakers 
 # mcp: Home Assistant's MCP servers are the plugin's settings now (config_mcp; its own /api/mcp by default): her tasks
 # get its tools from the plugin's process.
 
-youtube:           # her screen's videos (nina-live youtube/; 2026-11-26): a search from any channel needs an API key
-  key: ~/.config/nina/youtube.key   # (Google Cloud → Credentials → API key, restricted to the YouTube Data API v3)
-  playlists:       # her own, by name (unlisted ones too: the key cannot list them)
-    Claudia: PLSh0S6uPqqgA
+# youtube: none (the user, 2026-12-04: Google only through its official MCP servers; YouTube has none): Google's plugin
+# brings Calendar and Tasks.
 # her narration (nina-live narration/, 2026-12-01): what her domains did and why, on her narration card. The host
 # has the model good narration needs (gpt-oss:20b in Ollama, about 13 GB of GPU memory): this machine's only,
 # nothing of the trace leaves it. Without the model the card says so and shows no switch.

@@ -62,13 +62,13 @@ x-air-all: &air_all
         - {type: custom:bubble-card, card_type: button, button_type: switch, entity: switch.bedroom_badriom_heater, name: Heater, icon: mdi:radiator}
         - {type: custom:bubble-card, card_type: button, button_type: state, entity: sensor.bedroom_badriom_outside_temperature, name: Intake, icon: mdi:thermometer}
     - {type: custom:bubble-card, card_type: separator, name: Kitchen, icon: mdi:silverware-fork-knife}
-    - {type: custom:bubble-card, card_type: button, button_type: state, entity: sensor.kitchen_vlad_s_echo_dot_temperature, name: Temperature, icon: mdi:thermometer}
+    - {type: custom:bubble-card, card_type: button, button_type: state, entity: sensor.kitchen_t_h_sensor_temperature, name: Temperature, icon: mdi:thermometer}
 
 x-agenda-soon: &agenda_soon
   type: markdown
   text_only: true
   content: >-
-    {% set ev = [('calendar.nina','Nina'), ('calendar.aaosdeveloper_gmail_com','You')] %}
+    {% set ev = [('calendar.nina_local','Nina')] %}
     {% for e, who in ev if state_attr(e, 'message') %}
     **{{ as_timestamp(state_attr(e, 'start_time')) | timestamp_custom('%a %H:%M') }}** · {{ state_attr(e, 'message') }}<br>
     {% else %}Nothing in the calendar soon.{% endfor %}
@@ -115,7 +115,7 @@ views:
                     title: Agenda
                     icon: mdi:calendar-heart
                     card: *agenda_soon
-                    expand: {type: vertical-stack, cards: [{type: calendar, initial_view: listWeek, entities: [calendar.nina, calendar.aaosdeveloper_gmail_com]}, {type: todo-list, entity: todo.my_tasks}]}
+                    expand: {type: vertical-stack, cards: [{type: calendar, initial_view: listWeek, entities: [calendar.nina_local]}, {type: todo-list, entity: todo.nina_local}]}
                   - type: custom:nina-domain-card
                     scene: timers
                     focus: "45% 78%"
@@ -168,16 +168,16 @@ views:
           - type: custom:nina-domain-card
             scene: glow
             title: Bedroom light
-            subtitle: a colour asks Nina, through the kitchen Echo; "time for bed" fades it like a sunset
+            subtitle: Tuya, directly; "time for bed" fades it like a sunset
             icon: mdi:ceiling-light
             height: 584px
             swatches: *swatches
-            entities: [light.bedroom_led]
+            entities: [light.bedroom_led_geiling_lights]
             card:
               type: vertical-stack
               cards:
                 - type: tile
-                  entity: light.bedroom_led
+                  entity: light.bedroom_led_geiling_lights
                   name: LED Geiling lights
                   features_position: bottom
                   features: [{type: light-brightness}, {type: light-color-temp}]
@@ -227,8 +227,8 @@ views:
             card:
               type: vertical-stack
               cards:
-                - {type: calendar, initial_view: listWeek, entities: [calendar.nina, calendar.aaosdeveloper_gmail_com]}
-                - {type: todo-list, entity: todo.my_tasks}
+                - {type: calendar, initial_view: listWeek, entities: [calendar.nina_local]}
+                - {type: todo-list, entity: todo.nina_local}
 
   - title: Weather
     path: weather

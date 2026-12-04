@@ -1,9 +1,9 @@
 // nina: Nina at home, as this integration deploys her: the persona (nina-live's app: her voice, her core, her rules,
-// her tasks) with the plugins this machine links. Home Assistant is not one of them (the user, 2026-12-04: "Home
-// Assistant, its plugin and Nina are three separate parts; only the integration brings them together"): its plugin
-// (nina-ha-plugin, installed in her plugin store) runs as its own process, which she starts before her and reaches
-// over its MCP (nina-live app/remotehome.go); Home Assistant runs on its own. Google's and the communication plugin
-// are still linked here (to move as Home Assistant's did).
+// her tasks) and no plugin linked (the user, 2026-12-04: "Home Assistant, its plugin and Nina are three separate parts;
+// only the integration brings them together"; "decouple Google and communication"). Each plugin is installed in her
+// plugin store and runs as its own process, which she starts and reaches over its MCP: Home Assistant's (her home,
+// nina-live app/remotehome.go), Google's (Calendar and Tasks through Google's own MCP servers), the communication
+// plugin (her WhatsApp). live/plugins.sh installs them and writes this machine's settings.
 //
 //	nina -config ~/repo/acasa/live/nina.yaml
 package main
@@ -16,8 +16,6 @@ import (
 	"os/signal"
 	"syscall"
 
-	_ "github.com/nina-ai-dev/nina-communication-plugin/binding" // her communication plugin: WhatsApp (registers communication)
-	_ "github.com/nina-ai-dev/nina-google-plugin/binding"        // her Google Services plugin (registers google-services)
 	"github.com/nina-ai-dev/nina-live/app"
 	"gopkg.in/yaml.v3"
 )
