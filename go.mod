@@ -10,8 +10,8 @@ require (
 require (
 	github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261201183716-47c1ec03eb63
 	github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261201183723-f285f80bd8b0
-	github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261201183729-e39010973d05
-	github.com/nina-ai-dev/nina-live v0.4.0-rc2
+	github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261203235537-72fb403100fc
+	github.com/nina-ai-dev/nina-live v0.5.1
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -37,9 +37,9 @@ require (
 	github.com/mattn/go-colorable v0.1.14 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/maxhawkins/go-webrtcvad v0.0.0-20210121163624-be60036f3083 // indirect
-	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261201182616-3f6a0e875f5e // indirect
+	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261201205556-abd63d141797 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
-	github.com/nina-ai-dev/fsttm-live v0.0.0-20261201182739-15c3151dee2c // indirect
+	github.com/nina-ai-dev/fsttm-live v0.0.0-20261202214449-3a16321b98e6 // indirect
 	github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/rs/zerolog v1.35.1 // indirect
