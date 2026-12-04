@@ -16,6 +16,11 @@
 #   5. the services enabled here restarted: nina (a Pi), acasa-nina (a desktop), nina-radar.
 # A step that fails stops the update before anything is restarted: the running Nina stays as she was.
 set -euo pipefail
+# One update at a time on a machine: two agents updating at once raced on her plugin store (2026-12-04: one's swap
+# left the other's plugin with no files, and she started without Google). The second waits for the first.
+if [ -z "${NINA_UPDATE_LOCKED:-}" ] && command -v flock >/dev/null; then
+  exec env NINA_UPDATE_LOCKED=1 flock "${XDG_RUNTIME_DIR:-/tmp}/nina-update.lock" "$0" "$@"
+fi
 R=${REPO_ROOT:-$HOME/repo}
 export PATH=/usr/local/go/bin:$PATH   # GOTOOLCHAIN as the machine has it: auto fetches the go.mod release where the installed Go is older (Pascal: 1.22)
 # -mod=mod lets a repo's build fetch what its go.mod lacks; in a Go workspace (a go.work over the repos, as
