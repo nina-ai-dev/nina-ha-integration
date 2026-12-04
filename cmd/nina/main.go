@@ -38,6 +38,9 @@ func main() {
 	if err != nil {
 		stdlog.Fatal(err)
 	}
+	if backs.Device == nil { // no home (its plugin off, or Home Assistant away at her start): every command refused, her
+		backs.Device = app.NoDevice{} // whole composition runs, as nina-live's own cmd/nina does (it crashed before: no music host)
+	}
 	if err := app.Run(ctx, c, backs); err != nil {
 		stdlog.Fatal(err)
 	}
