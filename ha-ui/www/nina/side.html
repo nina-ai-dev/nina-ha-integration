@@ -99,12 +99,22 @@
     let PAGES = LEGACY;
     if (Array.isArray(told)) {
       const home = { path: "home", title: "Home", icon: "mdi:home-heart", cards: [...CORE_HOME] }, theirs = [], theirSettings = [];
+      // her skills' own cards, whichever plugin provides them (nina-narratives methodology/SKILLS-AND-PROVIDERS.md; the
+      // user, 2026-12-04: the card is the skill's, a plugin provides it): her videos and photos on Home, her messages
+      const provided = (skill, kind) => told.some((p) => { const v = p.provides?.[skill]; return kind ? Array.isArray(v) && v.includes(kind) : !!v; });
+      const media = [provided("media", "videos") && ["nina-media-card", { show: "videos", videos: { playlist } }],
+        provided("media", "photos") && ["nina-media-card", { show: "photos", photos: { album: q.get("album") || "Nina's gallery", interval: 10 } }]].filter(Boolean);
+      if (media.length) home.cards.push(["row", media]);
+      const mine = (x) => ours(x) || (media.length && (x[0] === "nina-media-card" || (x[0] === "row" && x[1].every(([t]) => t === "nina-media-card")))); // an older plugin's media row
+      if (provided("messaging")) theirs.push({ path: "communication", title: "Communication", icon: "mdi:message-text", cards: [
+        ["nina-chat-card", { all: true, copy: true, lines: 30, title: "Communication", height: "584px" }]] });
+      const herPages = ["music", "agenda", ...(provided("messaging") ? ["communication"] : [])];
       for (const p of told) {
         const c = p.cards || {};
         for (const m of c.modules || []) await import(new URL(m, new URL(p.web, location.href)).href).catch((e) => console.warn("plugin", p.name, m, e));
-        home.cards.push(...(c.home || []).filter((x) => !ours(x)));
+        home.cards.push(...(c.home || []).filter((x) => !mine(x)));
         theirSettings.push(...(c.settings || [])); // its cards on her settings page (communication: her WhatsApp card)
-        theirs.push(...(c.pages || []).filter((pg) => !["music", "agenda"].includes(pg.path))); // her own pages, not a plugin's
+        theirs.push(...(c.pages || []).filter((pg) => !herPages.includes(pg.path))); // her own pages, not a plugin's
         Object.assign(pluginTools, c.tools || {});
       }
       // her settings page: her own cards, a plugin's only when it is in (the WhatsApp card comes with the communication plugin)
