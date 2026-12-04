@@ -1540,7 +1540,7 @@ class NinaPluginsCard extends NinaBase {
       .mk .n { flex: 1; min-width: 0; } .mk .n div { font-size: .8em; color: rgba(255,255,255,.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .pl { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
       .pl .what { flex: 1; min-width: 0; } .pl .what div { font-size: .85em; color: rgba(255,255,255,.78); }
-      .pl button { padding: 6px 14px; } .add { display: flex; gap: 8px; margin-top: 10px; } .add input { flex: 1; min-width: 0; }
+      .pl button { padding: 6px 14px; } .pl { flex-wrap: wrap; } .add { display: flex; gap: 8px; margin-top: 10px; } .add input { flex: 1; min-width: 0; }
       h4 { margin: 12px 0 4px; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }
       .set { padding: 8px 0 10px; border-bottom: 1px solid rgba(255,255,255,.1); } .set > b { display: block; margin-bottom: 6px; }
       .set label { display: block; font-size: .85em; margin: 6px 0 2px; color: rgba(255,255,255,.85); }
@@ -1627,6 +1627,7 @@ class NinaPluginsCard extends NinaBase {
     if (v.last) q(".msg").textContent = v.last;
     const list = q(".list"); list.replaceChildren();
     const has = new Set(v.has || []); // what this deployment has: a plugin needing more is not offered (installed ones stay)
+    const byName = new Map((v.installed || []).map((i) => [i.name, i]));
     for (const p of (v.available || []).filter((p) => p.installed || !(p.needs || []).some((n) => !has.has(n)))) {
       const row = document.createElement("div"); row.className = "pl";
       const what = document.createElement("div"); what.className = "what";
@@ -1636,7 +1637,23 @@ class NinaPluginsCard extends NinaBase {
       pill.textContent = p.builtin ? (p.installed ? "built in, updated" : "built in") : p.installed ? "installed" : used ? "in use" : (p.kind || "plugin");
       if (used) pill.className = "pill ruled";
       const d = document.createElement("div"); d.textContent = (p.description || "") + (p.version ? ` · ${p.version}` : "") + (p.marketplace ? ` · from ${p.marketplace}` : "");
-      what.append(b, pill, d); row.append(what);
+      what.append(b, pill, d);
+      const inst = byName.get(p.name); // installed: its process and versions (nina-live plugin-lifecycle: supervisor, store)
+      if (inst && p.installed && !p.builtin) {
+        const st = inst.off ? "off" : inst.state || "";
+        if (st) { const sp = document.createElement("span"); sp.className = "pill" + (st === "ready" ? " ruled" : ""); sp.textContent = st; what.insertBefore(sp, d); }
+        const id = document.createElement("div");
+        id.textContent = (inst.identity || `${inst.name}@${inst.marketplace}`) + ` · ${inst.version || "?"}` + (inst.previous ? ` · was ${inst.previous}` : "");
+        what.append(id);
+        if (inst.error && st !== "ready") { const er = document.createElement("div"); er.textContent = inst.error; er.style.color = "#f3a39b"; what.append(er); }
+        const mini = (label, action, wait) => { const x = document.createElement("button"); x.className = "ghost"; x.textContent = label;
+          x.addEventListener("click", () => this.act(action, p.name, wait)); row.append(x); };
+        row.append(what);
+        if (inst.off) mini("On", "plugin_enable", `turning ${p.name} on…`);
+        else if (inst.state) { mini("Off", "plugin_disable", `turning ${p.name} off…`); mini("Restart", "plugin_restart", `restarting ${p.name}…`); }
+        if (p.version && inst.version && p.version !== inst.version) mini(`Upgrade to ${p.version}`, "plugin_upgrade", `upgrading ${p.name}…`);
+        if (inst.previous) mini(`Roll back to ${inst.previous}`, "plugin_rollback", `rolling ${p.name} back…`);
+      } else row.append(what);
       if ((!p.builtin || p.upgradable) && !used) { // a builtin with a data part: its update installs here, uninstalled it is the app's own again
         const btn = document.createElement("button"); btn.className = p.installed ? "ghost" : "";
         btn.textContent = p.builtin ? (p.installed ? "Use the app's own" : "Update") : p.installed ? "Uninstall" : "Install";
