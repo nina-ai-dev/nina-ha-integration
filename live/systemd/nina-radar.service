@@ -9,7 +9,7 @@ After=graphical-session.target
 
 [Service]
 Environment=XDG_RUNTIME_DIR=/run/user/1000 WAYLAND_DISPLAY=wayland-0
-ExecStart=%h/repo/fsttm-live/bin/radar -dev /dev/serial0 -hass http://homeassistant.local:8123 -hass http://100.111.202.46:8123
+ExecStart=%h/bin/radar -dev /dev/serial0 -still-min 60 -near-cm 40 -anywhere -hass none -off 0   # the persona in Docker (2026-12-04): the radar only lifts the screen's lock; mounted behind a screen its clutter taken out (fsttm-live cmd/radar)
 Restart=on-failure
 RestartSec=5
 

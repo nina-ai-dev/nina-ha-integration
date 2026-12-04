@@ -1672,3 +1672,8 @@ window.customCards.push(
   { type: "nina-whatsapp-card", name: "Nina: WhatsApp", description: "Her linked device (link by QR, unlink) and the groups on her screen." },
   { type: "nina-models-card", name: "Nina: her models", description: "The models her tasks use, in order (her config's, each on or off)." },
   { type: "nina-backups-card", name: "Nina: her memory", description: "Her log's daily backups: back up now, restore at her next start." });
+
+// for a plugin's own cards (its web/ modules, cards.json "modules"; the user, 2026-12-03: each plugin has its settings
+// card and its card on her screen): her card frame and look, her panel's API and her screens' one stream. A module
+// waits for it: await customElements.whenDefined("nina-whatsapp-card"); then extends window.Nina.Base.
+window.Nina = { Base: NinaBase, api, stream: () => stageStream(PANEL), panel: PANEL };

@@ -58,8 +58,13 @@
   body.remote.split.ha #side { left: 0; }
   /* ?portrait: her app upright in a desktop's browser (tests, the user 2026-12-02): her screen alone, a phone's width */
   body.portrait #nina { left: 50%; transform: translateX(-50%); width: min(100%, 56.25vh); }
+  /* the screen dark (the radar: nobody in front of it, the user 2026-12-03): black over everything; a tap, or the radar
+     seeing someone, lifts it. This HDMI screen cannot be powered off (it reconnects and the compositor lights it again) */
+  #dark { position: fixed; inset: 0; z-index: 1000; background: #000; cursor: none; display: none; }
+  #dark.on { display: block; }
 </style></head>
 <body>
+  <div id="dark"></div>
   <div id="nina"></div>
   <div id="side">
     <div id="wait"><div class="time" id="time"></div><div id="date"></div><div id="msg">The house is waking up…</div></div>
@@ -78,6 +83,7 @@
     // a phone), which decides whose microphone and speaker her mic and voice buttons are (this device's, else the room's);
     // and the layout (upright: her screen alone; on its side: her pages beside her), which the switch turns without a
     // reload: the presenter keeps the conversation and what is shown, her card is made again over it.
+    const KIOSK = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
     const AWAY = q.has("remote") || location.protocol === "https:" || matchMedia("(max-width: 700px)").matches;
     // the switch's choice kept on this device (a browser's); in her app the switch turns the device's screen itself
     // (NinaApp.rotate: the user, 2026-12-03, a tablet whose sensor would not turn it) and its shape decides: no choice
@@ -276,6 +282,11 @@
     window.__ninaStreams[location.origin].addEventListener("ev", (m) => { // the screen's one stream (nina-stream.js)
       const e = JSON.parse(m.data);
       if (e.ev === "ui" && (e.mode === "ha" || e.mode === "nina")) mode(e.mode);
+      // dark and lit: the kiosk's own screen only (this machine's browser), never a phone's or another's
+      if (e.ev === "ui" && (e.mode === "dark" || e.mode === "lit") && KIOSK) e.mode === "dark" ? dark() : lit();
     });
+    document.getElementById("dark").addEventListener("click", () => lit()); // a tap lights it
+    function dark() { document.getElementById("dark").classList.add("on"); }
+    function lit() { document.getElementById("dark").classList.remove("on"); }
   </script>
 </body></html>
