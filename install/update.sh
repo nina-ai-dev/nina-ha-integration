@@ -47,8 +47,10 @@ echo "== the persona"
 REPO_ROOT=$R bash "$R/nina-live/scripts/persona-build.sh" $PULL
 echo "== the voice detectors (fsttm-live scripts/vad-models.sh: audio.confirm's models, checked by sha256)"
 bash "$R/fsttm-live/scripts/vad-models.sh" || echo "the voice detectors did not download: audio.confirm stays off until they do"
-echo "== nina (acasa's cmd/nina: the persona with Home Assistant)"
+echo "== nina (acasa's cmd/nina: the persona with the plugins this machine links; Home Assistant's is its own process)"
 REPO_ROOT=$R bash "$R/acasa/live/build.sh"
+echo "== Home Assistant's plugin (its own process, from her marketplace; live/ha-plugin.sh)"
+bash "$R/acasa/live/ha-plugin.sh" || echo "Home Assistant's plugin was not installed: her home waits for it (live/ha-plugin.sh)"
 
 echo "== the look and feel (this machine's Home Assistant)"
 if [ -s "$HOME/.config/fsttm/hass.token" ]; then

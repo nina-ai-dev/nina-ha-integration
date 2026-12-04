@@ -4,14 +4,13 @@ go 1.26.0
 
 require (
 	github.com/gorilla/websocket v1.5.3
-	github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go v0.0.0-20261201164721-bae4d8ed38d1
+	github.com/metis-lang-dev/metis-worlds/libs/semantic-world/go v0.0.0-20261201164721-bae4d8ed38d1 // indirect
 )
 
 require (
 	github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261201183716-47c1ec03eb63
 	github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261201183723-f285f80bd8b0
-	github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261203235537-72fb403100fc
-	github.com/nina-ai-dev/nina-live v0.5.1
+	github.com/nina-ai-dev/nina-live v0.5.4
 	gopkg.in/yaml.v3 v3.0.1
 )
 

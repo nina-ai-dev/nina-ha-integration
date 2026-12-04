@@ -108,10 +108,8 @@ github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261201183716-47c1ec03e
 github.com/nina-ai-dev/nina-communication-plugin v0.0.0-20261201183716-47c1ec03eb63/go.mod h1:fd6hdd7HskeAYibBMIXAt/3FmodQkJVFCTObJSGQTBk=
 github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261201183723-f285f80bd8b0 h1:VkX66pvtKs60bSlg5yTWFowjqe2+5fXcPEJ2RCEk3Js=
 github.com/nina-ai-dev/nina-google-plugin v0.0.0-20261201183723-f285f80bd8b0/go.mod h1:GOs0fVyvbbTHn2uhYw+l9xQdJymhJ0AkDede3A0ezwU=
-github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261203235537-72fb403100fc h1:Ww7sKBd4NtGxRgE68Cv/J4Af3tPXBLKAtpI2UUOjmq4=
-github.com/nina-ai-dev/nina-ha-plugin v0.0.0-20261203235537-72fb403100fc/go.mod h1:zA67gX5aFYHxAvn+FBozbMIS6VHR1ebzRMZfxfEJV0Q=
-github.com/nina-ai-dev/nina-live v0.5.1 h1:hEW42SlwTiA7WUuNTNVeN5njGV3q1B0jISdjkK5L6LA=
-github.com/nina-ai-dev/nina-live v0.5.1/go.mod h1:Vinwj/6VnhiNkmOszkPQy4ubV11sY5nkp9QLEuYUuss=
+github.com/nina-ai-dev/nina-live v0.5.4 h1:QFZWDqqVwtgo6OG2F7KJrj5MSwaCFehTjfN3GBTGiIM=
+github.com/nina-ai-dev/nina-live v0.5.4/go.mod h1:Vinwj/6VnhiNkmOszkPQy4ubV11sY5nkp9QLEuYUuss=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab h1:Hn5vlRa0Br9/K866ZafCFIHz6M+xTnbV3sqMrPsT6pE=
 github.com/petermattis/goid v0.0.0-20261109124353-7cfa343ad0ab/go.mod h1:pxMtw7cyUw6B2bRH0ZBANSPg+AoSud1I1iyJHI69jH4=
 github.com/pkg/errors v0.9.1 h1:FEBLx1zS214owpjy7qsBeixbURkuhQAwrK5UwLGTwt4=
