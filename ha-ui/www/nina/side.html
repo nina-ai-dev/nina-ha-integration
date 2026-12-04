@@ -63,7 +63,10 @@
       // her radio: her own (nina-live's music on the host's MPD, no Home Assistant), the panel with its stations, folded
       // by its glyph to the controls (the user, 2026-12-04: the panel and a glyph to fold it, from the touch screen)
       D({ scene: "music", focus: "92% 55%", title: "Radio", subtitle: "ask for a kind of music, a station, or “something”", icon: "mdi:radio", view: MUSIC, collapsible: true }),
-      D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS }),
+      // her agenda: her own (nina-live agenda/, over whichever plugin keeps the calendars and lists: Google's or Home
+      // Assistant's), so it is there whatever the plugins (the user, 2026-12-04: a card over an abstract interface is hers)
+      ["row", [D({ compact: true, scene: "agenda", focus: "90% 45%", title: "Agenda", icon: "mdi:calendar-heart", view: AGENDA, empty: "Nothing in the calendar soon." }),
+               D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS })]],
       ["nina-narration-card", { max: 8, height: "320px" }]]; // what her domains did and why (narration/)
     const LEGACY = [
       { path: "home", title: "Home", icon: "mdi:home-heart", cards: [
@@ -88,8 +91,8 @@
       { path: "settings", title: "Settings", icon: "mdi:account-cog", cards: [
         ["nina-setup-card", {}], ["nina-plugins-card", {}], ["nina-settings-card", {}], ["nina-bubble-card", { room: 5 }], ["nina-whatsapp-card", {}], ["nina-models-card", {}], ["nina-narration-settings-card", {}], ["nina-backups-card", {}], ["nina-activity-card", { list_height: "420px" }]] }, // the Nina view of her Home Assistant screen (dashboards/home.yaml)
     ];
-    const CORE_TAIL = LEGACY.filter((p) => ["music", "weather", "surprises", "settings"].includes(p.path)); // her music: hers since nina-live 0.5.1
-    const ours = ([tag, conf]) => tag === "nina-domain-card" && conf?.scene === "music"; // a plugin's radio card (Home Assistant's): hers is on Home
+    const CORE_TAIL = LEGACY.filter((p) => ["music", "agenda", "weather", "surprises", "settings"].includes(p.path)); // her music: hers since nina-live 0.5.1; her agenda (2026-12-04)
+    const ours = ([tag, conf]) => tag === "nina-domain-card" && ["music", "agenda"].includes(conf?.scene); // a plugin's radio or agenda card (an older plugin's): hers are on Home
     const state = await fetch("/api/state").then((r) => r.json()).catch(() => ({}));
     const told = state.facts?.settings?.plugins; // [{name, title, web, cards}] or undefined (a panel before plugins)
     const pluginTools = {};
@@ -101,7 +104,7 @@
         for (const m of c.modules || []) await import(new URL(m, new URL(p.web, location.href)).href).catch((e) => console.warn("plugin", p.name, m, e));
         home.cards.push(...(c.home || []).filter((x) => !ours(x)));
         theirSettings.push(...(c.settings || [])); // its cards on her settings page (communication: her WhatsApp card)
-        theirs.push(...(c.pages || []).filter((pg) => pg.path !== "music"));
+        theirs.push(...(c.pages || []).filter((pg) => !["music", "agenda"].includes(pg.path))); // her own pages, not a plugin's
         Object.assign(pluginTools, c.tools || {});
       }
       // her settings page: her own cards, a plugin's only when it is in (the WhatsApp card comes with the communication plugin)
