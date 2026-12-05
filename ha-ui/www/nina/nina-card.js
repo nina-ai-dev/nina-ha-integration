@@ -521,7 +521,15 @@ class NinaCard extends HTMLElement {
       body.querySelector(".v").textContent = g.station;
       body.querySelector(".t").textContent = g.station;
       body.querySelector(".stop").addEventListener("click", (ev) => { ev.stopPropagation(); this.stopRadio(); this.guestEnd("music"); });
-      body.querySelector(".another").addEventListener("click", (ev) => { ev.stopPropagation(); this.guestTouch(); this.api("/api/do", { action: "type", arg: "Another station, please." }).catch(() => {}); });
+      // another station: her music host's next station, directly (the maintainer, 2026-12-05: not through her voice: no
+      // chat bubble, no reply); the radio's own ■ stops the player directly too (stopRadio)
+      body.querySelector(".another").addEventListener("click", (ev) => {
+        ev.stopPropagation(); this.guestTouch();
+        const b = ev.currentTarget; b.disabled = true;
+        this.api("/api/do", { action: "music", arg: "next" })
+          .then((r) => { b.title = r?.error ? `Another station: ${r.error}` : "Another station"; })
+          .catch(() => {}).finally(() => (b.disabled = false));
+      });
     } else if (g.kind === "timers") {
       body.innerHTML = `<div class="gpanel"><span class="k"></span><span class="v"></span></div>`;
       body.querySelector(".k").textContent = g.alarm ? "rings at " + new Date(g.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "time left";
