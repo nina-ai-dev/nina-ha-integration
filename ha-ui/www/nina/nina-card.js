@@ -36,6 +36,8 @@ const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000
 import { hub, remote } from "./nina-presenter.js";
 import { youTube, mediaElements } from "./nina-hush.js";
 const ASSETS = new URL(".", import.meta.url).pathname;
+// FACE_HOLD_MS: how long a face just put up stays before her mood swaps it (swap)
+const FACE_HOLD_MS = 4000;
 
 class NinaCard extends HTMLElement {
   // what is shown over her face: the presenter's (hub.screen) for her screen's card (config shared), so a card made again
@@ -389,6 +391,7 @@ class NinaCard extends HTMLElement {
       dir = `${ASSETS}personas/${name}`;
     }
     if (!dir) return;
+    this.faceAt = Date.now(); // swap() keeps it up FACE_HOLD_MS
     const rig = this.root.querySelector(".rig");
     this.frames = {};
     for (const [name, cls] of [["neutral", "base"], ["talk-a", "mouth"], ["talk-b", "mouth"], ["smile", "smile"], ["blink", "eyes"]]) {
@@ -1008,8 +1011,20 @@ class NinaCard extends HTMLElement {
     const p = h?.states?.["sensor.nina_persona"]?.state;
     if (this.persona && !this.pinned && p && p !== this.persona && this.names?.includes(p)) this.swap(p);
   }
-  // swap: her mood changed: the face fades out, the new persona's frames in.
+  // swap: her mood changed: the face fades out, the new persona's frames in. A face just put up is kept FACE_HOLD_MS
+  // first (the user, 2026-12-05: at her start the kept face was replaced by her mood of the day as it came, one person
+  // and at once another): asked sooner, the latest mood asked is swapped in when the hold is over, once.
   swap(name) {
+    const wait = (this.faceAt || 0) + FACE_HOLD_MS - Date.now();
+    if (wait > 0) {
+      this.swapNext = name;
+      this.tSwap ??= setTimeout(() => {
+        this.tSwap = null;
+        const next = this.swapNext; this.swapNext = null;
+        if (next && next !== this.persona) this.swap(next);
+      }, wait);
+      return;
+    }
     if (this.swapping) return;
     this.swapping = true;
     const f = this.root.querySelector(".face"), rig = this.root.querySelector(".rig");
