@@ -1395,68 +1395,55 @@ class NinaSetupCard extends NinaBase {
   }
 }
 
-// ---- her task models: the chain her tasks (and her WhatsApp answers) use, in order (2026-11-26) ----
-// The models of her config (the model and its fallbacks: their keys are there), each on or off and
-// moved up or down; the first on is tried first, a busy or silent one hands over to the next. Saved
-// with her settings; "Her config's" goes back to the file's order.
+// ---- her task models: where her tasks (and her WhatsApp answers) think (2026-11-26; the user, 2026-12-05) ----
+// A choice, like her narration's: remote, the Gemini models of her config in its order (a busy or silent one, 45 s,
+// hands over to the next: the de-escalation), or this machine, its Ollama model (gpt-oss:20b). A choice is saved at
+// once (her settings' task_models). Only models with a key in her config are offered.
 class NinaModelsCard extends NinaBase {
   get css() {
     return `
-      .ml { background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 8px; }
-      .m { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: .92em; }
-      .m input { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; accent-color: #d97757; }
-      .m .n { flex: 1; } .m .p { color: rgba(255,255,255,.6); font-size: .85em; }
-      .m button { flex: none; width: 30px; height: 26px; padding: 0; } .m.off .n { opacity: .5; }`;
+      .ch { display: flex; flex-direction: column; gap: 6px; }
+      .ch label { display: flex; align-items: center; gap: 8px; font-size: .92em; cursor: pointer; }
+      .ch label.no { opacity: .5; cursor: default; }
+      .ch input { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; accent-color: #d97757; }
+      .chain { font-size: .8em; color: rgba(255,255,255,.6); margin-left: 24px; }`;
   }
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    const el = this.frame("explain", 2, "mdi:brain", "Her models", "which models her tasks use, in order");
-    el.innerHTML = `<div class="ml"></div>
-      <div class="row"><button class="save">Save</button><button class="ghost reset">Her config's</button><span class="note msg"></span></div>
-      <div class="note">Her tasks and her WhatsApp answers start on the first model that is on; a busy or silent one (45 s) hands over to the next. Only models with a key in her config are listed.</div>`;
-    const q = (x) => this.root.querySelector(x);
-    q(".save").addEventListener("click", () => this.save(this.rows.filter((r) => r.on).map((r) => r.id).join(", ")));
-    q(".reset").addEventListener("click", () => { this.dirty = false; this.save(""); });
+    const el = this.frame("explain", 2, "mdi:brain", "Her models", "where her tasks think");
+    el.innerHTML = `<div class="ch">
+        <label class="rl"><input type="radio" name="m" value="remote"> remote: Gemini</label><div class="chain rc"></div>
+        <label class="ll"><input type="radio" name="m" value="local"> this machine (Ollama)</label><div class="chain lc"></div></div>
+      <div class="row"><span class="note msg"></span></div>
+      <div class="note">Her tasks and her WhatsApp answers. Remote starts on the first Gemini model; a busy or silent one (45 s) hands over to the next. This machine: nothing leaves it.</div>`;
+    this.root.querySelectorAll("input[name=m]").forEach((i) => i.addEventListener("change", () => this.choose(i.value)));
   }
   connectedCallback() {
     if (this.listening) return;
     this.listening = true;
-    api("/api/state").then((s) => this.take(s.facts?.settings)).catch(() => (this.root.querySelector(".ml").textContent = "her panel is not reachable"));
+    api("/api/state").then((s) => this.take(s.facts?.settings)).catch(() => (this.root.querySelector(".msg").textContent = "her panel is not reachable"));
     stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings") this.take(e); });
   }
-  async save(arg) {
-    const msg = this.root.querySelector(".msg");
-    if (this.rows && arg !== "" && !this.rows.some((r) => r.on)) { msg.textContent = "at least one model on"; return; }
-    const r = await api("/api/do", { action: "task_models", arg });
-    msg.textContent = r.error ? "not saved: " + r.error : "saved";
-    this.dirty = false;
-    setTimeout(() => (msg.textContent = ""), 3000);
+  async choose(which) {
+    const msg = this.root.querySelector(".msg"), ids = which === "local" ? this.local : this.remote;
+    if (!ids?.length) { msg.textContent = which === "local" ? "no local model in her config" : "no Gemini model in her config"; return; }
+    const r = await api("/api/do", { action: "task_models", arg: ids.join(", ") });
+    msg.textContent = r.error ? "not changed: " + r.error : "";
   }
   take(st) {
-    const tm = st?.task_models;
-    if (!tm) { if (st) this.root.querySelector(".ml").textContent = "no task runner in her config"; return; }
-    if (this.dirty) return;
-    const on = tm.active || [], all = tm.all || [];
-    this.rows = [...on.map((id) => ({ id, on: true })), ...all.filter((id) => !on.includes(id)).map((id) => ({ id, on: false }))];
-    this.list();
-  }
-  list() {
-    const box = this.root.querySelector(".ml");
-    box.replaceChildren();
-    this.rows.forEach((r, i) => {
-      const row = document.createElement("div"); row.className = "m" + (r.on ? "" : " off");
-      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = r.on;
-      cb.addEventListener("change", () => { r.on = cb.checked; this.dirty = true; this.list(); });
-      const [prov, ...rest] = r.id.split("/");
-      const n = document.createElement("span"); n.className = "n"; n.textContent = rest.join("/") + " ";
-      const p = document.createElement("span"); p.className = "p"; p.textContent = prov; n.appendChild(p);
-      const up = document.createElement("button"); up.className = "ghost"; up.textContent = "↑"; up.disabled = i === 0;
-      up.addEventListener("click", () => { [this.rows[i - 1], this.rows[i]] = [this.rows[i], this.rows[i - 1]]; this.dirty = true; this.list(); });
-      const dn = document.createElement("button"); dn.className = "ghost"; dn.textContent = "↓"; dn.disabled = i === this.rows.length - 1;
-      dn.addEventListener("click", () => { [this.rows[i + 1], this.rows[i]] = [this.rows[i], this.rows[i + 1]]; this.dirty = true; this.list(); });
-      row.append(cb, n, up, dn); box.appendChild(row);
-    });
+    const tm = st?.task_models, q = (x) => this.root.querySelector(x);
+    if (!tm) { if (st) q(".msg").textContent = "no task runner in her config"; return; }
+    const all = tm.all || [], active = tm.active || [];
+    const local = (id) => id.startsWith("ollama/");
+    this.local = all.filter(local); this.remote = all.filter((id) => !local(id));
+    const name = (id) => id.split("/").slice(1).join("/");
+    q(".rc").textContent = this.remote.map(name).join(" → "); q(".lc").textContent = this.local.map(name).join(" → ");
+    q(".rl").classList.toggle("no", !this.remote.length); q(".ll").classList.toggle("no", !this.local.length);
+    q("input[value=remote]").disabled = !this.remote.length; q("input[value=local]").disabled = !this.local.length;
+    const now = active.length && active.every(local) ? "local" : active.length && !active.some(local) ? "remote" : "";
+    this.root.querySelectorAll("input[name=m]").forEach((i) => (i.checked = i.value === now));
+    q(".msg").textContent = now ? "" : active.length ? `now: ${active.map(name).join(" → ")} (both: choose one)` : "";
   }
 }
 

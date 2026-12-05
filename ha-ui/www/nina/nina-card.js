@@ -258,13 +258,14 @@ class NinaCard extends HTMLElement {
       // ⚑: what surprised her (asked as if typed: she answers with the explain tool's SURPRISES)
       this.root.querySelector(".flag").addEventListener("click", () =>
         this.api("/api/do", { action: "type", arg: "What surprised you?" }).catch(() => {}));
-      if (!this.c.expanded && !window.NinaApp) { // a single click on her orb: her card large (not in her app: it is large)
+      { // her orb, her wake indicator: a click or a tap wakes her, as someone stepping up does (the user, 2026-12-05:
+        // it opened a second Nina card, not wanted); she sleeps again if nobody speaks to her
         const orb = this.root.querySelector(".orb");
-        orb.style.cursor = "pointer"; orb.title = "Nina, large";
-        orb.addEventListener("click", async () => {
-          const { expand, card } = await EXPAND;
-          expand(card("nina-card", { ...this.c, expanded: true, height: "min(86vh, 640px)" }));
-        });
+        orb.style.cursor = "pointer"; orb.title = "Wake Nina";
+        orb.setAttribute("role", "button"); orb.setAttribute("aria-label", "Wake Nina"); orb.tabIndex = 0;
+        const wake = () => this.api("/api/do", { action: "wake", arg: "" }).catch(() => this.state("her panel is not reachable"));
+        orb.addEventListener("click", wake);
+        orb.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); wake(); } });
       }
       if (window.NinaApp) { // her app: no Home Assistant; the same button opens her own settings (the shell's other mode: side.html)
         const b = this.root.querySelector("button.ha");

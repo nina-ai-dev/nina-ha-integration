@@ -11,9 +11,9 @@
 //                          # how it went, short, as "what Nina did at home" showed them apart (the user, 2026-12-02: the
 //                          # same moments, the narration's trace and its commands, one list)
 //
-// Its switch (the user, 2026-12-01) shows only when the narration's model is on this device: the host's local
-// model (Ollama), or OpenRouter on the tablet and the phone (her settings: nina-narration-settings-card, below).
-// Through OpenRouter the trace leaves the device: the card says so.
+// No switch (the user, 2026-12-05): the narration runs wherever her settings say (this machine's model, or Google's
+// Gemma; nina-narration-settings-card, below). When Google is unavailable a chain is told on this machine. Beside her
+// sentences, what she did: her home's commands and her other tools (calendar, lists, mail, weather, a delegated task).
 //
 // Her panel is NINA_PANEL on her own pages (fix/panel-origin: never another Nina's on 8770), else :8770.
 const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
@@ -48,12 +48,14 @@ const hm = (at) => new Date(at * 1000).toLocaleTimeString([], { hour: "2-digit",
 const KIND = { refusal: "refused", held: "held", surprise: "surprise", doubt: "doubt" };
 // her home's tools, as the commands show them (the Home Assistant plugin's home log's names)
 const TOOL = { home_lights: "lights", home_glow: "light colour", home_air: "ventilation", home_comfort: "comfort", home_media: "TV",
-  home_music: "music", home_scenes: "the home's scene", home_timers: "timer", home_habits: "habits" };
+  home_music: "music", home_scenes: "the home's scene", home_timers: "timer", home_habits: "habits",
+  // her other tools: what she is doing beyond the home (the user, 2026-12-05: a running narration of what happens)
+  home_agenda: "agenda", calendar: "calendar", lists: "lists", mail: "mail", weather: "weather", delegate: "a task", explain: "explain" };
 // a command: a home tool's call as one short line (what was asked, how it went), or null for another event
 const command = (e) => {
   if (e.ev !== "tool" || !TOOL[e.name]) return null;
   const a = e.args || {}, r = e.result || {};
-  const what = [a.intent && String(a.intent).toLowerCase(), a.device || a.room || a.genre || a.subject].filter(Boolean).join(" ");
+  const what = [(a.intent || a.action) && String(a.intent || a.action).toLowerCase(), a.device || a.room || a.genre || a.subject || a.query || a.goal || (a.days && `${a.days} days`)].filter(Boolean).join(" ");
   let text = String(r.text || ""), pending = false;
   text = text.replace(/\s*\(Sent to the device[^)]*\)\s*/i, () => { pending = true; return " "; }).trim();
   return { at: e.at || Date.now() / 1000, tool: TOOL[e.name], what, status: r.status || "", text: text + (pending ? " · sent, the device has not confirmed yet" : "") };
@@ -72,10 +74,6 @@ class NinaNarrationCard extends HTMLElement {
   .head { display: flex; align-items: baseline; gap: 10px; }
   .title { font-weight: 600; letter-spacing: .01em; }
   .sub { font-size: .8em; color: rgba(255,255,255,.6); margin-left: auto; }
-  .sw { position: relative; width: 38px; height: 22px; border-radius: 11px; border: 0; padding: 0; cursor: pointer; flex: none;
-        background: rgba(255,255,255,.25); transition: background .3s; }
-  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .3s; }
-  .sw.on { background: #d97757; } .sw.on::after { left: 19px; } .sw[hidden] { display: none; }
   .off { opacity: .65; font-size: .88em; margin-top: 8px; }
   ol { list-style: none; margin: 8px 0 0; padding: 0; overflow-y: auto; }
   li { margin: 0 0 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.04); cursor: pointer; }
@@ -102,7 +100,7 @@ class NinaNarrationCard extends HTMLElement {
 </style>
 <ha-card>
   <div class="head"><span class="title">What I am doing and why</span><span class="sub"></span>
-    <button class="sw" hidden title="narration on or off"></button></div>
+</div>
   <div class="off" hidden></div>
   <ol></ol>
   <div class="empty">Nothing yet: when a rule of the home fires, I tell it here.</div>
@@ -117,10 +115,6 @@ class NinaNarrationCard extends HTMLElement {
   connectedCallback() {
     if (this.started) return;
     this.started = true;
-    this.root.querySelector(".sw").addEventListener("click", async () => {
-      const r = await setNarration({ on: !this.state?.on });
-      if (r.error) this.root.querySelector(".off").textContent = "not changed: " + r.error;
-    });
     narr.on((e) => this.take(e)); // the last chains (sticky on her panel), then each one
     if (this.c.commands) { // her home's commands: those her panel kept (recent), then each one
       const put = (e) => { const c = command(e); if (!c) return false; this.cmds.push(c); if (this.cmds.length > 200) this.cmds.splice(0, this.cmds.length - 200); return true; };
@@ -145,13 +139,11 @@ class NinaNarrationCard extends HTMLElement {
       .sort((a, b) => b.at - a.at).slice(0, this.c.max);
     this.root.querySelector(".empty").style.display = all.length || !(this.state?.available && this.state?.on) ? "none" : "";
     const last = this.items[this.items.length - 1];
-    const st = this.state, sw = this.root.querySelector(".sw"), off = this.root.querySelector(".off");
-    sw.hidden = !st?.available; // the switch only where the model is
-    sw.classList.toggle("on", !!st?.on);
+    const st = this.state, off = this.root.querySelector(".off");
     const running = st?.available && st?.on;
     off.hidden = running;
-    off.textContent = !st ? "" : !st.available ? `No narration on this device: ${st.why || "no model"}.` : st.provider === "google" ? "Narration is off. Turned on, what her rules did goes to Google (Gemma, with your Gemini key), without your own words. On Google's free tier, Google may use it to improve its products. If your key's project has billing, it may cost you money."
-      : "Narration is off.";
+    off.textContent = !st ? "" : !st.available ? `No narration on this device: ${st.why || "no model"}.`
+      : "Narration starts when you choose where it runs: her settings, Narration.";
     this.root.querySelector(".sub").textContent = running && last ? `${last.lag_s.toFixed(1)} s behind` : "";
     this.root.querySelector(".foot").textContent = !running ? ""
       : st.using === "google" ? `now: ${st.model} at Google, with your Gemini key: what the rules did goes to Google, without your own words`
@@ -215,33 +207,27 @@ class NinaNarrationSettingsCard extends HTMLElement {
 <ha-card>
   <div class="title">Narration</div>
   <div class="sub">what her domains did and why, told on her screen as it happens</div>
-  <div class="row"><label><input type="checkbox" class="on"> on</label><span class="msg state"></span></div>
   <div class="row"><span class="k">where</span>
-    <label><input type="radio" name="p" value="auto"> automatic</label>
-    <label class="lp"><input type="radio" name="p" value="local"> this machine <span class="there tl"></span></label>
-    <label class="rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="there tr"></span></label>
-    <label class="gp"><input type="radio" name="p" value="google"> Google (Gemma) <span class="there tg"></span></label></div>
-  <div class="row"><span class="k">local model</span><input type="text" class="lm" placeholder="gpt-oss:20b"></div>
-  <div class="row"><span class="k">OpenRouter</span><input type="text" class="rm" placeholder="openai/gpt-oss-20b"></div>
-  <div class="row"><button class="save">Save</button><span class="msg saved"></span></div>
+    <label class="gp"><input type="radio" name="p" value="google"> remote: Google (Gemma) <span class="there tg"></span></label>
+    <label class="lp"><input type="radio" name="p" value="local"> this machine (Ollama) <span class="there tl"></span></label>
+    <label class="ap"><input type="radio" name="p" value="auto"> automatic</label>
+    <label class="rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="there tr"></span></label></div>
+  <div class="row"><span class="msg state"></span><span class="msg saved"></span></div>
   <div class="note gn" hidden>Google: Gemma, with your own Gemini key. <span class="warn">What her rules did then goes to Google</span>:
     the requests' kinds, the domains and the rules' lines, about your home, but never your own words. On Google's free tier,
     Google may use it to improve its products. If your key's project has billing, the calls may cost you money.
-    Answers can be late or missing: then the rows themselves are shown. It is off until you turn it on and save.</div>
+    When Google does not answer, the chain is told on this machine (its model, when it is there), else the rows themselves.</div>
   <div class="note on1">This machine: its own model (Ollama, about 13 GB of GPU memory: the host); nothing leaves it. Where a device's
     config names OpenRouter, automatic uses its own model when it is there, else OpenRouter:
     <span class="warn">a chain then leaves the device</span> (the verbs, the domains and the rules' lines; never the person's own words),
-    one paid call each, and its sentence is marked OpenRouter. The switch on her narration card shows only when a model is there.</div>
+    one paid call each, and its sentence is marked OpenRouter.</div>
 </ha-card>`;
     const q = (x) => this.root.querySelector(x);
-    q(".save").addEventListener("click", async () => {
-      const r = await setNarration({ on: q(".on").checked, provider: this.root.querySelector("input[name=p]:checked")?.value || "auto",
-        local_model: q(".lm").value.trim(), remote_model: q(".rm").value.trim() });
-      q(".saved").textContent = r.error ? "not saved: " + r.error : "saved";
-      this.dirty = false;
-      setTimeout(() => (q(".saved").textContent = ""), 3000);
-    });
-    this.root.querySelectorAll("input").forEach((i) => i.addEventListener("input", () => (this.dirty = true)));
+    // a choice is where it runs, at once (the user, 2026-12-05: no on switch, only remote Gemma or this machine)
+    this.root.querySelectorAll("input[name=p]").forEach((i) => i.addEventListener("change", async () => {
+      const r = await setNarration({ on: true, provider: i.value });
+      q(".saved").textContent = r.error ? "not changed: " + r.error : "";
+    }));
   }
   connectedCallback() {
     if (this.listening) return;
@@ -257,14 +243,10 @@ class NinaNarrationSettingsCard extends HTMLElement {
     // OpenRouter only where this device's config names it (the tablet, the phone): elsewhere not offered
     q(".tg").textContent = st.google_there ? "key set" : "no key"; q(".tg").classList.toggle("yes", !!st.google_there);
     q(".gp").hidden = !st.google_allowed; q(".gn").hidden = !st.google_allowed; q(".on1").hidden = !!st.google_allowed;
-    for (const sel of [".rp", "input[value=auto]", ".rm"]) { const el = q(sel); (el.closest("label") || el.closest(".row") || el).hidden = !st.remote_allowed; }
+    for (const sel of [".rp", ".ap"]) q(sel).hidden = !st.remote_allowed;
     q(".state").innerHTML = !st.available ? `<span class="warn">${esc(st.why || "no model")}</span>`
-      : `${st.on ? "telling" : "off"}: ${esc(st.model)} ${st.using === "google" ? "at Google" : st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
-    if (this.dirty) return;
-    q(".on").checked = !!st.on;
-    const p = this.root.querySelector(`input[name=p][value="${st.provider || "auto"}"]`); if (p) p.checked = true;
-    q(".lm").value = st.local_model || ""; q(".lm").placeholder = st.default_local || "gpt-oss:20b";
-    q(".rm").value = st.remote_model || ""; q(".rm").placeholder = st.default_remote || "openai/gpt-oss-20b";
+      : `${st.on ? "telling" : "not chosen yet"}: ${esc(st.model)} ${st.using === "google" ? "at Google" : st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
+    const p = this.root.querySelector(`input[name=p][value="${st.provider || "local"}"]`); if (p && st.on) p.checked = true;
   }
   getCardSize() { return 4; }
 }
@@ -272,5 +254,5 @@ if (!customElements.get("nina-narration-settings-card")) customElements.define("
 
 if (!customElements.get("nina-narration-card")) customElements.define("nina-narration-card", NinaNarrationCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: "nina-narration-settings-card", name: "Nina's narration settings", description: "Narration on or off, and where it runs: this machine's model or OpenRouter." });
+window.customCards.push({ type: "nina-narration-settings-card", name: "Nina's narration settings", description: "Where her narration runs: remote Google Gemma, or this machine's model." });
 window.customCards.push({ type: "nina-narration-card", name: "Nina's narration", description: "What I am doing and why: her domain models' chains told as they happen, each opening to its rules and trace rows." });

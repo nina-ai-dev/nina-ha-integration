@@ -60,9 +60,9 @@
     // them) gets the pages as they were (LEGACY), so nothing changes before it does.
     const CORE_HOME = [["clock"],
       D({ compact: true, scene: "weather", focus: "12% 18%", title: "Weather", icon: "mdi:weather-partly-cloudy", view: WEATHER, empty: "Ask Nina about the weather.", expand_inside: ["nina-weather-card", {}] }),
-      // her radio: her own (nina-live's music on the host's MPD, no Home Assistant), the panel with its stations, folded
-      // by its glyph to the controls (the user, 2026-12-04: the panel and a glyph to fold it, from the touch screen)
-      D({ scene: "music", focus: "92% 55%", title: "Radio", subtitle: "ask for a kind of music, a station, or “something”", icon: "mdi:radio", view: MUSIC, collapsible: true }),
+      // her radio: her own (nina-live's music on the host's MPD, no Home Assistant). On Home only its controls and what
+      // plays (the user, 2026-12-05: less room on Home); its stations on the card opened large and on the Music page
+      D({ scene: "music", focus: "92% 55%", title: "Radio", subtitle: "ask for a kind of music, a station, or “something”", icon: "mdi:radio", view: MUSIC, controls_only: true }),
       // her agenda: her own (nina-live agenda/, over whichever plugin keeps the calendars and lists: Google's or Home
       // Assistant's), so it is there whatever the plugins (the user, 2026-12-04: a card over an abstract interface is hers)
       ["row", [D({ compact: true, scene: "agenda", focus: "90% 45%", title: "Agenda", icon: "mdi:calendar-heart", view: AGENDA, empty: "Nothing in the calendar soon." }),

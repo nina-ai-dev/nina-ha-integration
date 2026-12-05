@@ -20,6 +20,8 @@
 //                            # the card's content (her panel's view event: the weather, the agenda, the timers, the players)
 //   inside: [nina-weather-card, {}]  # her own screens: one of her cards as the content, in this frame (her words on top
 //                            # when she uses the domain), instead of the lines
+//   controls_only: true      # her own screens: only its controls and, in its subtitle, what plays (the Radio on Home: the
+//                            # user, 2026-12-05); opened large (a tap on its icon or title) it has its lines and stations
 //   collapsible: true        # a glyph in its corner folds the card to its head and controls, and opens it again (a
 //                            # touch screen: the Radio card on Home, the user, 2026-12-04); remembered on this screen
 //   expand_inside: [nina-weather-card, {}]  # her own screens: the card opened large holds this card of hers instead of
@@ -201,7 +203,7 @@ class NinaDomainCard extends HTMLElement {
   }
   async open() {
     const { expand, card } = await EXPAND;
-    const conf = { ...this.c, compact: false, expanded: true, focus: undefined, height: "min(78vh, 560px)", card: this.c.expand || this.c.card };
+    const conf = { ...this.c, compact: false, controls_only: false, expanded: true, focus: undefined, height: "min(78vh, 560px)", card: this.c.expand || this.c.card };
     delete conf.expand;
     if (this.c.expand_inside && !window.loadCardHelpers) { // her card inside the large one, instead of the lines
       conf.inside = this.c.expand_inside; delete conf.expand_inside; delete conf.view; delete conf.empty;
@@ -239,7 +241,8 @@ class NinaDomainCard extends HTMLElement {
     const ls = re ? (bus.view || []).filter((l) => re.test(l.key) || (this.c.scene === "music" && l.key === "music.stations")) : [];
     // her stations only on the card opened large (the Music page, a tap), under its controls: on Home the card is the
     // control (the user, 2026-12-03: focus on control; there may be no station, or many)
-    const lines = ls.filter((l) => l.key !== "music.stations"), st = this.c.compact || this.folded ? [] : ls.filter((l) => l.key === "music.stations" && l.items?.length);
+    const ctl = !!this.c.controls_only; // only its controls, what plays in its subtitle (the Radio on Home)
+    const lines = ctl ? [] : ls.filter((l) => l.key !== "music.stations"), st = ctl || this.c.compact || this.folded ? [] : ls.filter((l) => l.key === "music.stations" && l.items?.length);
     const fold = this.root.querySelector(".fold"); // its glyph: a bar folds it, a square opens it
     fold.innerHTML = this.folded ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'
       : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 17h12"/></svg>';
@@ -262,7 +265,7 @@ class NinaDomainCard extends HTMLElement {
       const n = ls.filter((l) => /^timer\./.test(l.key)).reduce((a, l) => a + (l.items?.length || 0), 0);
       this.root.querySelector(".sub").textContent = n ? `${n} set` : (this.c.subtitle || "");
     }
-    if (!ls.length && this.c.empty && !this.folded) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
+    if (!ls.length && this.c.empty && !this.folded && !ctl) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
     if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
     for (const l of st) box.append(this.stationsOf(l)); // then her stations, under the controls
   }
