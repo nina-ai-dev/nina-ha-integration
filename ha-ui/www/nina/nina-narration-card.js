@@ -153,11 +153,11 @@ class NinaNarrationCard extends HTMLElement {
     const running = st?.available && st?.on;
     off.hidden = running;
     off.textContent = !st ? "" : !st.available ? `No narration on this device: ${st.why || "no model"}.`
-      : st.provider === "google" ? "Narration is off. Turned on, what her rules did goes to Google (Gemma, with your Gemini key), never your own words."
+      : st.provider === "google" ? "Narration is off. Turned on, what her rules did goes to Google (Gemma, with your Gemini key), with what was asked."
       : "Narration is off.";
     this.root.querySelector(".sub").textContent = running && last ? `${last.lag_s.toFixed(1)} s behind` : "";
     this.root.querySelector(".foot").textContent = !running ? ""
-      : st.using === "google" ? `now: ${st.model} at Google, with your Gemini key: what the rules did goes to Google, without your own words`
+      : st.using === "google" ? `now: ${st.model} at Google, with your Gemini key: what the rules did and what was asked go to Google`
       : st.leaves_device ? `now: ${st.model} through OpenRouter (this device has no local model): chains leave the device, without the person's own words`
       : `now: ${st.model} on this device`;
     ol.innerHTML = all.map((en) => {
@@ -169,7 +169,7 @@ class NinaNarrationCard extends HTMLElement {
       const key = `${t.seq_from}-${t.seq_to}`;
       const tags = (KIND[t.kind] ? `<span class="tag ${esc(t.kind)}">${KIND[t.kind]}</span>` : "")
         + (t.batched ? `<span class="tag batch" title="the model was behind: ${t.chains} chains told together">${t.chains} together</span>` : "")
-        + (t.where === "google" ? `<span class="tag remote" title="${t.model ? "told by " + esc(t.model) + " at Google" : "sent to Google, and not answered"}: what the rules did left the device, without your own words">Google</span>` : "")
+        + (t.where === "google" ? `<span class="tag remote" title="${t.model ? "told by " + esc(t.model) + " at Google" : "sent to Google, and not answered"}: what the rules did and what was asked left the device">Google</span>` : "")
         + (t.where === "openrouter" ? `<span class="tag remote" title="told by ${esc(t.model)} through OpenRouter: this chain left the device, without the person's own words">OpenRouter</span>` : "");
       const rules = (t.rules || []).map((r) => `<div class="rule"><b>${esc(r.domain)}</b> · ${esc(r.entry || r.name)}</div>`).join("");
       const rows = (t.rows || []).map((r) => `<div class="row"><span class="seq">#${r.seq} ${hm(r.at)}</span>${esc(r.text)}</div>`).join("");
@@ -229,7 +229,7 @@ class NinaNarrationSettingsCard extends HTMLElement {
   <div class="row"><span class="k">OpenRouter</span><input type="text" class="rm" placeholder="openai/gpt-oss-20b"></div>
   <div class="row"><button class="save">Save</button><span class="msg saved"></span></div>
   <div class="note gn" hidden>Google: Gemma, with your own Gemini key. <span class="warn">What her rules did then goes to Google</span>:
-    the requests' kinds, the domains and the rules' lines, about your home, but never your own words. On Google's free tier,
+    the chain as this machine's model reads it: what was asked, the rooms, the rules and their lines. On Google's free tier,
     Google may use it to improve its products. If your key's project has billing, the calls may cost you money.
     When Google does not answer, the chain is told on this machine (its model, when it is there), else the rows themselves. Turn it on or off on Home.</div>
   <div class="note on1">This machine: its own model (Ollama, about 13 GB of GPU memory: the host); nothing leaves it. Where a device's
