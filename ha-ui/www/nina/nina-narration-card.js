@@ -11,8 +11,8 @@
 //                          # how it went, short, as "what Nina did at home" showed them apart (the user, 2026-12-02: the
 //                          # same moments, the narration's trace and its commands, one list)
 //
-// No switch (the user, 2026-12-05): the narration runs wherever her settings say (this machine's model, or Google's
-// Gemma; nina-narration-settings-card, below). When Google is unavailable a chain is told on this machine. Beside her
+// Its switch is here, on Home (the user, 2026-12-05: her settings choose the models, this card turns it on and off); it
+// shows when the narration's model is there. When Google is unavailable a chain is told on this machine. Beside her
 // sentences, what she did: her home's commands and her other tools (calendar, lists, mail, weather, a delegated task).
 //
 // Her panel is NINA_PANEL on her own pages (fix/panel-origin: never another Nina's on 8770), else :8770.
@@ -72,6 +72,10 @@ class NinaNarrationCard extends HTMLElement {
   ha-card { position: relative; overflow: hidden; padding: 12px 14px; box-sizing: border-box; background: var(--nina-card-bg, #14100e); color: #fff; border: 0;
             text-shadow: var(--nina-card-shadow, none); } /* her page's scene behind it, when it gives one */
   .head { display: flex; align-items: baseline; gap: 10px; }
+  .sw { position: relative; width: 38px; height: 22px; border-radius: 11px; border: 0; padding: 0; cursor: pointer; flex: none;
+        background: rgba(255,255,255,.25); transition: background .3s; }
+  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .3s; }
+  .sw.on { background: #d97757; } .sw.on::after { left: 19px; } .sw[hidden] { display: none; }
   .title { font-weight: 600; letter-spacing: .01em; }
   .sub { font-size: .8em; color: rgba(255,255,255,.6); margin-left: auto; }
   .off { opacity: .65; font-size: .88em; margin-top: 8px; }
@@ -100,7 +104,7 @@ class NinaNarrationCard extends HTMLElement {
 </style>
 <ha-card>
   <div class="head"><span class="title">What I am doing and why</span><span class="sub"></span>
-</div>
+    <button class="sw" hidden title="narration on or off" aria-label="narration on or off"></button></div>
   <div class="off" hidden></div>
   <ol></ol>
   <div class="empty">Nothing yet: when a rule of the home fires, I tell it here.</div>
@@ -115,6 +119,10 @@ class NinaNarrationCard extends HTMLElement {
   connectedCallback() {
     if (this.started) return;
     this.started = true;
+    this.root.querySelector(".sw").addEventListener("click", async () => {
+      const r = await setNarration({ on: !this.state?.on });
+      if (r.error) this.root.querySelector(".off").textContent = "not changed: " + r.error;
+    });
     narr.on((e) => this.take(e)); // the last chains (sticky on her panel), then each one
     if (this.c.commands) { // her home's commands: those her panel kept (recent), then each one
       const put = (e) => { const c = command(e); if (!c) return false; this.cmds.push(c); if (this.cmds.length > 200) this.cmds.splice(0, this.cmds.length - 200); return true; };
@@ -139,11 +147,14 @@ class NinaNarrationCard extends HTMLElement {
       .sort((a, b) => b.at - a.at).slice(0, this.c.max);
     this.root.querySelector(".empty").style.display = all.length || !(this.state?.available && this.state?.on) ? "none" : "";
     const last = this.items[this.items.length - 1];
-    const st = this.state, off = this.root.querySelector(".off");
+    const st = this.state, sw = this.root.querySelector(".sw"), off = this.root.querySelector(".off");
+    sw.hidden = !st?.available; // the switch only where the model is
+    sw.classList.toggle("on", !!st?.on);
     const running = st?.available && st?.on;
     off.hidden = running;
     off.textContent = !st ? "" : !st.available ? `No narration on this device: ${st.why || "no model"}.`
-      : "Narration starts when you choose where it runs: her settings, Narration.";
+      : st.provider === "google" ? "Narration is off. Turned on, what her rules did goes to Google (Gemma, with your Gemini key), never your own words."
+      : "Narration is off.";
     this.root.querySelector(".sub").textContent = running && last ? `${last.lag_s.toFixed(1)} s behind` : "";
     this.root.querySelector(".foot").textContent = !running ? ""
       : st.using === "google" ? `now: ${st.model} at Google, with your Gemini key: what the rules did goes to Google, without your own words`
@@ -190,7 +201,8 @@ class NinaNarrationSettingsCard extends HTMLElement {
 <style>
   [hidden] { display: none !important; } /* a label's flex would show what is not offered here */
   :host { display: block; }
-  ha-card { padding: 12px 14px; box-sizing: border-box; background: #14100e; color: #fff; border: 0; }
+  ha-card { padding: 12px 14px; box-sizing: border-box; background: var(--nina-card-bg, #14100e); color: #fff; border: 0;
+            text-shadow: var(--nina-card-shadow, none); } /* her page's scene behind it, as her other cards */
   .title { font-weight: 600; } .sub { font-size: .8em; color: rgba(255,255,255,.6); }
   .row { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; flex-wrap: wrap; }
   label { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; }
@@ -219,7 +231,7 @@ class NinaNarrationSettingsCard extends HTMLElement {
   <div class="note gn" hidden>Google: Gemma, with your own Gemini key. <span class="warn">What her rules did then goes to Google</span>:
     the requests' kinds, the domains and the rules' lines, about your home, but never your own words. On Google's free tier,
     Google may use it to improve its products. If your key's project has billing, the calls may cost you money.
-    When Google does not answer, the chain is told on this machine (its model, when it is there), else the rows themselves.</div>
+    When Google does not answer, the chain is told on this machine (its model, when it is there), else the rows themselves. Turn it on or off on Home.</div>
   <div class="note on1">This machine: its own model (Ollama, about 13 GB of GPU memory: the host); nothing leaves it. Where a device's
     config names OpenRouter, automatic uses its own model when it is there, else OpenRouter:
     <span class="warn">a chain then leaves the device</span> (the verbs, the domains and the rules' lines; never the person's own words),
@@ -227,7 +239,7 @@ class NinaNarrationSettingsCard extends HTMLElement {
 </ha-card>`;
     const q = (x) => this.root.querySelector(x);
     q(".save").addEventListener("click", async () => {
-      const r = await setNarration({ on: true, provider: this.root.querySelector("input[name=p]:checked")?.value || "auto",
+      const r = await setNarration({ provider: this.root.querySelector("input[name=p]:checked")?.value || "auto",
         local_model: q(".lm").value.trim(), remote_model: q(".rm").value.trim() });
       q(".saved").textContent = r.error ? "not saved: " + r.error : "saved";
       this.dirty = false;
@@ -251,7 +263,7 @@ class NinaNarrationSettingsCard extends HTMLElement {
     q(".gp").hidden = !st.google_allowed; q(".gn").hidden = !st.google_allowed; q(".on1").hidden = !!st.google_allowed;
     for (const sel of [".rp", "input[value=auto]", ".rm"]) { const el = q(sel); (el.closest("label") || el.closest(".row") || el).hidden = !st.remote_allowed; }
     q(".state").innerHTML = !st.available ? `<span class="warn">${esc(st.why || "no model")}</span>`
-      : `${st.on ? "telling" : "not chosen yet: choose where and save"}: ${esc(st.model)} ${st.using === "google" ? "at Google" : st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
+      : `${st.on ? "telling" : "off (its switch is on Home)"}: ${esc(st.model)} ${st.using === "google" ? "at Google" : st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
     if (this.dirty) return;
     const p = this.root.querySelector(`input[name=p][value="${st.provider || "auto"}"]`); if (p) p.checked = true;
     q(".lm").value = st.local_model || ""; q(".lm").placeholder = st.default_local || "gpt-oss:20b";
