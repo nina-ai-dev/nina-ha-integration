@@ -1218,6 +1218,7 @@ class NinaSetupCard extends NinaBase {
       this.act("setup_services", on.join(","));
     });
     q(".signin").addEventListener("click", async () => {
+      if (this.settling()) return; // a tap meant for the step before (the Pixel, build 58: her sign-in started unasked)
       if (window.NinaApp?.open) { // her app: the system browser, given the page once known (a blank one first would replace her own page)
         const r = await this.act("setup_signin");
         const u = this.v?.active?.signin?.url;
@@ -1234,6 +1235,7 @@ class NinaSetupCard extends NinaBase {
     q(".check").addEventListener("click", () => this.act("setup_check"));
     q(".back").addEventListener("click", () => this.act("setup_back")); // its page: Open the page (Google's pages cut the tab's name: a new tab each time)
     q(".next").addEventListener("click", () => {
+      if (this.settling()) return;
       const a = this.v?.active, manual = a?.current?.manual, ok = a?.result?.ok;
       go(manual ? "setup_done" : "setup_next", "", manual || ok ? this.page(1) : "");
     });
@@ -1299,6 +1301,7 @@ class NinaSetupCard extends NinaBase {
     const it = (this.v.integrations || []).find((x) => x.id === a.integration);
     return it?.pages?.[a.step + d] || "";
   }
+  settling() { return Date.now() < (this.settleUntil || 0); } // the step just changed: its Next and Sign in not yet
   async act(action, arg, wait) {
     const m = this.root.querySelector(".msg");
     if (wait) m.textContent = wait;
@@ -1367,6 +1370,8 @@ class NinaSetupCard extends NinaBase {
     if (!a) return;
     q(".gt").textContent = a.title;
     q(".gs").textContent = a.done ? "done" : `step ${a.step + 1} of ${a.of}`;
+    const key = `${a.integration}:${a.step}:${a.done}`; // a new step: its Next and Sign in wait a moment (a double tap's
+    if (key !== this.stepKey) { this.stepKey = key; this.settleUntil = Date.now() + 800; g.scrollIntoView?.({ block: "nearest" }); } // second)
     const c = a.done ? null : a.current; this.cur = c;
     for (const x of this.root.querySelectorAll(".in")) x.style.display = c && x.classList.contains(c.input) ? "" : "none";
     q(".stt").textContent = c ? c.title : (a.status?.ok ? "Set and working." : "Not complete.");
