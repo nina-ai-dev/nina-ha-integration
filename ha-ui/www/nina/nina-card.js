@@ -473,7 +473,7 @@ class NinaCard extends HTMLElement {
     if (beside) { this.guests[kind].tool = e.name; this.guests[kind].args = e.args || {}; hub.saveScreen(); return; }
     this.guestOpen(kind, sc);
   }
-  // explained: her explanation (the SAY line her narrate tool sent) on the card it opened, when it is still there
+  // explained: her explanation (the explanation event, as soon as it is ready) on the card her narrate tool opened, when it is still there
   explained(text) {
     const g = this.guests?.explain;
     if (!g?.asked || Date.now() - g.at > 3 * 60 * 1000) return;
@@ -1052,7 +1052,10 @@ class NinaCard extends HTMLElement {
     }
     // asleep, a voice is only a voice: "listening" from her name on (the user, 2026-12-01: the radio on, she seemed to
     // wake for half a second and sleep again; she had not heard her name)
-    this.state(!s.mind && !s.awake ? "asleep" : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : "asleep");
+    // asleep with the wake word off, the room's sound goes to Google's transcription to catch her name: said so (the
+    // maintainer, 2026-12-05)
+    const sleeping = s.ears === "cloud" ? "asleep · listening for her name through Google" : "asleep";
+    this.state(!s.mind && !s.awake ? sleeping : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : sleeping);
     this.holdShown();
   }
   // a terminal waiting for her (her panel's turns): its state and hint say so, with its place, the hold music playing

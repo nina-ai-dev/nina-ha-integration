@@ -98,10 +98,11 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     for (const e of evs) {
       const t = (e.at || 0) * 1000 || Date.now();
       if (e.ev === "turn") {
-        if (e.note || /^SAY: /.test(e.text || "")) continue; // a task's note, her narration: hers to say, not a bubble of the person's
+        if (e.note || /^SAY: /.test(e.text || "")) continue; // a task's note (and an older log's narration turn): not a bubble of the person's
         const x = String(e.text || "").replace(/^\((You were|You are)[^)]*\)\n/, "").trim();
         if (x) msgs.push({ cls: "user", text: x, t });
       } else if (e.ev === "reply_done" && String(e.said || "").trim()) msgs.push({ cls: "nina", text: e.said.trim(), t });
+      else if (e.ev === "explanation" && String(e.text || "").trim()) msgs.push({ cls: "nina", text: e.text.trim(), t });
     }
     this.msgs = msgs.slice(-50);
     this.emit();
@@ -183,9 +184,6 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
               const speaks = window.NinaApp ? window.NinaApp.get("voice") : !!this.prefs?.voice;
               if (!speaks) this.add("note", e.text.replace(/^NOTE \((\w+)\): /, ""));
             }
-            else if (/^SAY: /.test(e.text)) { // Nina's own words handed to her voice (a narration): shown as her reply, not as the person's;
-              this.cards.forEach((c) => c.explained?.(e.text.slice(5))); // her explanation, on the card her narrate tool opened
-            }
             else if (!e.typed_shown) {
               const t = e.text.replace(/^\((You were|You are)[^)]*\)\n/, "").trim(), last = this.msgs[this.msgs.length - 1];
               if (this.cur && t) { // heard as it was spoken: the turn's text settles it (her echo stripped, utterances joined)
@@ -205,7 +203,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
               } else if (t && this.bareRest(t)) { /* the words after her name: in her name's bubble already */
               } else if (t && !(last && last.cls === "user" && last.text === t && Date.now() - last.t < 5000)) this.add("user", t); // a typed line: shown already; empty: only her note
             }
-            if (!e.note && !/^SAY: /.test(e.text)) this.bare = null;
+            if (!e.note) this.bare = null;
             this.nina = null; this.said = ""; this.split = null; break;
           case "said":
             this.said += e.text;
@@ -215,6 +213,11 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
             this.quietTalk(e.said || this.said);
             if (!this.nina && e.said) this.add("nina", e.said); else if (this.nina) { this.nina.text = (e.said || this.said).trim(); this.emit(); }
             this.nina = null; this.said = ""; break;
+          case "explanation": // her explanation, ready: on the card her narrate tool opened and in the chat at once, read aloud
+            // by her second voice when the floor is free (or not at all: the screen keeps it)
+            this.cards.forEach((c) => c.explained?.(e.text || ""));
+            if (String(e.text || "").trim()) this.add("nina", e.text.trim());
+            break;
           case "prefs": this.prefs = e.prefs; this.emit(); break;
           case "persona":
             try { if (e.artwork) localStorage.setItem("nina.persona", e.artwork); } catch { /* no storage */ }
