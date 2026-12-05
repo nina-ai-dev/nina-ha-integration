@@ -207,12 +207,15 @@ class NinaNarrationSettingsCard extends HTMLElement {
 <ha-card>
   <div class="title">Narration</div>
   <div class="sub">what her domains did and why, told on her screen as it happens</div>
+  <div class="row"><span class="msg state"></span></div>
   <div class="row"><span class="k">where</span>
-    <label class="gp"><input type="radio" name="p" value="google"> remote: Google (Gemma) <span class="there tg"></span></label>
-    <label class="lp"><input type="radio" name="p" value="local"> this machine (Ollama) <span class="there tl"></span></label>
-    <label class="ap"><input type="radio" name="p" value="auto"> automatic</label>
-    <label class="rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="there tr"></span></label></div>
-  <div class="row"><span class="msg state"></span><span class="msg saved"></span></div>
+    <label><input type="radio" name="p" value="auto"> automatic</label>
+    <label class="lp"><input type="radio" name="p" value="local"> this machine <span class="there tl"></span></label>
+    <label class="rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="there tr"></span></label>
+    <label class="gp"><input type="radio" name="p" value="google"> Google (Gemma) <span class="there tg"></span></label></div>
+  <div class="row"><span class="k">local model</span><input type="text" class="lm" placeholder="gpt-oss:20b"></div>
+  <div class="row"><span class="k">OpenRouter</span><input type="text" class="rm" placeholder="openai/gpt-oss-20b"></div>
+  <div class="row"><button class="save">Save</button><span class="msg saved"></span></div>
   <div class="note gn" hidden>Google: Gemma, with your own Gemini key. <span class="warn">What her rules did then goes to Google</span>:
     the requests' kinds, the domains and the rules' lines, about your home, but never your own words. On Google's free tier,
     Google may use it to improve its products. If your key's project has billing, the calls may cost you money.
@@ -223,11 +226,14 @@ class NinaNarrationSettingsCard extends HTMLElement {
     one paid call each, and its sentence is marked OpenRouter.</div>
 </ha-card>`;
     const q = (x) => this.root.querySelector(x);
-    // a choice is where it runs, at once (the user, 2026-12-05: no on switch, only remote Gemma or this machine)
-    this.root.querySelectorAll("input[name=p]").forEach((i) => i.addEventListener("change", async () => {
-      const r = await setNarration({ on: true, provider: i.value });
-      q(".saved").textContent = r.error ? "not changed: " + r.error : "";
-    }));
+    q(".save").addEventListener("click", async () => {
+      const r = await setNarration({ on: true, provider: this.root.querySelector("input[name=p]:checked")?.value || "auto",
+        local_model: q(".lm").value.trim(), remote_model: q(".rm").value.trim() });
+      q(".saved").textContent = r.error ? "not saved: " + r.error : "saved";
+      this.dirty = false;
+      setTimeout(() => (q(".saved").textContent = ""), 3000);
+    });
+    this.root.querySelectorAll("input").forEach((i) => i.addEventListener("input", () => (this.dirty = true)));
   }
   connectedCallback() {
     if (this.listening) return;
@@ -243,10 +249,13 @@ class NinaNarrationSettingsCard extends HTMLElement {
     // OpenRouter only where this device's config names it (the tablet, the phone): elsewhere not offered
     q(".tg").textContent = st.google_there ? "key set" : "no key"; q(".tg").classList.toggle("yes", !!st.google_there);
     q(".gp").hidden = !st.google_allowed; q(".gn").hidden = !st.google_allowed; q(".on1").hidden = !!st.google_allowed;
-    for (const sel of [".rp", ".ap"]) q(sel).hidden = !st.remote_allowed;
+    for (const sel of [".rp", "input[value=auto]", ".rm"]) { const el = q(sel); (el.closest("label") || el.closest(".row") || el).hidden = !st.remote_allowed; }
     q(".state").innerHTML = !st.available ? `<span class="warn">${esc(st.why || "no model")}</span>`
-      : `${st.on ? "telling" : "not chosen yet"}: ${esc(st.model)} ${st.using === "google" ? "at Google" : st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
-    const p = this.root.querySelector(`input[name=p][value="${st.provider || "local"}"]`); if (p && st.on) p.checked = true;
+      : `${st.on ? "telling" : "not chosen yet: choose where and save"}: ${esc(st.model)} ${st.using === "google" ? "at Google" : st.using === "openrouter" ? "through OpenRouter" : "on this machine"}`;
+    if (this.dirty) return;
+    const p = this.root.querySelector(`input[name=p][value="${st.provider || "auto"}"]`); if (p) p.checked = true;
+    q(".lm").value = st.local_model || ""; q(".lm").placeholder = st.default_local || "gpt-oss:20b";
+    q(".rm").value = st.remote_model || ""; q(".rm").placeholder = st.default_remote || "openai/gpt-oss-20b";
   }
   getCardSize() { return 4; }
 }
@@ -254,5 +263,5 @@ if (!customElements.get("nina-narration-settings-card")) customElements.define("
 
 if (!customElements.get("nina-narration-card")) customElements.define("nina-narration-card", NinaNarrationCard);
 window.customCards = window.customCards || [];
-window.customCards.push({ type: "nina-narration-settings-card", name: "Nina's narration settings", description: "Where her narration runs: remote Google Gemma, or this machine's model." });
+window.customCards.push({ type: "nina-narration-settings-card", name: "Nina's narration settings", description: "Where her narration runs and its models: this machine's, OpenRouter or Google's Gemma." });
 window.customCards.push({ type: "nina-narration-card", name: "Nina's narration", description: "What I am doing and why: her domain models' chains told as they happen, each opening to its rules and trace rows." });

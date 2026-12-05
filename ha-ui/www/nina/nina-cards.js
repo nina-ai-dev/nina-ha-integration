@@ -1396,54 +1396,98 @@ class NinaSetupCard extends NinaBase {
 }
 
 // ---- her task models: where her tasks (and her WhatsApp answers) think (2026-11-26; the user, 2026-12-05) ----
-// A choice, like her narration's: remote, the Gemini models of her config in its order (a busy or silent one, 45 s,
-// hands over to the next: the de-escalation), or this machine, its Ollama model (gpt-oss:20b). A choice is saved at
-// once (her settings' task_models). Only models with a key in her config are offered.
+// Remote or this machine, like her narration. Remote: the Gemini models of her config, each on or off and moved up or
+// down; the first on is tried first, a busy or silent one (45 s) hands over to the next (the de-escalation). This
+// machine: one Ollama model, by name (gpt-oss:20b). Saved with her settings (task_models).
 class NinaModelsCard extends NinaBase {
   get css() {
     return `
-      .ch { display: flex; flex-direction: column; gap: 6px; }
-      .ch label { display: flex; align-items: center; gap: 8px; font-size: .92em; cursor: pointer; }
-      .ch label.no { opacity: .5; cursor: default; }
-      .ch input { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; accent-color: #d97757; }
-      .chain { font-size: .8em; color: rgba(255,255,255,.6); margin-left: 24px; }`;
+      .ml { background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 8px; }
+      .m { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: .92em; }
+      .m input { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; accent-color: #d97757; }
+      .m .n { flex: 1; } .m .p { color: rgba(255,255,255,.6); font-size: .85em; }
+      .m button { flex: none; width: 30px; height: 26px; padding: 0; } .m.off .n { opacity: .5; }
+      .where { display: flex; gap: 16px; align-items: center; margin: 2px 0 8px; font-size: .92em; }
+      .where label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+      .where input { accent-color: #d97757; width: 16px; height: 16px; margin: 0; }
+      .lm { display: flex; gap: 8px; align-items: center; font-size: .9em; } .lm input { flex: 1; min-width: 0; }
+      [hidden] { display: none !important; }`;
   }
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    const el = this.frame("explain", 2, "mdi:brain", "Her models", "where her tasks think");
-    el.innerHTML = `<div class="ch">
-        <label class="rl"><input type="radio" name="m" value="remote"> remote: Gemini</label><div class="chain rc"></div>
-        <label class="ll"><input type="radio" name="m" value="local"> this machine (Ollama)</label><div class="chain lc"></div></div>
-      <div class="row"><span class="note msg"></span></div>
-      <div class="note">Her tasks and her WhatsApp answers. Remote starts on the first Gemini model; a busy or silent one (45 s) hands over to the next. This machine: nothing leaves it.</div>`;
-    this.root.querySelectorAll("input[name=m]").forEach((i) => i.addEventListener("change", () => this.choose(i.value)));
+    const el = this.frame("explain", 2, "mdi:brain", "Her models", "where her tasks think, and with which models");
+    el.innerHTML = `<div class="where"><span class="note">where</span>
+        <label><input type="radio" name="w" value="remote"> remote: Gemini</label>
+        <label><input type="radio" name="w" value="local"> this machine (Ollama)</label></div>
+      <div class="ml"></div>
+      <div class="lm" hidden><span class="note">local model</span><input class="lmn" list="nina-local-models" placeholder="gpt-oss:20b" autocomplete="off" spellcheck="false"><datalist id="nina-local-models"></datalist></div>
+      <div class="row"><button class="save">Save</button><span class="note msg"></span></div>
+      <div class="note">Her tasks and her WhatsApp answers. Remote starts on the first Gemini model that is on; a busy or silent one (45 s) hands over to the next. This machine: its Ollama model, nothing leaves it.</div>`;
+    const q = (x) => this.root.querySelector(x);
+    this.root.querySelectorAll("input[name=w]").forEach((i) => i.addEventListener("change", () => { this.where = i.value; this.dirty = true; this.show(); }));
+    q(".lmn").addEventListener("input", () => (this.dirty = true));
+    q(".save").addEventListener("click", () => this.save());
   }
   connectedCallback() {
     if (this.listening) return;
     this.listening = true;
-    api("/api/state").then((s) => this.take(s.facts?.settings)).catch(() => (this.root.querySelector(".msg").textContent = "her panel is not reachable"));
+    api("/api/state").then((s) => this.take(s.facts?.settings)).catch(() => (this.root.querySelector(".ml").textContent = "her panel is not reachable"));
     stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings") this.take(e); });
   }
-  async choose(which) {
-    const msg = this.root.querySelector(".msg"), ids = which === "local" ? this.local : this.remote;
-    if (!ids?.length) { msg.textContent = which === "local" ? "no local model in her config" : "no Gemini model in her config"; return; }
+  async save() {
+    const msg = this.root.querySelector(".msg");
+    let ids;
+    if (this.where === "local") {
+      const m = this.root.querySelector(".lmn").value.trim() || this.root.querySelector(".lmn").placeholder;
+      ids = ["ollama/" + m.replace(/^ollama\//, "")];
+    } else {
+      ids = this.rows.filter((r) => r.on).map((r) => r.id);
+      if (!ids.length) { msg.textContent = "at least one model on"; return; }
+    }
     const r = await api("/api/do", { action: "task_models", arg: ids.join(", ") });
-    msg.textContent = r.error ? "not changed: " + r.error : "";
+    msg.textContent = r.error ? "not saved: " + r.error : "saved";
+    this.dirty = false;
+    setTimeout(() => (msg.textContent = ""), 3000);
   }
   take(st) {
-    const tm = st?.task_models, q = (x) => this.root.querySelector(x);
-    if (!tm) { if (st) q(".msg").textContent = "no task runner in her config"; return; }
-    const all = tm.all || [], active = tm.active || [];
+    const tm = st?.task_models;
+    if (!tm) { if (st) this.root.querySelector(".ml").textContent = "no task runner in her config"; return; }
+    if (this.dirty) return;
     const local = (id) => id.startsWith("ollama/");
-    this.local = all.filter(local); this.remote = all.filter((id) => !local(id));
-    const name = (id) => id.split("/").slice(1).join("/");
-    q(".rc").textContent = this.remote.map(name).join(" → "); q(".lc").textContent = this.local.map(name).join(" → ");
-    q(".rl").classList.toggle("no", !this.remote.length); q(".ll").classList.toggle("no", !this.local.length);
-    q("input[value=remote]").disabled = !this.remote.length; q("input[value=local]").disabled = !this.local.length;
-    const now = active.length && active.every(local) ? "local" : active.length && !active.some(local) ? "remote" : "";
-    this.root.querySelectorAll("input[name=m]").forEach((i) => (i.checked = i.value === now));
-    q(".msg").textContent = now ? "" : active.length ? `now: ${active.map(name).join(" → ")} (both: choose one)` : "";
+    const active = tm.active || [], all = tm.all || [];
+    const remoteOn = active.filter((id) => !local(id)), remoteAll = all.filter((id) => !local(id));
+    this.rows = [...remoteOn.map((id) => ({ id, on: true })), ...remoteAll.filter((id) => !remoteOn.includes(id)).map((id) => ({ id, on: false }))];
+    const locals = [...new Set([...all, ...active].filter(local).map((id) => id.slice(7)))];
+    this.root.querySelector("datalist").replaceChildren(...locals.map((m) => Object.assign(document.createElement("option"), { value: m })));
+    const lmn = this.root.querySelector(".lmn");
+    lmn.placeholder = locals[0] || "gpt-oss:20b";
+    lmn.value = active.length && local(active[0]) ? active[0].slice(7) : "";
+    this.where = active.length && local(active[0]) ? "local" : "remote"; // where her tasks start now
+    this.show();
+  }
+  show() {
+    this.root.querySelectorAll("input[name=w]").forEach((i) => (i.checked = i.value === this.where));
+    this.root.querySelector(".ml").hidden = this.where !== "remote";
+    this.root.querySelector(".lm").hidden = this.where !== "local";
+    if (this.where === "remote") this.list();
+  }
+  list() {
+    const box = this.root.querySelector(".ml");
+    box.replaceChildren();
+    this.rows.forEach((r, i) => {
+      const row = document.createElement("div"); row.className = "m" + (r.on ? "" : " off");
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = r.on;
+      cb.addEventListener("change", () => { r.on = cb.checked; this.dirty = true; this.list(); });
+      const [prov, ...rest] = r.id.split("/");
+      const n = document.createElement("span"); n.className = "n"; n.textContent = rest.join("/") + " ";
+      const p = document.createElement("span"); p.className = "p"; p.textContent = prov; n.appendChild(p);
+      const up = document.createElement("button"); up.className = "ghost"; up.textContent = "↑"; up.disabled = i === 0;
+      up.addEventListener("click", () => { [this.rows[i - 1], this.rows[i]] = [this.rows[i], this.rows[i - 1]]; this.dirty = true; this.list(); });
+      const dn = document.createElement("button"); dn.className = "ghost"; dn.textContent = "↓"; dn.disabled = i === this.rows.length - 1;
+      dn.addEventListener("click", () => { [this.rows[i + 1], this.rows[i]] = [this.rows[i], this.rows[i + 1]]; this.dirty = true; this.list(); });
+      row.append(cb, n, up, dn); box.appendChild(row);
+    });
   }
 }
 
@@ -1526,7 +1570,9 @@ class NinaPluginsCard extends NinaBase {
     this.css = `.mk { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: .9em; }
       .mk .n { flex: 1; min-width: 0; } .mk .n div { font-size: .8em; color: rgba(255,255,255,.65); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .pl { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
-      .pl .what { flex: 1; min-width: 0; } .pl .what div { font-size: .85em; color: rgba(255,255,255,.78); }
+      .pl .what { flex: 1 1 100%; min-width: 0; } .pl .what div { font-size: .85em; color: rgba(255,255,255,.78); }
+      /* its name and state, its description, then its buttons on a line of their own (the user, 2026-12-05: the
+         buttons beside it squeezed the description into a narrow column, the card three screens tall) */
       .pl button { padding: 6px 14px; } .pl { flex-wrap: wrap; } .add { display: flex; gap: 8px; margin-top: 10px; } .add input { flex: 1; min-width: 0; }
       h4 { margin: 12px 0 4px; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }
       .set { padding: 8px 0 10px; border-bottom: 1px solid rgba(255,255,255,.1); } .set > b { display: block; margin-bottom: 6px; }
