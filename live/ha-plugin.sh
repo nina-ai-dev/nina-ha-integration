@@ -18,7 +18,14 @@ HA_TOKEN_FILE=${HA_TOKEN_FILE:-$HOME/.config/fsttm/hass.token}
 GLOW_SCRIPT=${GLOW_SCRIPT-}   # none: no Alexa (the user, 2026-12-04); a machine with a glow light names its script
 PERSONA_SENSOR=${PERSONA_SENSOR-sensor.nina_persona}
 CONFIG_MCP=${CONFIG_MCP-http://127.0.0.1:8086/mcp}
-GOWORK=off CGO_ENABLED=0 go build -o bin/nina-plugin github.com/nina-ai-dev/nina-live/cmd/nina-plugin   # as acasa pins nina-live
+# her plugin store's tool from the nina-live checkout bin/nina is built from (live/build.sh), so the two agree on what
+# a plugin is (2026-12-05: the pinned one predated plugins as WASM modules and fetched no module); else as acasa pins it
+R=${REPO_ROOT:-$(cd .. && pwd)}
+if [ -f "$R/nina-live/go.mod" ]; then
+  (cd "$R/nina-live" && GOWORK=off CGO_ENABLED=0 GOFLAGS=-mod=mod go build -o "$OLDPWD/bin/nina-plugin" ./cmd/nina-plugin)
+else
+  GOWORK=off CGO_ENABLED=0 go build -o bin/nina-plugin github.com/nina-ai-dev/nina-live/cmd/nina-plugin
+fi
 NP=(bin/nina-plugin ${NINA_PLUGIN_STORE:+-root "$NINA_PLUGIN_STORE"})   # her plugin store (default ~/.local/share/nina/plugins)
 "${NP[@]}" marketplace update >/dev/null
 if "${NP[@]}" list | grep -q '^home-assistant '; then "${NP[@]}" update home-assistant; else "${NP[@]}" install home-assistant@nina-plugins; fi
