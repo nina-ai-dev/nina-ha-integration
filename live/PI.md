@@ -48,7 +48,7 @@ holds the lock (that leaves the session locked and black: then `sudo systemctl r
 
 ## 3. Her music (MPD)
 
-Her music domain (her rules: "play some jazz", "stop", the radio ducked under her voice) plays on the host's MPD, a
+Her music domain (her rules: "play some jazz", "stop"; the radio paused while the person and she talk) plays on the host's MPD, a
 user service; no Home Assistant between. Without it she has no player, and a music request goes nowhere.
 
 ```sh
@@ -56,7 +56,7 @@ curl -fsSL https://raw.githubusercontent.com/nina-ai-dev/nina-ha-integration/mai
 ```
 
 It installs `mpd` and `mpc`, puts `live/mpd.conf` in `~/.config/mpd/` (its output PulseAudio's default sink, its
-mixer the stream's volume so her duck is heard at once), and starts `mpd` for the user (linger on). In
+mixer the stream's volume so a change is heard at once; paused and resumed for her hush), and starts `mpd` for the user (linger on). In
 `~/nina-data/nina.yaml`: `music: {mpd: 127.0.0.1:6600, curve: pulse, ...}`. `mpc status` says what plays.
 
 ## 4. The radar (if the machine has one)

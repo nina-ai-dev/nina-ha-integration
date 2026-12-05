@@ -34,6 +34,7 @@ const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
 import { hub, remote } from "./nina-presenter.js";
+import { youTube, mediaElements } from "./nina-hush.js";
 const ASSETS = new URL(".", import.meta.url).pathname;
 
 class NinaCard extends HTMLElement {
@@ -460,7 +461,11 @@ class NinaCard extends HTMLElement {
       // each tool's card in a slot of its own (its scene's), docking to its glyph: the breadcrumbs of what was looked at
       // (the user, 2026-12-02); the weather's with the forecast graph under her words
       const key = scene;
-      this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now(),
+      // her narrate tool's result is an instruction to her voice ("say only: Let me look at what I did"), never the card's
+      // words (the Pixel, 2026-12-05: the card kept it, and her screen with it): its card waits for her explanation
+      const asked = e.name === "narrate";
+      this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: asked ? "what I did, and why" : "",
+        text: asked ? "Looking at what I did…" : e.result?.text || "", at: Date.now(), asked,
         graph: scene === "weather", tool: e.name, args: e.args || {} }; // its tool: the page that shows it beside her
       if (beside) { this.openGuest = key; hub.saveScreen(); return; }
       this.guestOpen(key, sc);
@@ -468,6 +473,14 @@ class NinaCard extends HTMLElement {
     }
     if (beside) { this.guests[kind].tool = e.name; this.guests[kind].args = e.args || {}; hub.saveScreen(); return; }
     this.guestOpen(kind, sc);
+  }
+  // explained: her explanation (the explanation event, as soon as it is ready) on the card her narrate tool opened, when it is still there
+  explained(text) {
+    const g = this.guests?.explain;
+    if (!g?.asked || Date.now() - g.at > 3 * 60 * 1000) return;
+    g.text = text.trim();
+    if (this.openGuest === "explain") { this.guestBody(); this.guestTouch(); }
+    hub.saveScreen?.();
   }
   guestOpen(key, sc) {
     const shell = window.__ninaShell, g0 = this.guests?.[key];
@@ -508,7 +521,15 @@ class NinaCard extends HTMLElement {
       body.querySelector(".v").textContent = g.station;
       body.querySelector(".t").textContent = g.station;
       body.querySelector(".stop").addEventListener("click", (ev) => { ev.stopPropagation(); this.stopRadio(); this.guestEnd("music"); });
-      body.querySelector(".another").addEventListener("click", (ev) => { ev.stopPropagation(); this.guestTouch(); this.api("/api/do", { action: "type", arg: "Another station, please." }).catch(() => {}); });
+      // another station: her music host's next station, directly (the maintainer, 2026-12-05: not through her voice: no
+      // chat bubble, no reply); the radio's own ■ stops the player directly too (stopRadio)
+      body.querySelector(".another").addEventListener("click", (ev) => {
+        ev.stopPropagation(); this.guestTouch();
+        const b = ev.currentTarget; b.disabled = true;
+        this.api("/api/do", { action: "music", arg: "next" })
+          .then((r) => { b.title = r?.error ? `Another station: ${r.error}` : "Another station"; })
+          .catch(() => {}).finally(() => (b.disabled = false));
+      });
     } else if (g.kind === "timers") {
       body.innerHTML = `<div class="gpanel"><span class="k"></span><span class="v"></span></div>`;
       body.querySelector(".k").textContent = g.alarm ? "rings at " + new Date(g.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "time left";
@@ -609,7 +630,8 @@ class NinaCard extends HTMLElement {
   // search's videos, a playlist; photos: an album, from her own Google albums through album_photos, or
   // her scenes where there are none). It docks only when asked (the chevron, a swipe right, another card
   // opening): it is watched, not glanced at. Docked, a video plays on and a slideshow holds; × closes it.
-  // Her voice, the person speaking, and her heeding (her name heard, awake) duck the video to a quarter, as the radio is ducked.
+  // While the person and she talk the video is paused (her panel's hush; the presenter's keeper, nina-hush.js), and it
+  // plays on when she sleeps, unless the person paused, skipped or closed it meanwhile.
   stageIcon() {
     if (this.stg?.what === "weather") return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 19z"/></svg>';
     return this.stg?.what === "videos"
@@ -634,7 +656,7 @@ class NinaCard extends HTMLElement {
   stageOpen(what, o) {
     this.stageEnd(true);
     if (this.openGuest) this.guestMin();
-    const st = this.stg = { what, o, playing: true, muted: false, vol: 70, duck: false, min: false, at: Date.now() };
+    const st = this.stg = { what, o, playing: true, muted: false, vol: 70, min: false, at: Date.now() };
     const q = (x) => this.root.querySelector(x), body = q(".sbody");
     q(".stage .gicon").innerHTML = this.stageIcon();
     q(".stage .gtitle").textContent = o.title || ({ videos: "Videos", weather: "Weather" })[what] || "Photos";
@@ -721,6 +743,7 @@ class NinaCard extends HTMLElement {
   }
   stageAct(f) {
     const st = this.stg; if (!st) return;
+    hub.keeper().touched(st); // the person's (a control, or her screen tool asked): what the hush paused is theirs now
     if (st.what === "videos") {
       if (f === "prev") st.cmd?.("previousVideo");
       else if (f === "next") st.cmd?.("nextVideo");
@@ -738,16 +761,17 @@ class NinaCard extends HTMLElement {
       ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>'
       : '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 5v14l12-7z"/></svg>';
   }
-  stageDuck(s) { // a quarter of the video's volume while she speaks, or the person speaks to her
-    const st = this.stg; if (!st || st.what !== "videos" || !s) return;
-    const d = !!(s.heeding || s.speaking || s.replying || (s.awake && String(s.floor || "").startsWith("USER"))); // heeding: her name heard, awake (the user, 2026-11-30: down while she is awake)
-    if (d !== st.duck) { st.duck = d; this.stageVolume(); }
+  // stagePlayers: what of the stage plays, for the hush (the presenter's keeper k): its YouTube player, any media element
+  stagePlayers(k) {
+    const st = this.stg; if (!st) return [];
+    const els = mediaElements(this.root?.querySelector(".sbody"), k);
+    return st.what === "videos" && st.cmd ? [youTube(st, st.cmd, () => !!st.playing, () => this.stg === st), ...els] : els;
   }
   // stageAudio: whether this stage's video is heard, told to her panel (stage_audio "SCREEN on|off", again every 30 s
   // while on): one sound at a time is her music rules' (they pause the radio for it and bring it back after, nina-cards.js
   // does the same on a wide screen). A Nina without the action: the app's radio stopped here, as before.
   stageAudio(gone) {
-    const st = this.stg, on = !gone && !!st && st.what === "videos" && !!st.playing;
+    const st = this.stg, on = !gone && !!st && st.what === "videos" && (!!st.playing || hub.keeper().holds(st)); // held by the hush: still its program
     this.sid ||= "f" + Math.random().toString(36).slice(2, 8);
     if (on === !!this.heard) return;
     this.heard = on;
@@ -761,7 +785,7 @@ class NinaCard extends HTMLElement {
   stageAudioFallback() { if (this.heard && window.NinaApp?.get("radio")) { window.NinaApp.set("radio", false); this.guestEnd("music"); } }
   stageVolume() {
     const st = this.stg; if (!st?.cmd) return;
-    st.cmd("unMute"); st.cmd("setVolume", [Math.round(st.duck ? st.vol / 4 : st.vol)]);
+    st.cmd("unMute"); st.cmd("setVolume", [Math.round(st.vol)]);
   }
   stageShow() { // open: over her lower half (the right half on its side)
     const st = this.stg; if (!st) return;
@@ -1040,7 +1064,10 @@ class NinaCard extends HTMLElement {
     }
     // asleep, a voice is only a voice: "listening" from her name on (the user, 2026-12-01: the radio on, she seemed to
     // wake for half a second and sleep again; she had not heard her name)
-    this.state(!s.mind && !s.awake ? "asleep" : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : "asleep");
+    // asleep with the wake word off, the room's sound goes to Google's transcription to catch her name: said so (the
+    // maintainer, 2026-12-05)
+    const sleeping = s.ears === "cloud" ? "asleep · listening for her name through Google" : "asleep";
+    this.state(!s.mind && !s.awake ? sleeping : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : sleeping);
     this.holdShown();
   }
   // a terminal waiting for her (her panel's turns): its state and hint say so, with its place, the hold music playing

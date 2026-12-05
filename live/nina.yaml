@@ -42,9 +42,9 @@ search:                                   # web_search (nina-live websearch/), a
 
 music:                                    # one knob for the radio and her voice (the user, 2026-11-25): the music set
   top: -19                                # in dB from her voice's level; top: the stream at 100 % on the speakers' feed
-  under: 10                               # (dBFS RMS, measured); while anyone talks, the music this many dB under her
+                                          # (dBFS RMS, measured); while the person and she talk it is stopped (the hush)
   curve: pulse                            # MPD's mixer_type hardware: the volume at PulseAudio's mix, heard at once (the
-                                          # software mixer's lagged her duck by ~1 s: its output buffer)
+                                          # software mixer's lagged a change by ~1 s: its output buffer)
   languages: [english]                    # the stations' languages, asked first (Radio Browser's; 2026-11-26)
 
 # whatsapp: the communication plugin's own process now (live/plugins.sh; the user, 2026-12-04): its defaults are what

@@ -9,6 +9,8 @@
 //           the weather), for her screen's card (config shared: her shell's)
 //   remote  this device's own microphone and speaker (a screen away from her: the place, never the layout)
 
+import { hushKeeper } from "./nina-hush.js";
+
 export const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
   const t = new EventTarget();
   const open = () => {
@@ -26,6 +28,15 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
   persona: null, // Nina's persona now (her temperament: the panel's persona events)
   surprises: null, // {unseen, open}: surprises she has not told about; the domains' records still open
   cue(what) { this.cards.forEach((c) => c.scene?.(what)); }, // a tool, a new persona, a surprise: its scene (scenes.json), where the card shows scenes
+  // what this screen plays stops while the person and she talk (her panel's hush), and goes on when she sleeps
+  // (continue): the cards' stage players, one keeper for the page (nina-hush.js)
+  keeper() { return (this.hushK ||= hushKeeper()); },
+  hushEv(on) {
+    const k = this.keeper();
+    if (on) k.hush([...this.cards].flatMap((c) => c.stagePlayers?.(k) || []));
+    else k.continue();
+    this.cards.forEach((c) => c.stageAudio?.()); // a video held by the hush is still the screen's program: its sound counts
+  },
   talkUntil: 0, // with her voice off: her face "speaks" her text reply until then (as long as saying it would take)
   quietTalk(text) { if (this.prefs && this.prefs.voice === false && text) this.talkUntil = Math.max(this.talkUntil, Date.now() + Math.min(20000, 600 + text.length * 65)); },
   // one render per frame at most, and at most ~8 a second while her words stream (each render rebuilds
@@ -98,10 +109,11 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     for (const e of evs) {
       const t = (e.at || 0) * 1000 || Date.now();
       if (e.ev === "turn") {
-        if (e.note || /^SAY: /.test(e.text || "")) continue; // a task's note, her narration: hers to say, not a bubble of the person's
+        if (e.note || /^SAY: /.test(e.text || "")) continue; // a task's note (and an older log's narration turn): not a bubble of the person's
         const x = String(e.text || "").replace(/^\((You were|You are)[^)]*\)\n/, "").trim();
         if (x) msgs.push({ cls: "user", text: x, t });
       } else if (e.ev === "reply_done" && String(e.said || "").trim()) msgs.push({ cls: "nina", text: e.said.trim(), t });
+      else if (e.ev === "explanation" && String(e.text || "").trim()) msgs.push({ cls: "nina", text: e.text.trim(), t });
     }
     this.msgs = msgs.slice(-50);
     this.emit();
@@ -137,7 +149,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     fetch(panel + "/api/conversation").then((r) => r.json()).then((evs) => { if (!this.msgs.length && Array.isArray(evs)) this.history(evs); }).catch(() => {});
     {
       const es = stream;
-      es.addEventListener("status", (m) => { this.status = JSON.parse(m.data); this.cards.forEach((c) => c.stageDuck?.(this.status)); this.emit(); });
+      es.addEventListener("status", (m) => { this.status = JSON.parse(m.data); this.emit(); });
       es.addEventListener("ev", (m) => {
         const e = JSON.parse(m.data);
         switch (e.ev) {
@@ -148,6 +160,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
                 e.state === "expired" ? "the photo picker expired: ask again" : "the photos were not added: " + (e.error || e.state) };
             this.emit(); break;
           case "typed": this.add("user", e.text); break;
+          case "hush": case "continue": this.hushEv(e.ev === "hush"); break;
           case "bare_name": this.bare = e.seq; this.bareText = null; break;
           case "vad_start": if (e.tentative) this.tent.add(e.seq); else { this.listening = e.seq; this.emit(); } break;
           case "vad_end": if (this.listening === e.seq) setTimeout(() => { if (this.listening === e.seq) { this.listening = null; this.emit(); } }, 2500); break;
@@ -183,7 +196,6 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
               const speaks = window.NinaApp ? window.NinaApp.get("voice") : !!this.prefs?.voice;
               if (!speaks) this.add("note", e.text.replace(/^NOTE \((\w+)\): /, ""));
             }
-            else if (/^SAY: /.test(e.text)) { /* Nina's own words handed to her voice (a narration): shown as her reply, not as the person's */ }
             else if (!e.typed_shown) {
               const t = e.text.replace(/^\((You were|You are)[^)]*\)\n/, "").trim(), last = this.msgs[this.msgs.length - 1];
               if (this.cur && t) { // heard as it was spoken: the turn's text settles it (her echo stripped, utterances joined)
@@ -203,7 +215,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
               } else if (t && this.bareRest(t)) { /* the words after her name: in her name's bubble already */
               } else if (t && !(last && last.cls === "user" && last.text === t && Date.now() - last.t < 5000)) this.add("user", t); // a typed line: shown already; empty: only her note
             }
-            if (!e.note && !/^SAY: /.test(e.text)) this.bare = null;
+            if (!e.note) this.bare = null;
             this.nina = null; this.said = ""; this.split = null; break;
           case "said":
             this.said += e.text;
@@ -213,6 +225,11 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
             this.quietTalk(e.said || this.said);
             if (!this.nina && e.said) this.add("nina", e.said); else if (this.nina) { this.nina.text = (e.said || this.said).trim(); this.emit(); }
             this.nina = null; this.said = ""; break;
+          case "explanation": // her explanation, ready: on the card her narrate tool opened and in the chat at once, read aloud
+            // by her second voice when the floor is free (or not at all: the screen keeps it)
+            this.cards.forEach((c) => c.explained?.(e.text || ""));
+            if (String(e.text || "").trim()) this.add("nina", e.text.trim());
+            break;
           case "prefs": this.prefs = e.prefs; this.emit(); break;
           case "persona":
             try { if (e.artwork) localStorage.setItem("nina.persona", e.artwork); } catch { /* no storage */ }

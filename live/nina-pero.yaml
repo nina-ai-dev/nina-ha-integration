@@ -48,7 +48,6 @@ agenda: # hers is the office account's Google calendar; the tasks are its Google
 
 music: # one knob for the radio and her voice (as at home; her level is not calibrated here yet)
   top: -19
-  under: 10
   curve: pulse
   languages: [english] # the stations' languages here, asked first (Radio Browser's; add romanian etc.); 2026-11-26: "news" had found a French station
 

@@ -13,6 +13,7 @@
 //   type: custom:nina-bubble-card       her sound bubble: the one sound knob (her voice and the music), as a space
 //                                       in the room; the distance calibration's points (room: 5, metres wide)
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
+import { hushKeeper, youTube, mediaElements } from "./nina-hush.js";
 const ASSETS = new URL(".", import.meta.url).pathname;
 const PANEL = (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
 // every answer read as text, then JSON; an error comes as {error} (a plain-text one was "Unexpected token…
@@ -457,10 +458,11 @@ class NinaVideoCard extends HTMLElement {
       </div></ha-card>`;
     this.root.querySelector("ha-card").style.setProperty("--h", this.c.height);
     const fr = this.root.querySelector("iframe");
-    const cmd = (func, args = []) => fr.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+    const cmd = this.cmd = (func, args = []) => fr.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
     fr.addEventListener("load", () => fr.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"));
     this.root.querySelectorAll(".ctl button").forEach((b) => b.addEventListener("click", () => {
       const f = b.dataset.f;
+      if (f !== "mute") Stage.keeper().touched(this); // the person's: what the hush paused is theirs now
       if (f === "play") cmd(this.playing ? "pauseVideo" : "playVideo");
       else if (f === "mute") cmd(this.muted ? "unMute" : "mute"), this.show(undefined, !this.muted);
       else if (f === "close") this.close();
@@ -483,8 +485,8 @@ class NinaVideoCard extends HTMLElement {
     history.pushState(null, "", home);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
-  connectedCallback() { window.addEventListener("message", this.onMsg); }
-  disconnectedCallback() { window.removeEventListener("message", this.onMsg); }
+  connectedCallback() { window.addEventListener("message", this.onMsg); Stage.players.add(this); } // paused by the hush too (Stage.hushEv)
+  disconnectedCallback() { window.removeEventListener("message", this.onMsg); Stage.players.delete(this); }
   set hass(h) {}
   getCardSize() { return 6; }
 }
@@ -495,8 +497,8 @@ class NinaVideoCard extends HTMLElement {
 // large (more room than a card) or shrunk to a corner, closed with its ✕. It opens when she is asked
 // (her tool "screen": show videos, photos, or close) or from its launchers, a slim row in her right
 // column. Videos: YouTube's player with its own controls (previous, play, next, a volume slider,
-// mute), ducked under her voice and under the person speaking to her, as the radio is; the radio
-// paused while one plays. Photos: the gallery (nina-photos-card) with previous, pause, next. While a
+// mute), paused while the person and she talk (her panel's hush) and played on when she sleeps
+// (continue; nina-hush.js), as the radio is; the radio paused while one plays. Photos: the gallery (nina-photos-card) with previous, pause, next. While a
 // video plays the screen stays awake (Firefox holds it); closed, nothing does.
 //
 //   type: custom:nina-stage-card
@@ -525,7 +527,20 @@ const stageStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => 
 })());
 
 const Stage = window.__ninaStage ||= {
-  conf: null, el: null, what: null, big: true, vol: 60, duck: false,
+  conf: null, el: null, what: null, big: true, vol: 60,
+  players: new Set(), // the video cards on this page (nina-video-card): paused by the hush too
+  keeper() { return (this.hushK ||= hushKeeper()); },
+  // hushEv: her panel's hush (on) and continue: what plays on this page paused, then played on (nina-hush.js)
+  hushEv(on) {
+    const k = this.keeper();
+    if (on) {
+      const el = this.el, ps = [...this.players].map((c) => c.cmd && youTube(c, c.cmd, () => !!c.playing, () => c.isConnected));
+      if (el && this.what === "videos" && this.cmd) ps.push(youTube(el, this.cmd, () => !!this.playing, () => this.el === el && this.what === "videos"));
+      if (this.root) ps.push(...mediaElements(this.root.querySelector(".body"), k));
+      k.hush(ps);
+    } else k.continue();
+    this.audio();
+  },
   sid: "s" + Math.random().toString(36).slice(2, 8), heard: false, beat: null, // this screen, and what it told Nina
   cards: {}, confs: {}, // the docked cards (nina-media-card) and their configs, by what they show
   cfg(what) { return this.confs[what] || this.conf?.[what]; },
@@ -548,6 +563,7 @@ const Stage = window.__ninaStage ||= {
     const s = stageStream(panel);
     s.addEventListener("ev", (m) => {
       const e = JSON.parse(m.data);
+      if (e.ev === "hush" || e.ev === "continue") { this.hushEv(e.ev === "hush"); return; }
       if (e.ev === "stage" && sideOfFaceStage()) return; // her face's stage shows them (the shell on a narrow screen): one stage, not two
       if (e.ev === "stage") { // what her screen tool found: videos (ids), a playlist, an album
         if (e.show === "close") this.close();
@@ -564,11 +580,6 @@ const Stage = window.__ninaStage ||= {
       const a = e.args || {};
       if (a.query || a.playlist || a.album) return; // its stage event says what (an older nina-live: the plain one)
       if (a.show === "close") this.close(); else if (a.show === "videos" || a.show === "photos") this.open(a.show);
-    });
-    s.addEventListener("status", (m) => { // ducked while she speaks, or the person speaks to her
-      const st = JSON.parse(m.data);
-      const d = !!(st.heeding || st.speaking || st.replying || (st.awake && String(st.floor || "").startsWith("USER"))); // heeding: her name heard, awake (the user, 2026-11-30: down while she is awake)
-      if (d !== this.duck) { this.duck = d; this.volume(); }
     });
   },
   open(what, opts) {
@@ -652,7 +663,7 @@ const Stage = window.__ninaStage ||= {
   },
   // audio: whether this screen's video is heard (playing, not muted, not at nothing), told to Nina on each change
   audio(gone) {
-    const on = !gone && this.what === "videos" && !!this.playing && !this.muted && this.vol > 0;
+    const on = !gone && this.what === "videos" && (!!this.playing || this.keeper().holds(this.el)) && !this.muted && this.vol > 0; // held by the hush: still its program
     if (on === this.heard) return;
     this.heard = on;
     clearInterval(this.beat);
@@ -681,12 +692,12 @@ const Stage = window.__ninaStage ||= {
     this.pics = p; this.playing = true;
     p.onMode = (m) => { this.playing = m === "show"; this.mark(); }; // its machine moves the ⏸ ▶
   },
-  volume() { // the slider's level, a quarter of it while she or the person speaks
+  volume() { // the slider's level
     this.audio(); // at nothing: not heard
     if (!this.cmd || this.what !== "videos") return;
     if (this.muted) { this.cmd("mute"); return; }
     this.cmd("unMute");
-    this.cmd("setVolume", [Math.round(this.duck ? this.vol / 4 : this.vol)]);
+    this.cmd("setVolume", [Math.round(this.vol)]);
   },
   mark() {
     this.audio();
@@ -706,6 +717,7 @@ const Stage = window.__ninaStage ||= {
       return;
     }
     if (f === "size") { if (this.full) this.act("full"); this.big = !this.big; this.root.querySelector(".pip").classList.toggle("small", !this.big); this.place(this.rect(this.big)); return; }
+    if (f === "prev" || f === "next" || f === "play") this.keeper().touched(this.el); // the person's: not the hush's any more
     if (this.what === "videos") {
       if (f === "prev") this.cmd("previousVideo");
       else if (f === "next") this.cmd("nextVideo");
@@ -1141,7 +1153,7 @@ class NinaWhatsAppCard extends NinaBase {
 // The user: no coding agent drives the person's browser, so she guides them. "Add" starts an integration's
 // steps: each step's page opens in one tab of its own ("nina-setup", the same tab for every step), she says
 // what to do there word for word (the narration goes on while the person is in that tab), the step's check
-// proves it before Next; a step the person cannot do is skipped. A key is pasted here, checked, then kept
+// proves it before Next; no step is skipped (Back, Check, Next; a guide not wanted is closed). A key is pasted here, checked, then kept
 // (chmod 600, the old one beside it); nothing secret comes back to this page (nina-live setup/).
 class NinaSetupCard extends NinaBase {
   get css() {
@@ -1176,6 +1188,7 @@ class NinaSetupCard extends NinaBase {
         <details><summary>What Nina says</summary><div class="say"></div></details>
         <div class="row acts"><button class="ghost open">Open the page ↗</button><button class="ghost again">Say it again</button></div>
         <div class="in secret"><div class="row"><input class="key" type="password" autocomplete="off" spellcheck="false" placeholder="paste the key here"><button class="give">Check and keep</button></div></div>
+        <div class="in text"><div class="row"><input class="val" type="text" autocomplete="off" spellcheck="false"><button class="giveVal">Check and keep</button></div></div>
         <div class="in services"><div class="svcs"></div><div class="row"><button class="saveSvcs">Keep this choice</button></div></div>
         <div class="in client">
           <div class="row"><label>Client ID</label><input class="cid" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></div>
@@ -1188,18 +1201,21 @@ class NinaSetupCard extends NinaBase {
         <div class="in signin"><div class="row"><button class="signin">Sign in with Google ↗</button></div></div>
         <div class="in whatsapp"><div class="row"><button class="link">Show the code</button></div><div class="qr"><img alt="QR code to scan"></div></div>
         <div class="res"></div>
-        <div class="row acts"><button class="ghost back">Back</button><button class="ghost check">Check</button><button class="ghost skip">Skip this step</button>
+        <div class="row acts"><button class="ghost back">Back</button><button class="ghost check">Check</button>
           <button class="short"></button><button class="next">Next</button><button class="ghost close">Close</button></div>
       </div>
       <div class="list ints"></div>
       <div class="row foot"><label><input type="checkbox" class="narrate"> Nina says each step</label>
-        <button class="restart" style="display:none">Restart Nina</button><button class="ghost refresh">Check all again</button><span class="note msg"></span></div>`;
+        <button class="ghost refresh">Check all again</button><span class="note msg"></span></div>`;
     const q = (x) => this.root.querySelector(x);
     const go = (a, arg, page) => { if (page) this.open(page); return this.act(a, arg); };
     q(".open").addEventListener("click", () => this.open(this.cur?.url));
     q(".again").addEventListener("click", () => this.act("setup_say"));
     q(".give").addEventListener("click", () => { const v = q(".key").value; q(".key").value = ""; if (v.trim()) this.act("setup_value", v); });
     q(".key").addEventListener("keydown", (e) => { if (e.key === "Enter") q(".give").click(); });
+    // a value typed (her place for the weather): kept in the field, it is not secret
+    q(".giveVal").addEventListener("click", () => { const v = q(".val").value; if (v.trim()) this.act("setup_value", v); });
+    q(".val").addEventListener("keydown", (e) => { if (e.key === "Enter") q(".giveVal").click(); });
     q(".pick").addEventListener("click", () => q(".found").value && this.act("setup_value", "file:" + q(".found").value));
     q(".giveJson").addEventListener("click", () => { const v = q(".json").value; if (v.trim()) { q(".json").value = ""; this.act("setup_value", v); } });
     q(".giveIds").addEventListener("click", () => { // Google's personal setup shows the two: a Desktop app's client, made of them
@@ -1214,6 +1230,7 @@ class NinaSetupCard extends NinaBase {
       this.act("setup_services", on.join(","));
     });
     q(".signin").addEventListener("click", async () => {
+      if (this.settling()) return; // a tap meant for the step before (the Pixel, build 58: her sign-in started unasked)
       if (window.NinaApp?.open) { // her app: the system browser, given the page once known (a blank one first would replace her own page)
         const r = await this.act("setup_signin");
         const u = this.v?.active?.signin?.url;
@@ -1229,31 +1246,29 @@ class NinaSetupCard extends NinaBase {
     q(".link").addEventListener("click", () => this.act("setup_link"));
     q(".check").addEventListener("click", () => this.act("setup_check"));
     q(".back").addEventListener("click", () => this.act("setup_back")); // its page: Open the page (Google's pages cut the tab's name: a new tab each time)
-    q(".skip").addEventListener("click", () => go("setup_skip", "", this.page(1)));
     q(".next").addEventListener("click", () => {
+      if (this.settling()) return;
       const a = this.v?.active, manual = a?.current?.manual, ok = a?.result?.ok;
       go(manual ? "setup_done" : "setup_next", "", manual || ok ? this.page(1) : "");
     });
     q(".short").addEventListener("click", () => this.act("setup_done"));
     q(".close").addEventListener("click", () => this.act("setup_close"));
     q(".narrate").addEventListener("change", (e) => { if (!e.target.checked) { window.speechSynthesis?.cancel(); window.NinaApp?.hush?.(); } this.act("setup_narrate", e.target.checked ? "on" : "off"); });
-    // Restart: she ends and her service starts her again (~5 s). The message stays and the button hides until her
-    // stream is back (the first press had looked like nothing: its message cleared at once, Pascal 2026-11-28)
-    q(".restart").addEventListener("click", async () => {
-      if (this.restarting) return;
-      this.restarting = true; q(".restart").style.display = "none";
-      const r = await this.act("setup_restart", "", "restarting: back in a few seconds");
-      if (r?.error && !/fetch|network|reachable/i.test(r.error)) { this.restarting = false; q(".restart").style.display = ""; return; }
-      q(".msg").textContent = "restarting: back in a few seconds";
-      this.wentDown = false;
-    });
+    // No Restart button (the maintainer, 2026-12-05): an integration that wrote what her start reads restarts her by
+    // itself once finished (nina-live setup: view.restarting). The message stays until her stream is back; then her
+    // own setup page reloads (her setup again if it is still open, else her screen), and her settings card takes her
+    // new state.
     { const st = stageStream(PANEL); // her stream down and up again: she is back
       st.addEventListener("down", () => { if (this.restarting) this.wentDown = true; });
       st.addEventListener("up", () => {
         if (!this.restarting || !this.wentDown) return;
         this.restarting = false;
         q(".msg").textContent = "she is back: her new keys are in use";
-        api("/api/state").then((s) => this.take(s.facts?.settings?.setup)).catch(() => {});
+        api("/api/state").then((s) => {
+          const v = s.facts?.settings?.setup;
+          if (/\/setup\.html$/.test(location.pathname)) { location.href = v?.active ? location.href : "shell.html"; return; }
+          this.take(v);
+        }).catch(() => location.reload());
         setTimeout(() => { if (q(".msg").textContent.startsWith("she is back")) q(".msg").textContent = ""; }, 8000);
       }); }
     q(".refresh").addEventListener("click", () => this.act("setup_status", "", "checking…"));
@@ -1298,6 +1313,7 @@ class NinaSetupCard extends NinaBase {
     const it = (this.v.integrations || []).find((x) => x.id === a.integration);
     return it?.pages?.[a.step + d] || "";
   }
+  settling() { return Date.now() < (this.settleUntil || 0); } // the step just changed: its Next and Sign in not yet
   async act(action, arg, wait) {
     const m = this.root.querySelector(".msg");
     if (wait) m.textContent = wait;
@@ -1315,20 +1331,24 @@ class NinaSetupCard extends NinaBase {
     this.v = v;
     const q = (x) => this.root.querySelector(x);
     q(".narrate").checked = !!v.narrate;
-    q(".restart").style.display = v.restart && !this.restarting ? "" : "none";
+    if (v.restarting && !this.restarting) { // she restarts by herself (her setup finished what her start reads)
+      this.restarting = true; this.wentDown = false;
+      q(".msg").textContent = "restarting: back in a few seconds";
+    }
     // the integrations: what each gives her, whether it works, Add
     const box = q(".ints"); box.replaceChildren();
     const ok = Object.fromEntries((v.integrations || []).map((i) => [i.id, i.status?.ok]));
     const only = this.c.only ? new Set(this.c.only) : null, skip = new Set(this.c.skip || []);
     const shown = (v.integrations || []).filter((i) => (only ? only.has(i.id) : !skip.has(i.id)));
     this.style.display = shown.length ? "" : "none"; // no step of its own left (each plugin's card has its own): no card
+    const busy = v.active && !v.active.done ? v.active.integration : ""; // the one being set up: no Add, no old badge
     for (const it of shown) {
       const row = document.createElement("div"); row.className = "item";
       const what = document.createElement("div"); what.className = "what";
       const b = document.createElement("b"); b.textContent = it.title;
       const pill = document.createElement("span");
-      pill.className = "pill " + (it.status?.ok ? "ok" : it.status ? (it.optional ? "opt" : "bad") : "opt");
-      pill.textContent = it.status?.ok ? "works" : it.status ? (it.optional ? "optional" : "not set") : "…";
+      pill.className = "pill " + (it.id === busy ? "opt" : it.status?.ok ? "ok" : it.status ? (it.optional ? "opt" : "bad") : "opt");
+      pill.textContent = it.id === busy ? "in progress" : it.status?.ok ? "works" : it.status ? (it.optional ? "optional" : "not set") : "…";
       const d = document.createElement("div"); d.textContent = it.why + (it.status?.detail ? " · " + it.status.detail : "");
       what.append(b, pill, d);
       const add = document.createElement("button"); add.className = it.status?.ok ? "ghost" : "";
@@ -1336,11 +1356,12 @@ class NinaSetupCard extends NinaBase {
       const blocked = (it.needs || []).filter((n) => !ok[n]);
       if (blocked.length) add.title = "first: " + blocked.join(", ");
       add.addEventListener("click", () => { if (!it.status?.ok) this.open(it.pages?.[0]); this.act("setup_add", it.id); }); // what works needs no page
-      row.append(what, add);
+      row.append(what);
+      if (it.id !== busy) row.append(add);
       const gv = v.google || {};
       if (it.id === "google" && (gv.signed_in || gv.prev)) { // her sign-in (creds): the account, what it allows; Sign out (revoked, kept as .prev)
         const acct = document.createElement("div");
-        const names = { "calendar.events": "Calendar", tasks: "Tasks", "photoslibrary.appendonly": "Photos", "photoslibrary.readonly.appcreateddata": "Photos", "photospicker.mediaitems.readonly": "Photos" };
+        const names = { "calendar.events": "Calendar", tasks: "Tasks", "photoslibrary.appendonly": "Photos", "photoslibrary.readonly.appcreateddata": "Photos", "photospicker.mediaitems.readonly": "Photos", "gmail.readonly": "Gmail", "gmail.compose": "Gmail", "cloud-platform": "Google Cloud" };
         const allowed = [...new Set((gv.scopes || []).map((x) => names[x]).filter(Boolean))];
         acct.textContent = gv.signed_in
           ? `signed in${gv.account ? " as " + gv.account : ""}${allowed.length ? " · allows " + allowed.join(", ") : ""}${gv.granted ? " · since " + new Date(gv.granted).toLocaleDateString() : ""}`
@@ -1361,14 +1382,16 @@ class NinaSetupCard extends NinaBase {
     if (!a) return;
     q(".gt").textContent = a.title;
     q(".gs").textContent = a.done ? "done" : `step ${a.step + 1} of ${a.of}`;
+    const key = `${a.integration}:${a.step}:${a.done}`; // a new step: its Next and Sign in wait a moment (a double tap's
+    if (key !== this.stepKey) { this.stepKey = key; this.settleUntil = Date.now() + 800; g.scrollIntoView?.({ block: "nearest" }); } // second)
     const c = a.done ? null : a.current; this.cur = c;
     for (const x of this.root.querySelectorAll(".in")) x.style.display = c && x.classList.contains(c.input) ? "" : "none";
     q(".stt").textContent = c ? c.title : (a.status?.ok ? "Set and working." : "Not complete.");
-    q(".txt").textContent = c ? c.text : (a.status?.detail || "") + (a.skipped?.length ? ` (skipped: ${a.skipped.join(", ")})` : "");
+    q(".txt").textContent = c ? c.text : a.status?.detail || "";
     q(".say").textContent = c?.say || "";
     q(".open").style.display = c?.url ? "" : "none";
     q(".again").style.display = c?.say ? "" : "none";
-    for (const k of [".back", ".check", ".skip", ".next"]) q(k).style.display = c ? "" : "none";
+    for (const k of [".back", ".check", ".next"]) q(k).style.display = c ? "" : "none"; // no Skip: Back, Check, Next
     q(".back").style.display = c && a.step > 0 ? "" : "none";
     q(".check").style.display = c && !c.manual && c.input !== "signin" ? "" : "none";
     q(".short").style.display = c?.shortcut ? "" : "none"; q(".short").textContent = c?.shortcut || "";
@@ -1383,6 +1406,7 @@ class NinaSetupCard extends NinaBase {
         lab.append(cb, t); box.appendChild(lab);
       }
     }
+    if (c?.input === "text") q(".val").placeholder = c.placeholder || "";
     if (c?.input === "client") {
       const f = q(".found"); f.replaceChildren();
       for (const n of a.clients || []) { const o = document.createElement("option"); o.value = o.textContent = n; f.appendChild(o); }
