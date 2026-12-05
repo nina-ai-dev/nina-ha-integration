@@ -130,9 +130,9 @@
     // sentences (the user, 2026-12-02: the same moments, one list): not on Home a second time
     const LOGS = { "nina-narration-card": "explain", "nina-home-log-card": "habits" };
     for (const p of PAGES) if (p.path === "home") p.cards = [...p.cards.filter(([t]) => !LOGS[t]), ...p.cards.filter(([t]) => LOGS[t] && t !== "nina-home-log-card")];
-    // the cards that draw their own (not her card base): their scene behind them, rounded as the others (the user, 2026-12-05:
+    // the cards that draw their own (not her card base): their scene (or "scene/frame") behind them, rounded as the others (the user, 2026-12-05:
     // her narration on Home takes "What Nina did"'s scene; her narration's settings and Home Assistant's card had none)
-    const BG = { "nina-narration-card": "habits", "nina-home-log-card": "habits", "nina-narration-settings-card": "explain", "nina-home-control-card": "glow" };
+    const BG = { "nina-narration-card": "habits", "nina-home-log-card": "habits", "nina-narration-settings-card": "music/2", "nina-home-control-card": "glow" };
     const make = ([tag, conf]) => {
       if (tag === "clock") {
         const d = document.createElement("div"); d.className = "clock";
@@ -144,7 +144,7 @@
       const el = document.createElement(tag);
       try { el.setConfig(conf); } catch (e) { const d = document.createElement("div"); d.textContent = `${tag}: ${e.message}`; return d; }
       if (BG[tag]) { // its scene under a veil, as her domain cards'; the text shadowed to be read
-        const img = new URL(`scenes/${BG[tag]}/1.webp`, location.href).href;
+        const img = new URL(`scenes/${BG[tag].includes("/") ? BG[tag] : BG[tag] + "/1"}.webp`, location.href).href; // a scene, or one of its frames
         el.style.setProperty("--nina-card-bg", `linear-gradient(180deg, rgba(20,16,14,.66), rgba(20,16,14,.78)), url("${img}") center / cover, #14100e`);
         el.style.setProperty("--nina-card-shadow", "0 1px 2px rgba(0,0,0,.85)");
         el.style.display = "block"; el.style.borderRadius = "14px"; el.style.overflow = "hidden";

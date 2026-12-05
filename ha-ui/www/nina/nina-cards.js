@@ -1052,7 +1052,8 @@ class NinaWhatsAppCard extends NinaBase {
     this.c = c || {};
     if (this.root) return;
     // its title from the config: the communication plugin shows it as its card, "Communication"
-    const el = this.frame("agenda", 2, "mdi:whatsapp", this.c?.title || "WhatsApp", this.c?.subtitle || "her linked device and the groups on her screen");
+    const el = this.frame("news", 1, "mdi:whatsapp", // its own scene, not Her models' (the user, 2026-12-05)
+      this.c?.title || "WhatsApp", this.c?.subtitle || "her linked device and the groups on her screen");
     el.innerHTML = `
       <div class="st">…</div>
       <div class="row acts"><button class="link">Link a device</button><button class="ghost unlink">Unlink</button><button class="danger sure" style="display:none">Unlink: sure?</button><span class="note msg"></span></div>
