@@ -13,6 +13,9 @@
 #                     default ~/.config/nina/google-token.json), copied into its data folder (0600). Its settings, where
 #                     none are set yet: youtube_key from YOUTUBE_KEY_FILE (default ~/.config/nina/youtube.key), her
 #                     playlists from PLAYLISTS ("Name=ID, …").
+#   household         Nina on house premises (rules, text and data, no process): the house's charter, its map and the
+#                     home interface Home Assistant provides (s-b951545e, 2026-12-05). The config's role: picks which
+#                     installed premises binds her (house here; an office machine binds Office Worker): the user's choice.
 #   tuya              the person's Tuya sensors (Smart Life): its account is linked from its own card on her Settings
 #                     (a user code and a QR code), nothing written here.
 #   communication     her WhatsApp: its process keeps the linked device's session in its data folder
@@ -23,7 +26,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bash live/ha-plugin.sh
 NP=(bin/nina-plugin ${NINA_PLUGIN_STORE:+-root "$NINA_PLUGIN_STORE"})   # built by ha-plugin.sh
-for p in google-services communication tuya; do
+for p in household google-services communication tuya; do
   if "${NP[@]}" list | grep -q "^$p "; then "${NP[@]}" update "$p"; else "${NP[@]}" install "$p@nina-plugins"; fi
   "${NP[@]}" list | grep "^$p "
 done
