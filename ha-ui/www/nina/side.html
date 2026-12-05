@@ -159,6 +159,15 @@
       b.innerHTML = `<ha-icon icon="${p.icon}"></ha-icon><span>${p.title}</span>`;
       b.addEventListener("click", () => go(p.path, true)); nav.append(b);
     }
+    // Home Assistant's own interface, full: a tab after Weather, before Surprises, only with its plugin in and on her shell
+    // (the user, 2026-12-05: not beside her voice on her card)
+    const shellNow = () => { try { return window.parent !== window ? window.parent.__ninaShell : null; } catch { return null; } };
+    if (Array.isArray(told) && told.some((p) => p.name === "home-assistant") && shellNow()?.mode) {
+      const b = document.createElement("button"); b.className = "ext"; b.title = "Home Assistant: add and configure devices";
+      b.innerHTML = `<ha-icon icon="mdi:home-assistant"></ha-icon><span>Home Assistant</span>`;
+      b.addEventListener("click", () => shellNow()?.mode("ha"));
+      nav.insertBefore(b, nav.querySelector('button[data-path="surprises"]')); // none: at the end
+    }
     // the tabs past the edge: the wheel scrolls them sideways, the mouse drags them (a drag is not a tap), the faded edges
     const edges = () => { nav.classList.toggle("more-l", nav.scrollLeft > 2); nav.classList.toggle("more-r", nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 2); };
     nav.addEventListener("scroll", edges, { passive: true }); new ResizeObserver(edges).observe(nav);

@@ -272,17 +272,15 @@ class NinaCard extends HTMLElement {
         b.title = "Her settings"; b.setAttribute("aria-label", "Her settings");
         b.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
       } else if (this.c.home === false) this.root.querySelector("button.ha").style.display = "none"; // no Home Assistant here
-      else if (this.c.gear) { // her screen in a browser (her shell's config: gear): the gear for her settings, as in her app; ⌂ beside it only with
-        // Home Assistant's plugin in (the user, 2026-12-02)
+      else if (this.c.gear) { // her screen in a browser (her shell's config: gear): the gear for her settings, as in her app; Home Assistant's
+        // button is a tab on her pages now (side.html, only with its plugin in; the user, 2026-12-05), not here
         const gear = this.root.querySelector("button.gear"), ha = this.root.querySelector("button.ha");
         gear.style.display = "";
         this.turnButton();
         // her settings: beside her pages (landscape), their Settings page on the right, as its tab; upright, the whole screen
         // (the user, 2026-12-03)
         gear.addEventListener("click", () => { const sh = window.__ninaShell; if (sh?.faceStage === false && sh.openPage?.("settings")) return; sh?.mode("settings"); });
-        this.plugins = (ps) => { ha.style.display = (ps || []).some((p) => p.name === "home-assistant") ? "" : "none"; };
         ha.style.display = "none";
-        fetch(`${this.panel || location.origin}/api/state`).then((r) => r.json()).then((st) => this.plugins(st.facts?.settings?.plugins)).catch(() => {});
       }
       { // the guest card's own controls (the layer works in her app, or with config guests: true)
         const gq = (s) => this.root.querySelector(s);

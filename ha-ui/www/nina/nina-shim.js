@@ -26,6 +26,7 @@ const P = {
   "mdi:bed": '<path d="M3 6v13M3 14h18v5M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="2"/>',
   "mdi:silverware-fork-knife": '<path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 21V3c-2 1-3 4-3 8h3"/>',
   "mdi:home": '<path d="M3 11l9-7 9 7M5 10v10h14V10"/>',
+  "mdi:home-assistant": '<path d="M3 11l9-7 9 7M5 10v10h14V10"/><circle cx="12" cy="12.5" r="1.3"/><circle cx="9" cy="15.5" r="1"/><circle cx="15" cy="14.5" r="1"/><path d="M12 13.8V20M12 18l-2.2-1.7M12 17.2l2.2-1.9"/>',
   "mdi:home-heart": '<path d="M3 11l9-7 9 7M5 10v10h14V10"/><path d="M12 17.5l-2.3-2.2a1.4 1.4 0 0 1 2.3-1.7 1.4 1.4 0 0 1 2.3 1.7z"/>',
   "mdi:brain": '<path d="M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 6 1V5a2 2 0 0 0-3-1zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-6 1"/>',
   "mdi:account-voice": '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 5a5 5 0 0 1 0 6M20 3a9 9 0 0 1 0 10"/>',
