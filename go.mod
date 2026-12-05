@@ -8,7 +8,7 @@ require (
 )
 
 require (
-	github.com/nina-ai-dev/nina-live v0.5.5
+	github.com/nina-ai-dev/nina-live v0.5.6-0.20261205151854-4a22b8495bed
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -29,13 +29,13 @@ require (
 	github.com/k2-fsa/sherpa-onnx-go-windows v1.13.6 // indirect
 	github.com/mattn/go-isatty v0.0.24 // indirect
 	github.com/maxhawkins/go-webrtcvad v0.0.0-20210121163624-be60036f3083 // indirect
-	github.com/metis-lang-dev/metis-agent/go v0.0.0-20261201205556-abd63d141797 // indirect
+	github.com/metis-lang-dev/metis-runtime v0.0.0-20261204204310-4be0fa9e3ea5 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
-	github.com/nina-ai-dev/fsttm-live v0.0.0-20261202214449-3a16321b98e6 // indirect
+	github.com/nina-ai-dev/fsttm-live v0.0.0-20261205151014-d65b3b47df30 // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e // indirect
 	github.com/sky-valley/pi v1.6.32 // indirect
-	github.com/stretchr/testify v1.12.0 // indirect
+	github.com/tetratelabs/wazero v1.12.0 // indirect
 	github.com/warthog618/go-gpiocdev v0.10.0 // indirect
 	github.com/yalue/onnxruntime_go v1.31.0 // indirect
 	go.opencensus.io v0.24.0 // indirect
