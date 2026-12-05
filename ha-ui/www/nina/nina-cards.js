@@ -1193,7 +1193,7 @@ class NinaSetupCard extends NinaBase {
       </div>
       <div class="list ints"></div>
       <div class="row foot"><label><input type="checkbox" class="narrate"> Nina says each step</label>
-        <button class="restart" style="display:none">Restart Nina</button><button class="ghost refresh">Check all again</button><span class="note msg"></span></div>`;
+        <button class="ghost refresh">Check all again</button><span class="note msg"></span></div>`;
     const q = (x) => this.root.querySelector(x);
     const go = (a, arg, page) => { if (page) this.open(page); return this.act(a, arg); };
     q(".open").addEventListener("click", () => this.open(this.cur?.url));
@@ -1237,23 +1237,21 @@ class NinaSetupCard extends NinaBase {
     q(".short").addEventListener("click", () => this.act("setup_done"));
     q(".close").addEventListener("click", () => this.act("setup_close"));
     q(".narrate").addEventListener("change", (e) => { if (!e.target.checked) { window.speechSynthesis?.cancel(); window.NinaApp?.hush?.(); } this.act("setup_narrate", e.target.checked ? "on" : "off"); });
-    // Restart: she ends and her service starts her again (~5 s). The message stays and the button hides until her
-    // stream is back (the first press had looked like nothing: its message cleared at once, Pascal 2026-11-28)
-    q(".restart").addEventListener("click", async () => {
-      if (this.restarting) return;
-      this.restarting = true; q(".restart").style.display = "none";
-      const r = await this.act("setup_restart", "", "restarting: back in a few seconds");
-      if (r?.error && !/fetch|network|reachable/i.test(r.error)) { this.restarting = false; q(".restart").style.display = ""; return; }
-      q(".msg").textContent = "restarting: back in a few seconds";
-      this.wentDown = false;
-    });
+    // No Restart button (the maintainer, 2026-12-05): an integration that wrote what her start reads restarts her by
+    // itself once finished (nina-live setup: view.restarting). The message stays until her stream is back; then her
+    // own setup page reloads (her setup again if it is still open, else her screen), and her settings card takes her
+    // new state.
     { const st = stageStream(PANEL); // her stream down and up again: she is back
       st.addEventListener("down", () => { if (this.restarting) this.wentDown = true; });
       st.addEventListener("up", () => {
         if (!this.restarting || !this.wentDown) return;
         this.restarting = false;
         q(".msg").textContent = "she is back: her new keys are in use";
-        api("/api/state").then((s) => this.take(s.facts?.settings?.setup)).catch(() => {});
+        api("/api/state").then((s) => {
+          const v = s.facts?.settings?.setup;
+          if (/\/setup\.html$/.test(location.pathname)) { location.href = v?.active ? location.href : "shell.html"; return; }
+          this.take(v);
+        }).catch(() => location.reload());
         setTimeout(() => { if (q(".msg").textContent.startsWith("she is back")) q(".msg").textContent = ""; }, 8000);
       }); }
     q(".refresh").addEventListener("click", () => this.act("setup_status", "", "checking…"));
@@ -1315,20 +1313,24 @@ class NinaSetupCard extends NinaBase {
     this.v = v;
     const q = (x) => this.root.querySelector(x);
     q(".narrate").checked = !!v.narrate;
-    q(".restart").style.display = v.restart && !this.restarting ? "" : "none";
+    if (v.restarting && !this.restarting) { // she restarts by herself (her setup finished what her start reads)
+      this.restarting = true; this.wentDown = false;
+      q(".msg").textContent = "restarting: back in a few seconds";
+    }
     // the integrations: what each gives her, whether it works, Add
     const box = q(".ints"); box.replaceChildren();
     const ok = Object.fromEntries((v.integrations || []).map((i) => [i.id, i.status?.ok]));
     const only = this.c.only ? new Set(this.c.only) : null, skip = new Set(this.c.skip || []);
     const shown = (v.integrations || []).filter((i) => (only ? only.has(i.id) : !skip.has(i.id)));
     this.style.display = shown.length ? "" : "none"; // no step of its own left (each plugin's card has its own): no card
+    const busy = v.active && !v.active.done ? v.active.integration : ""; // the one being set up: no Add, no old badge
     for (const it of shown) {
       const row = document.createElement("div"); row.className = "item";
       const what = document.createElement("div"); what.className = "what";
       const b = document.createElement("b"); b.textContent = it.title;
       const pill = document.createElement("span");
-      pill.className = "pill " + (it.status?.ok ? "ok" : it.status ? (it.optional ? "opt" : "bad") : "opt");
-      pill.textContent = it.status?.ok ? "works" : it.status ? (it.optional ? "optional" : "not set") : "…";
+      pill.className = "pill " + (it.id === busy ? "opt" : it.status?.ok ? "ok" : it.status ? (it.optional ? "opt" : "bad") : "opt");
+      pill.textContent = it.id === busy ? "in progress" : it.status?.ok ? "works" : it.status ? (it.optional ? "optional" : "not set") : "…";
       const d = document.createElement("div"); d.textContent = it.why + (it.status?.detail ? " · " + it.status.detail : "");
       what.append(b, pill, d);
       const add = document.createElement("button"); add.className = it.status?.ok ? "ghost" : "";
@@ -1336,11 +1338,12 @@ class NinaSetupCard extends NinaBase {
       const blocked = (it.needs || []).filter((n) => !ok[n]);
       if (blocked.length) add.title = "first: " + blocked.join(", ");
       add.addEventListener("click", () => { if (!it.status?.ok) this.open(it.pages?.[0]); this.act("setup_add", it.id); }); // what works needs no page
-      row.append(what, add);
+      row.append(what);
+      if (it.id !== busy) row.append(add);
       const gv = v.google || {};
       if (it.id === "google" && (gv.signed_in || gv.prev)) { // her sign-in (creds): the account, what it allows; Sign out (revoked, kept as .prev)
         const acct = document.createElement("div");
-        const names = { "calendar.events": "Calendar", tasks: "Tasks", "photoslibrary.appendonly": "Photos", "photoslibrary.readonly.appcreateddata": "Photos", "photospicker.mediaitems.readonly": "Photos" };
+        const names = { "calendar.events": "Calendar", tasks: "Tasks", "photoslibrary.appendonly": "Photos", "photoslibrary.readonly.appcreateddata": "Photos", "photospicker.mediaitems.readonly": "Photos", "gmail.readonly": "Gmail", "gmail.compose": "Gmail", "cloud-platform": "Google Cloud" };
         const allowed = [...new Set((gv.scopes || []).map((x) => names[x]).filter(Boolean))];
         acct.textContent = gv.signed_in
           ? `signed in${gv.account ? " as " + gv.account : ""}${allowed.length ? " · allows " + allowed.join(", ") : ""}${gv.granted ? " · since " + new Date(gv.granted).toLocaleDateString() : ""}`
