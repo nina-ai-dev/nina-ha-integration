@@ -9,6 +9,8 @@
 //           the weather), for her screen's card (config shared: her shell's)
 //   remote  this device's own microphone and speaker (a screen away from her: the place, never the layout)
 
+import { hushKeeper } from "./nina-hush.js";
+
 export const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
   const t = new EventTarget();
   const open = () => {
@@ -26,6 +28,15 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
   persona: null, // Nina's persona now (her temperament: the panel's persona events)
   surprises: null, // {unseen, open}: surprises she has not told about; the domains' records still open
   cue(what) { this.cards.forEach((c) => c.scene?.(what)); }, // a tool, a new persona, a surprise: its scene (scenes.json), where the card shows scenes
+  // what this screen plays stops while the person and she talk (her panel's hush), and goes on when she sleeps
+  // (continue): the cards' stage players, one keeper for the page (nina-hush.js)
+  keeper() { return (this.hushK ||= hushKeeper()); },
+  hushEv(on) {
+    const k = this.keeper();
+    if (on) k.hush([...this.cards].flatMap((c) => c.stagePlayers?.(k) || []));
+    else k.continue();
+    this.cards.forEach((c) => c.stageAudio?.()); // a video held by the hush is still the screen's program: its sound counts
+  },
   talkUntil: 0, // with her voice off: her face "speaks" her text reply until then (as long as saying it would take)
   quietTalk(text) { if (this.prefs && this.prefs.voice === false && text) this.talkUntil = Math.max(this.talkUntil, Date.now() + Math.min(20000, 600 + text.length * 65)); },
   // one render per frame at most, and at most ~8 a second while her words stream (each render rebuilds
@@ -138,7 +149,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     fetch(panel + "/api/conversation").then((r) => r.json()).then((evs) => { if (!this.msgs.length && Array.isArray(evs)) this.history(evs); }).catch(() => {});
     {
       const es = stream;
-      es.addEventListener("status", (m) => { this.status = JSON.parse(m.data); this.cards.forEach((c) => c.stageDuck?.(this.status)); this.emit(); });
+      es.addEventListener("status", (m) => { this.status = JSON.parse(m.data); this.emit(); });
       es.addEventListener("ev", (m) => {
         const e = JSON.parse(m.data);
         switch (e.ev) {
@@ -149,6 +160,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
                 e.state === "expired" ? "the photo picker expired: ask again" : "the photos were not added: " + (e.error || e.state) };
             this.emit(); break;
           case "typed": this.add("user", e.text); break;
+          case "hush": case "continue": this.hushEv(e.ev === "hush"); break;
           case "bare_name": this.bare = e.seq; this.bareText = null; break;
           case "vad_start": if (e.tentative) this.tent.add(e.seq); else { this.listening = e.seq; this.emit(); } break;
           case "vad_end": if (this.listening === e.seq) setTimeout(() => { if (this.listening === e.seq) { this.listening = null; this.emit(); } }, 2500); break;

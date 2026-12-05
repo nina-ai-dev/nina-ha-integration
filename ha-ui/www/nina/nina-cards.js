@@ -13,6 +13,7 @@
 //   type: custom:nina-bubble-card       her sound bubble: the one sound knob (her voice and the music), as a space
 //                                       in the room; the distance calibration's points (room: 5, metres wide)
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
+import { hushKeeper, youTube, mediaElements } from "./nina-hush.js";
 const ASSETS = new URL(".", import.meta.url).pathname;
 const PANEL = (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
 // every answer read as text, then JSON; an error comes as {error} (a plain-text one was "Unexpected token…
@@ -457,10 +458,11 @@ class NinaVideoCard extends HTMLElement {
       </div></ha-card>`;
     this.root.querySelector("ha-card").style.setProperty("--h", this.c.height);
     const fr = this.root.querySelector("iframe");
-    const cmd = (func, args = []) => fr.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+    const cmd = this.cmd = (func, args = []) => fr.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
     fr.addEventListener("load", () => fr.contentWindow?.postMessage(JSON.stringify({ event: "listening", id: 1 }), "*"));
     this.root.querySelectorAll(".ctl button").forEach((b) => b.addEventListener("click", () => {
       const f = b.dataset.f;
+      if (f !== "mute") Stage.keeper().touched(this); // the person's: what the hush paused is theirs now
       if (f === "play") cmd(this.playing ? "pauseVideo" : "playVideo");
       else if (f === "mute") cmd(this.muted ? "unMute" : "mute"), this.show(undefined, !this.muted);
       else if (f === "close") this.close();
@@ -483,8 +485,8 @@ class NinaVideoCard extends HTMLElement {
     history.pushState(null, "", home);
     window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }));
   }
-  connectedCallback() { window.addEventListener("message", this.onMsg); }
-  disconnectedCallback() { window.removeEventListener("message", this.onMsg); }
+  connectedCallback() { window.addEventListener("message", this.onMsg); Stage.players.add(this); } // paused by the hush too (Stage.hushEv)
+  disconnectedCallback() { window.removeEventListener("message", this.onMsg); Stage.players.delete(this); }
   set hass(h) {}
   getCardSize() { return 6; }
 }
@@ -495,8 +497,8 @@ class NinaVideoCard extends HTMLElement {
 // large (more room than a card) or shrunk to a corner, closed with its ✕. It opens when she is asked
 // (her tool "screen": show videos, photos, or close) or from its launchers, a slim row in her right
 // column. Videos: YouTube's player with its own controls (previous, play, next, a volume slider,
-// mute), ducked under her voice and under the person speaking to her, as the radio is; the radio
-// paused while one plays. Photos: the gallery (nina-photos-card) with previous, pause, next. While a
+// mute), paused while the person and she talk (her panel's hush) and played on when she sleeps
+// (continue; nina-hush.js), as the radio is; the radio paused while one plays. Photos: the gallery (nina-photos-card) with previous, pause, next. While a
 // video plays the screen stays awake (Firefox holds it); closed, nothing does.
 //
 //   type: custom:nina-stage-card
@@ -525,7 +527,20 @@ const stageStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => 
 })());
 
 const Stage = window.__ninaStage ||= {
-  conf: null, el: null, what: null, big: true, vol: 60, duck: false,
+  conf: null, el: null, what: null, big: true, vol: 60,
+  players: new Set(), // the video cards on this page (nina-video-card): paused by the hush too
+  keeper() { return (this.hushK ||= hushKeeper()); },
+  // hushEv: her panel's hush (on) and continue: what plays on this page paused, then played on (nina-hush.js)
+  hushEv(on) {
+    const k = this.keeper();
+    if (on) {
+      const el = this.el, ps = [...this.players].map((c) => c.cmd && youTube(c, c.cmd, () => !!c.playing, () => c.isConnected));
+      if (el && this.what === "videos" && this.cmd) ps.push(youTube(el, this.cmd, () => !!this.playing, () => this.el === el && this.what === "videos"));
+      if (this.root) ps.push(...mediaElements(this.root.querySelector(".body"), k));
+      k.hush(ps);
+    } else k.continue();
+    this.audio();
+  },
   sid: "s" + Math.random().toString(36).slice(2, 8), heard: false, beat: null, // this screen, and what it told Nina
   cards: {}, confs: {}, // the docked cards (nina-media-card) and their configs, by what they show
   cfg(what) { return this.confs[what] || this.conf?.[what]; },
@@ -548,6 +563,7 @@ const Stage = window.__ninaStage ||= {
     const s = stageStream(panel);
     s.addEventListener("ev", (m) => {
       const e = JSON.parse(m.data);
+      if (e.ev === "hush" || e.ev === "continue") { this.hushEv(e.ev === "hush"); return; }
       if (e.ev === "stage" && sideOfFaceStage()) return; // her face's stage shows them (the shell on a narrow screen): one stage, not two
       if (e.ev === "stage") { // what her screen tool found: videos (ids), a playlist, an album
         if (e.show === "close") this.close();
@@ -564,11 +580,6 @@ const Stage = window.__ninaStage ||= {
       const a = e.args || {};
       if (a.query || a.playlist || a.album) return; // its stage event says what (an older nina-live: the plain one)
       if (a.show === "close") this.close(); else if (a.show === "videos" || a.show === "photos") this.open(a.show);
-    });
-    s.addEventListener("status", (m) => { // ducked while she speaks, or the person speaks to her
-      const st = JSON.parse(m.data);
-      const d = !!(st.heeding || st.speaking || st.replying || (st.awake && String(st.floor || "").startsWith("USER"))); // heeding: her name heard, awake (the user, 2026-11-30: down while she is awake)
-      if (d !== this.duck) { this.duck = d; this.volume(); }
     });
   },
   open(what, opts) {
@@ -652,7 +663,7 @@ const Stage = window.__ninaStage ||= {
   },
   // audio: whether this screen's video is heard (playing, not muted, not at nothing), told to Nina on each change
   audio(gone) {
-    const on = !gone && this.what === "videos" && !!this.playing && !this.muted && this.vol > 0;
+    const on = !gone && this.what === "videos" && (!!this.playing || this.keeper().holds(this.el)) && !this.muted && this.vol > 0; // held by the hush: still its program
     if (on === this.heard) return;
     this.heard = on;
     clearInterval(this.beat);
@@ -681,12 +692,12 @@ const Stage = window.__ninaStage ||= {
     this.pics = p; this.playing = true;
     p.onMode = (m) => { this.playing = m === "show"; this.mark(); }; // its machine moves the ⏸ ▶
   },
-  volume() { // the slider's level, a quarter of it while she or the person speaks
+  volume() { // the slider's level
     this.audio(); // at nothing: not heard
     if (!this.cmd || this.what !== "videos") return;
     if (this.muted) { this.cmd("mute"); return; }
     this.cmd("unMute");
-    this.cmd("setVolume", [Math.round(this.duck ? this.vol / 4 : this.vol)]);
+    this.cmd("setVolume", [Math.round(this.vol)]);
   },
   mark() {
     this.audio();
@@ -706,6 +717,7 @@ const Stage = window.__ninaStage ||= {
       return;
     }
     if (f === "size") { if (this.full) this.act("full"); this.big = !this.big; this.root.querySelector(".pip").classList.toggle("small", !this.big); this.place(this.rect(this.big)); return; }
+    if (f === "prev" || f === "next" || f === "play") this.keeper().touched(this.el); // the person's: not the hush's any more
     if (this.what === "videos") {
       if (f === "prev") this.cmd("previousVideo");
       else if (f === "next") this.cmd("nextVideo");
