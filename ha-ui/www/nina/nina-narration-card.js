@@ -208,11 +208,11 @@ class NinaNarrationSettingsCard extends HTMLElement {
   label { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; }
   label.no { opacity: .5; }
   input[type=radio], input[type=checkbox] { accent-color: #d97757; }
-  input[type=text] { flex: 1; min-width: 180px; background: rgba(0,0,0,.35); color: #fff; border: 1px solid rgba(255,255,255,.2); border-radius: 6px; padding: 4px 8px; }
+  input[type=text] { flex: 1; min-width: 180px; font: inherit; background: rgba(0,0,0,.4); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 7px 10px; }
   .k { width: 96px; font-size: .85em; opacity: .75; }
   .there { font-size: .78em; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.12); }
   .there.yes { background: #3f6a4a; }
-  button { background: #d97757; color: #fff; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button { font: inherit; border: 0; border-radius: 999px; padding: 8px 16px; background: #d97757; color: #fff; cursor: pointer; } /* as her other cards' (nina-cards.js SCHEME) */
   .note { font-size: .78em; opacity: .65; margin-top: 8px; line-height: 1.35; } .msg { font-size: .85em; }
   .warn { color: #f0b08a; }
 </style>
