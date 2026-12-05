@@ -167,8 +167,7 @@ class NinaCard extends HTMLElement {
            box-shadow: 0 1px 3px rgba(0,0,0,.35); }
   button.on { background: var(--primary-color, #d97757); color: var(--text-primary-color, #fff); }
   button:disabled { opacity: .35; cursor: default; }
-  button.ha { padding: 6px 11px; font-size: 1.15em; line-height: 1; }
-  button.gear, button.turn { padding: 6px 8px; line-height: 1; }
+  button.home, button.ha, button.gear, button.turn { padding: 6px 8px; line-height: 1; }
   .flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .7em; font-weight: 600;
           background: #d97757; color: #fff; cursor: pointer; vertical-align: middle; text-shadow: none; }
   .flag.quiet { background: rgba(255,255,255,.18); font-weight: 400; }
@@ -220,7 +219,7 @@ class NinaCard extends HTMLElement {
   <div class="dock"></div>
   <div class="top"><div class="orb asleep"></div>
     <div class="who"><div class="name">Nina <span class="flag" hidden></span></div><div class="state">…</div></div>
-    <div class="toggles"><button data-p="mic">mic</button><button data-p="voice">voice</button><button class="ha" title="Home Assistant: add and configure devices">⌂</button><button class="turn" style="display:none"></button><button class="gear" title="Her settings" aria-label="Her settings" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="addph" title="Add photos: Google Photos' picker, into her album" style="display:none">photos</button><button class="radiost on" title="Stop the radio" style="display:none">■ radio</button></div></div>
+    <div class="toggles"><button data-p="mic">mic</button><button data-p="voice">voice</button><button class="home" title="Home" aria-label="Home" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3 11l9-7 9 7M5 10v10h14V10"/><path d="M12 17.5l-2.3-2.2a1.4 1.4 0 0 1 2.3-1.7 1.4 1.4 0 0 1 2.3 1.7z"/></svg></button><button class="ha" title="Home Assistant: add and configure devices" aria-label="Home Assistant"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3 11l9-7 9 7M5 10v10h14V10"/><circle cx="12" cy="12.5" r="1.3"/><circle cx="9" cy="15.5" r="1"/><circle cx="15" cy="14.5" r="1"/><path d="M12 13.8V20M12 18l-2.2-1.7M12 17.2l2.2-1.9"/></svg></button><button class="turn" style="display:none"></button><button class="gear" title="Her settings" aria-label="Her settings" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="addph" title="Add photos: Google Photos' picker, into her album" style="display:none">photos</button><button class="radiost on" title="Stop the radio" style="display:none">■ radio</button></div></div>
   <div class="pick" hidden><img alt="QR code: open Google Photos' picker"><div class="pickn"></div></div>
   <div class="chat"></div>
   <div class="hint">Say “Nina”, or tap the mic.</div>
@@ -321,9 +320,21 @@ class NinaCard extends HTMLElement {
           .then((r) => { if (r?.error) this.state("no picker: " + r.error); else this.state("opening the photo picker…"); })
           .catch(() => this.state("her panel is not reachable")));
       }
+      { // Home: the right panel's Home tab, from wherever she is (another of her pages, her settings, Home Assistant full)
+        // (the user, 2026-12-05: hard to come back from another card; the same icon as that tab)
+        const home = this.root.querySelector("button.home");
+        if (window.__ninaShell) {
+          home.style.display = "";
+          home.addEventListener("click", () => {
+            const sh = window.__ninaShell;
+            if (document.body.classList.contains("ha")) sh.mode("nina"); // her settings or Home Assistant full: her screen again
+            sh.openPage?.("home");
+          });
+        }
+      }
       this.root.querySelector("button.ha").addEventListener("click", () =>
         window.NinaApp && window.__ninaShell?.faceStage === false && window.__ninaShell.openPage?.("settings") ? null : // her app's gear beside her pages: Settings on the right
-        window.__ninaShell ? window.__ninaShell.mode("ha") : (history.pushState(null, "", "/home-panel/home"), // no reload: no splash
+        window.__ninaShell ? window.__ninaShell.mode("ha") : (history.pushState(null, "", "/lovelace"), // no reload: no splash
           window.dispatchEvent(new CustomEvent("location-changed", { detail: { replace: false } }))));
       hub.start(this.panel);
       this.ticks = [setInterval(() => this.render(), 5000)];

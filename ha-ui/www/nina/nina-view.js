@@ -1,7 +1,7 @@
 // Nina's view (acasa ha-ui, 2026-11-24): the kiosk dashboard follows what Nina does. Each tool
 // call of hers (her panel's event stream: GET :8770/api/events, event "tool") brings up the page
 // that shows it (views.json: the tool, or its intent, to a view); after a while without another,
-// the dashboard goes back home. Only on Nina's dashboards (nina-panel; nina-side, the right half of
+// the dashboard goes back home. Only on Nina's dashboards (nina-panel; formerly nina-side, the right half of
 // Nina's own screen, shell.html): no other page is ever moved (Home Assistant's own, for editing).
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
@@ -24,7 +24,7 @@ const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
   window.__ninaView = true;
   const v = new URL(import.meta.url).searchParams.get("v") || "0";
   const conf = await fetch(`/local/nina/views.json?v=${v}`).then((r) => r.json()).catch(() => ({}));
-  const bases = [conf.dashboard || "nina-panel", ...(conf.also || ["nina-side"])].map((d) => `/${d}/`);
+  const bases = [conf.dashboard || "nina-panel", ...(conf.also || [])].map((d) => `/${d}/`);
   const home = conf.home || "home";
   const back = (conf.return_after || 90) * 1000;
   const tools = conf.tools || {};

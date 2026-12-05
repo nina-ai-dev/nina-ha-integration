@@ -9,7 +9,7 @@
 //	  - www/: our own modules (Nina's view, Nina's card), copied to www;
 //	  - themes/: copied to the config's themes folder, reloaded, Nina's theme set as the default;
 //	  - the resources: one per module, its ?v= the version or the file's digest (a change reloads);
-//	  - dashboards/<name>.yaml: a storage dashboard at /<name>-panel, its config replaced;
+//	  - dashboards/<name>.yaml: a storage dashboard at /<name>-panel, its config replaced (retired ones removed);
 //	  - kiosk/config.env (-kiosk): the Pi's /etc/ha-pi-kiosk/config.env, the kiosk restarted.
 //
 // Files reach the config over SSH (the Pi: nina@homeassistant.local, sudo); the rest is Home
@@ -206,37 +206,24 @@ func (h *ha) dashboard(urlPath, title, icon string, sidebar bool, conf any) erro
 	return err
 }
 
-// sideOf is a dashboard without Nina's card: each view whose first card is a horizontal stack
-// beginning with custom:nina-card keeps the rest of the stack (Nina's own screen shows her card
-// itself, beside the dashboard). false: no view has her card.
-func sideOf(conf map[string]any) (map[string]any, bool) {
-	b, _ := json.Marshal(conf) // a deep copy
-	var side map[string]any
-	json.Unmarshal(b, &side)
-	views, _ := side["views"].([]any)
-	found := false
-	for _, v := range views {
-		view, _ := v.(map[string]any)
-		cards, _ := view["cards"].([]any)
-		if len(cards) == 0 {
-			continue
-		}
-		hs, _ := cards[0].(map[string]any)
-		inner, _ := hs["cards"].([]any)
-		if hs["type"] != "horizontal-stack" || len(inner) < 2 {
-			continue
-		}
-		if first, _ := inner[0].(map[string]any); first["type"] != "custom:nina-card" {
-			continue
-		}
-		found = true
-		if len(inner) == 2 {
-			view["cards"] = []any{inner[1]}
-		} else {
-			view["cards"] = []any{map[string]any{"type": "horizontal-stack", "cards": inner[1:]}}
+// remove takes a storage dashboard away (true: it was there).
+func (h *ha) remove(urlPath string) (bool, error) {
+	raw, err := h.call(map[string]any{"type": "lovelace/dashboards/list"})
+	if err != nil {
+		return false, err
+	}
+	var ds []struct {
+		ID      string `json:"id"`
+		URLPath string `json:"url_path"`
+	}
+	json.Unmarshal(raw, &ds)
+	for _, d := range ds {
+		if d.URLPath == urlPath {
+			_, err := h.call(map[string]any{"type": "lovelace/dashboards/delete", "dashboard_id": d.ID})
+			return err == nil, err
 		}
 	}
-	return side, found
+	return false, nil
 }
 
 func main() {
@@ -366,11 +353,14 @@ func main() {
 			log.Fatalf("dashboard %s: %v", name, err)
 		}
 		log.Printf("dashboard /%s-panel", name)
-		if side, ok := sideOf(conf); ok { // the right half of Nina's own screen (shell.html): Nina's card taken out
-			if err := h.dashboard(name+"-side", title+" (side)", "mdi:page-layout-sidebar-right", false, side); err != nil {
-				log.Fatalf("dashboard %s-side: %v", name, err)
-			}
-			log.Printf("dashboard /%s-side", name)
+	}
+	// retired (the user, 2026-12-05: no Nina dashboards in Home Assistant's sidebar; her pages are her own, side.html):
+	// the Home built of her cards, and the side half her screen used to frame
+	for _, u := range []string{"home-panel", "nina-side"} {
+		if gone, err := h.remove(u); err != nil {
+			log.Fatalf("dashboard %s: %v", u, err)
+		} else if gone {
+			log.Printf("dashboard /%s removed", u)
 		}
 	}
 

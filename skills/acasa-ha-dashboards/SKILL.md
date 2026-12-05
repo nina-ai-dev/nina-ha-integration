@@ -10,7 +10,7 @@ which `install/update.sh` runs on every machine. No forks of upstream projects.
 
 | what | file | becomes |
 |---|---|---|
-| dashboards | `dashboards/<name>.yaml` (role overrides: `roles/ROLE/dashboards/`) | storage dashboard `/<name>-panel` (`nina` → `/nina-panel`, plus `nina-side` without her card) |
+| dashboards | `dashboards/<name>.yaml` (role overrides: `roles/ROLE/dashboards/`) | storage dashboard `/<name>-panel` (`nina` → `/nina-panel`, the Pi kiosk's, hidden from the sidebar; `home-panel` and `nina-side` retired 2026-12-05 and removed by ha-ui: her pages are her own side.html) |
 | theme | `themes/nina.yaml` | the default theme |
 | her modules | `www/nina/*.js` | `config/www/nina/`, a resource each, `?v=<digest>` |
 | third-party | `vendor.yaml` (pinned, digest-checked) | `config/www/` |

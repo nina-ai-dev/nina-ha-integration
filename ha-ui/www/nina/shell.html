@@ -2,11 +2,11 @@
 <!-- shell.html (acasa ha-ui, 2026-11-24): Nina's own screen, served by her panel
      (http://homeassistant.local:8770/nina/shell.html), so it is up as soon as she is, whatever Home
      Assistant is doing. Her card on the left (her face, her voice, the conversation); on the right
-     Home Assistant's side dashboard (nina-side: the panel's pages without her card), framed, once Home
-     Assistant answers (a clock and "the house is waking up" until then). Her tool calls move that
-     dashboard (nina-view.js, inside Home Assistant).
+     her own pages (side.html, framed). Her tool calls bring up the page that shows it.
 
-     Home Assistant's full interface, for adding and configuring devices: the house button (or the
+     Home: her card's house button brings her pages back to Home (the right panel's Home tab). Home
+     Assistant's full interface (its own Overview), for adding and configuring devices: its button, shown
+     only with Home Assistant's plugin in (or the
      panel's ui action: POST /api/do {"action":"ui","arg":"ha"}) brings it up full screen; the Nina
      button, "nina", or ten minutes (after a warning anyone can tap away) bring her back.
 
@@ -95,8 +95,8 @@
     document.body.classList.toggle("remote", REMOTE);
     document.body.classList.toggle("portrait", PORTRAIT);
     const HA = q.get("ha") || (location.protocol === "https:" ? `https://${location.hostname}:8443` : `${location.protocol}//${location.hostname}:8123`);
-    // her side: her own cards on her panel (side.html, the user, 2026-11-28); ?side=ha: Home Assistant's nina-side as before
-    const OWN = q.get("side") !== "ha", SIDE = OWN ? `side.html${q.get("playlist") ? "?playlist=" + encodeURIComponent(q.get("playlist")) : ""}` : `${HA}/nina-side/home?kiosk`, FULL = window.NinaApp || q.get("full") === "own" ? "side.html?page=settings" : `${HA}/home-panel/home`; // her app: no Home Assistant, her own settings (side.html) instead // the full interface, in her scheme (dashboards/home.yaml)
+    // her side: her own cards on her panel (side.html, the user, 2026-11-28; Home Assistant's nina-side retired 2026-12-05)
+    const OWN = true, SIDE = `side.html${q.get("playlist") ? "?playlist=" + encodeURIComponent(q.get("playlist")) : ""}`, FULL = window.NinaApp || q.get("full") === "own" ? "side.html?page=settings" : `${HA}/`; // her app: no Home Assistant, her own settings (side.html) instead // Home Assistant's own interface, its Overview (the user, 2026-12-05: no Nina dashboards inside Home Assistant)
     const STAY = (+q.get("stay") || 600) * 1000, WARN = 10; // ?stay=SECONDS (tests): how long Home Assistant stays up
 
     // Nina's card, a view of the presenter (config shared): her panel is this page's own origin; made again when the
