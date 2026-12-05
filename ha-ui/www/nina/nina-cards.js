@@ -1141,7 +1141,7 @@ class NinaWhatsAppCard extends NinaBase {
 // The user: no coding agent drives the person's browser, so she guides them. "Add" starts an integration's
 // steps: each step's page opens in one tab of its own ("nina-setup", the same tab for every step), she says
 // what to do there word for word (the narration goes on while the person is in that tab), the step's check
-// proves it before Next; a step the person cannot do is skipped. A key is pasted here, checked, then kept
+// proves it before Next; no step is skipped (Back, Check, Next; a guide not wanted is closed). A key is pasted here, checked, then kept
 // (chmod 600, the old one beside it); nothing secret comes back to this page (nina-live setup/).
 class NinaSetupCard extends NinaBase {
   get css() {
@@ -1176,6 +1176,7 @@ class NinaSetupCard extends NinaBase {
         <details><summary>What Nina says</summary><div class="say"></div></details>
         <div class="row acts"><button class="ghost open">Open the page ↗</button><button class="ghost again">Say it again</button></div>
         <div class="in secret"><div class="row"><input class="key" type="password" autocomplete="off" spellcheck="false" placeholder="paste the key here"><button class="give">Check and keep</button></div></div>
+        <div class="in text"><div class="row"><input class="val" type="text" autocomplete="off" spellcheck="false"><button class="giveVal">Check and keep</button></div></div>
         <div class="in services"><div class="svcs"></div><div class="row"><button class="saveSvcs">Keep this choice</button></div></div>
         <div class="in client">
           <div class="row"><label>Client ID</label><input class="cid" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></div>
@@ -1188,7 +1189,7 @@ class NinaSetupCard extends NinaBase {
         <div class="in signin"><div class="row"><button class="signin">Sign in with Google ↗</button></div></div>
         <div class="in whatsapp"><div class="row"><button class="link">Show the code</button></div><div class="qr"><img alt="QR code to scan"></div></div>
         <div class="res"></div>
-        <div class="row acts"><button class="ghost back">Back</button><button class="ghost check">Check</button><button class="ghost skip">Skip this step</button>
+        <div class="row acts"><button class="ghost back">Back</button><button class="ghost check">Check</button>
           <button class="short"></button><button class="next">Next</button><button class="ghost close">Close</button></div>
       </div>
       <div class="list ints"></div>
@@ -1200,6 +1201,9 @@ class NinaSetupCard extends NinaBase {
     q(".again").addEventListener("click", () => this.act("setup_say"));
     q(".give").addEventListener("click", () => { const v = q(".key").value; q(".key").value = ""; if (v.trim()) this.act("setup_value", v); });
     q(".key").addEventListener("keydown", (e) => { if (e.key === "Enter") q(".give").click(); });
+    // a value typed (her place for the weather): kept in the field, it is not secret
+    q(".giveVal").addEventListener("click", () => { const v = q(".val").value; if (v.trim()) this.act("setup_value", v); });
+    q(".val").addEventListener("keydown", (e) => { if (e.key === "Enter") q(".giveVal").click(); });
     q(".pick").addEventListener("click", () => q(".found").value && this.act("setup_value", "file:" + q(".found").value));
     q(".giveJson").addEventListener("click", () => { const v = q(".json").value; if (v.trim()) { q(".json").value = ""; this.act("setup_value", v); } });
     q(".giveIds").addEventListener("click", () => { // Google's personal setup shows the two: a Desktop app's client, made of them
@@ -1229,7 +1233,6 @@ class NinaSetupCard extends NinaBase {
     q(".link").addEventListener("click", () => this.act("setup_link"));
     q(".check").addEventListener("click", () => this.act("setup_check"));
     q(".back").addEventListener("click", () => this.act("setup_back")); // its page: Open the page (Google's pages cut the tab's name: a new tab each time)
-    q(".skip").addEventListener("click", () => go("setup_skip", "", this.page(1)));
     q(".next").addEventListener("click", () => {
       const a = this.v?.active, manual = a?.current?.manual, ok = a?.result?.ok;
       go(manual ? "setup_done" : "setup_next", "", manual || ok ? this.page(1) : "");
@@ -1367,11 +1370,11 @@ class NinaSetupCard extends NinaBase {
     const c = a.done ? null : a.current; this.cur = c;
     for (const x of this.root.querySelectorAll(".in")) x.style.display = c && x.classList.contains(c.input) ? "" : "none";
     q(".stt").textContent = c ? c.title : (a.status?.ok ? "Set and working." : "Not complete.");
-    q(".txt").textContent = c ? c.text : (a.status?.detail || "") + (a.skipped?.length ? ` (skipped: ${a.skipped.join(", ")})` : "");
+    q(".txt").textContent = c ? c.text : a.status?.detail || "";
     q(".say").textContent = c?.say || "";
     q(".open").style.display = c?.url ? "" : "none";
     q(".again").style.display = c?.say ? "" : "none";
-    for (const k of [".back", ".check", ".skip", ".next"]) q(k).style.display = c ? "" : "none";
+    for (const k of [".back", ".check", ".next"]) q(k).style.display = c ? "" : "none"; // no Skip: Back, Check, Next
     q(".back").style.display = c && a.step > 0 ? "" : "none";
     q(".check").style.display = c && !c.manual && c.input !== "signin" ? "" : "none";
     q(".short").style.display = c?.shortcut ? "" : "none"; q(".short").textContent = c?.shortcut || "";
@@ -1386,6 +1389,7 @@ class NinaSetupCard extends NinaBase {
         lab.append(cb, t); box.appendChild(lab);
       }
     }
+    if (c?.input === "text") q(".val").placeholder = c.placeholder || "";
     if (c?.input === "client") {
       const f = q(".found"); f.replaceChildren();
       for (const n of a.clients || []) { const o = document.createElement("option"); o.value = o.textContent = n; f.appendChild(o); }
