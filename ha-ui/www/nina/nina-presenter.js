@@ -183,7 +183,9 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
               const speaks = window.NinaApp ? window.NinaApp.get("voice") : !!this.prefs?.voice;
               if (!speaks) this.add("note", e.text.replace(/^NOTE \((\w+)\): /, ""));
             }
-            else if (/^SAY: /.test(e.text)) { /* Nina's own words handed to her voice (a narration): shown as her reply, not as the person's */ }
+            else if (/^SAY: /.test(e.text)) { // Nina's own words handed to her voice (a narration): shown as her reply, not as the person's;
+              this.cards.forEach((c) => c.explained?.(e.text.slice(5))); // her explanation, on the card her narrate tool opened
+            }
             else if (!e.typed_shown) {
               const t = e.text.replace(/^\((You were|You are)[^)]*\)\n/, "").trim(), last = this.msgs[this.msgs.length - 1];
               if (this.cur && t) { // heard as it was spoken: the turn's text settles it (her echo stripped, utterances joined)

@@ -460,7 +460,11 @@ class NinaCard extends HTMLElement {
       // each tool's card in a slot of its own (its scene's), docking to its glyph: the breadcrumbs of what was looked at
       // (the user, 2026-12-02); the weather's with the forecast graph under her words
       const key = scene;
-      this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: "", text: e.result?.text || "", at: Date.now(),
+      // her narrate tool's result is an instruction to her voice ("say only: Let me look at what I did"), never the card's
+      // words (the Pixel, 2026-12-05: the card kept it, and her screen with it): its card waits for her explanation
+      const asked = e.name === "narrate";
+      this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: asked ? "what I did, and why" : "",
+        text: asked ? "Looking at what I did…" : e.result?.text || "", at: Date.now(), asked,
         graph: scene === "weather", tool: e.name, args: e.args || {} }; // its tool: the page that shows it beside her
       if (beside) { this.openGuest = key; hub.saveScreen(); return; }
       this.guestOpen(key, sc);
@@ -468,6 +472,14 @@ class NinaCard extends HTMLElement {
     }
     if (beside) { this.guests[kind].tool = e.name; this.guests[kind].args = e.args || {}; hub.saveScreen(); return; }
     this.guestOpen(kind, sc);
+  }
+  // explained: her explanation (the SAY line her narrate tool sent) on the card it opened, when it is still there
+  explained(text) {
+    const g = this.guests?.explain;
+    if (!g?.asked || Date.now() - g.at > 3 * 60 * 1000) return;
+    g.text = text.trim();
+    if (this.openGuest === "explain") { this.guestBody(); this.guestTouch(); }
+    hub.saveScreen?.();
   }
   guestOpen(key, sc) {
     const shell = window.__ninaShell, g0 = this.guests?.[key];
