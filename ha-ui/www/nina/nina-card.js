@@ -234,7 +234,7 @@ class NinaCard extends HTMLElement {
       // her first face waits for who she is now (her mood's look, or a stand-in), so the page does not show one face and
       // then another (the user, 2026-12-06: "first default look loaded and then after recalculation another"): at once
       // when it is known, else when it comes (render), else after FIRST_FACE_MS with the face kept on this screen
-      if (hub.persona || this.standIn() || this.c.face !== undefined || new URLSearchParams(location.search).get("persona")) setTimeout(() => this.face(), 0);
+      if (this.faceKnown()) setTimeout(() => this.face(), 0);
       else this.faceWait = setTimeout(() => { this.faceWait = null; if (!this.persona) this.face(); }, FIRST_FACE_MS);
       if (this.c.input) { // config input: true (her screen, remote): a line typed to her, as if said
         const f = this.root.querySelector(".say"), i = f.querySelector("input");
@@ -382,6 +382,14 @@ class NinaCard extends HTMLElement {
     this.guestDock();
   }
   // face builds the frames' stack (the base, then the overlays).
+  // faceKnown: whose face to put up first is known: who is here (her panel's personas) and, for Nina, her mood's look;
+  // a face given by the config or the address needs neither. Nina's look alone is not enough: a stand-in may be here
+  // (the user's phone, 2026-12-06: Nina's look at 4 s, then Solenne's face at 8 s).
+  faceKnown() {
+    if (this.c.face !== undefined || new URLSearchParams(location.search).get("persona")) return true;
+    if (!hub.personas) return false;
+    return !!(this.standIn() || hub.persona);
+  }
   // standIn: the persona standing in for Nina now (her panel's personas event), with a face of its own; null: Nina.
   standIn() {
     const ps = hub.personas, p = ps?.list?.find((x) => x.name === ps.active);
@@ -966,7 +974,7 @@ class NinaCard extends HTMLElement {
   }
   render() {
     if (!this.root) return;
-    if (this.faceWait && (hub.persona || this.standIn())) { clearTimeout(this.faceWait); this.faceWait = null; this.face(); } // her first face: who she is now
+    if (this.faceWait && this.faceKnown()) { clearTimeout(this.faceWait); this.faceWait = null; this.face(); } // her first face: who she is now
     const si = this.standIn(), want = si ? "@" + si.name : null; // who is here: a stand-in's face, or Nina's again
     const nm = this.root.querySelector(".name")?.firstChild; // and her name over it
     if (nm && nm.nodeType === 3) nm.textContent = (si ? si.said : "Nina") + " ";

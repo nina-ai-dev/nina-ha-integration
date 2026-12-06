@@ -10,10 +10,12 @@ const card = readFileSync(new URL("../www/nina/nina-card.js", import.meta.url), 
 test("the first face waits for her mood, then is put up once", () => {
   assert.match(card, /const FIRST_FACE_MS = \d+;/);
   const start = card.slice(card.indexOf("her first face waits for who she is now"), card.indexOf("if (this.c.input)"));
-  assert.match(start, /if \(hub\.persona \|\| this\.standIn\(\)/, "at once only when known");
+  assert.match(start, /if \(this\.faceKnown\(\)\) setTimeout\(\(\) => this\.face\(\), 0\)/, "at once only when known");
+  const known = card.slice(card.indexOf("  faceKnown() {"), card.indexOf("  // standIn:"));
+  assert.match(known, /if \(!hub\.personas\) return false;/, "who is here must be known, not only Nina's look");
   assert.match(start, /this\.faceWait = setTimeout\([^]*FIRST_FACE_MS\)/, "else it waits");
   assert.doesNotMatch(start, /^\s*setTimeout\(\(\) => this\.face\(\), 0\);\s*\/\/ after Home Assistant/m, "no unconditional first face");
   const render = card.slice(card.indexOf("  render() {"), card.indexOf("  render() {") + 600);
-  assert.match(render, /if \(this\.faceWait && \(hub\.persona \|\| this\.standIn\(\)\)\) \{ clearTimeout\(this\.faceWait\); this\.faceWait = null; this\.face\(\); \}/,
+  assert.match(render, /if \(this\.faceWait && this\.faceKnown\(\)\) \{ clearTimeout\(this\.faceWait\); this\.faceWait = null; this\.face\(\); \}/,
     "her mood arriving puts up the first face");
 });
