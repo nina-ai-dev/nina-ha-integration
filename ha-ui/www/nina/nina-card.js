@@ -36,6 +36,8 @@ const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000
 import { hub, remote } from "./nina-presenter.js";
 import { youTube, mediaElements } from "./nina-hush.js";
 const ASSETS = new URL(".", import.meta.url).pathname;
+// FIRST_FACE_MS: how long her first face waits for her mood (or a stand-in) before the one kept on this screen
+const FIRST_FACE_MS = 8000;
 // FACE_HOLD_MS: how long a face just put up stays before her mood swaps it (swap)
 const FACE_HOLD_MS = 4000;
 
@@ -229,7 +231,11 @@ class NinaCard extends HTMLElement {
   <form class="say" hidden><input placeholder="Write to Nina…" enterkeyhint="send" autocomplete="off"><button>Send</button></form>
   <div class="credit" hidden>Claudia by anabology · AI-generated</div>
 </ha-card>`;
-      setTimeout(() => this.face(), 0); // after Home Assistant gives the card its states (her persona)
+      // her first face waits for who she is now (her mood's look, or a stand-in), so the page does not show one face and
+      // then another (the user, 2026-12-06: "first default look loaded and then after recalculation another"): at once
+      // when it is known, else when it comes (render), else after FIRST_FACE_MS with the face kept on this screen
+      if (hub.persona || this.standIn() || this.c.face !== undefined || new URLSearchParams(location.search).get("persona")) setTimeout(() => this.face(), 0);
+      else this.faceWait = setTimeout(() => { this.faceWait = null; if (!this.persona) this.face(); }, FIRST_FACE_MS);
       if (this.c.input) { // config input: true (her screen, remote): a line typed to her, as if said
         const f = this.root.querySelector(".say"), i = f.querySelector("input");
         f.hidden = false;
@@ -960,6 +966,7 @@ class NinaCard extends HTMLElement {
   }
   render() {
     if (!this.root) return;
+    if (this.faceWait && (hub.persona || this.standIn())) { clearTimeout(this.faceWait); this.faceWait = null; this.face(); } // her first face: who she is now
     const si = this.standIn(), want = si ? "@" + si.name : null; // who is here: a stand-in's face, or Nina's again
     const nm = this.root.querySelector(".name")?.firstChild; // and her name over it
     if (nm && nm.nodeType === 3) nm.textContent = (si ? si.said : "Nina") + " ";
