@@ -3,7 +3,7 @@
 // mode). All talk to her panel (:8770; CORS for Home Assistant's origin) and wear her card scheme:
 // a Codex scene as the background, the controls on it.
 //
-//   type: custom:nina-settings-card     persona (automatic or pinned), voice, the temperament's tuning (her name is fixed: her wake word is trained on it)
+//   type: custom:nina-settings-card     her look (automatic or pinned), the temperament's tuning; her voice is each persona's (nina-persona-card) (her name is fixed: her wake word is trained on it)
 //   type: custom:nina-activity-card     what she did lately: her tools, her moods, who came by, surprises
 //   type: custom:nina-surprises-card    the loop workspace's surprises: open, taken, ruled (panel /metis/)
 //   type: custom:nina-photos-card       a Google Photos album as a slideshow (album: its name; Home Assistant's
@@ -102,10 +102,9 @@ class NinaSettingsCard extends NinaBase {
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    const el = this.frame("explain", 2, "mdi:account-cog", "Nina", "her face, her voice, her temperament");
+    const el = this.frame("explain", 2, "mdi:account-cog", "Nina", "her look and her temperament");
     el.innerHTML = `
-      <div class="row"><label>Persona</label><select class="persona"><option value="auto">automatic (her temperament)</option></select></div>
-      <div class="row"><label>Voice</label><select class="voice"></select></div>
+      <div class="row"><label>Her look</label><select class="persona"><option value="auto">automatic (her temperament)</option></select></div>
       <div class="row wake" style="display:none"><label>Wake word</label><label class="note" style="flex:1"><input type="checkbox" class="wakew"> she sleeps until she hears "Nina" (only then is she listening to the cloud)</label><button class="ghost wakerst" style="display:none">Restart her</button></div>
       <div class="row noisef" style="display:none"><label>Noise filter</label><label class="note" style="flex:1"><input type="checkbox" class="noisew"> taps, clicks and typing never reach her: only a voice does</label></div>
       <div class="row"><label>Temperament</label><input type="range" class="w0" min="0" max="1" step="0.05"><span class="val v0"></span></div>
@@ -128,9 +127,6 @@ class NinaSettingsCard extends NinaBase {
       ps.querySelectorAll("option:not([value=auto])").forEach((o) => o.remove());
       for (const p of st.personas || []) { const [art, mood] = p.split(":"); const o = document.createElement("option"); o.value = art; o.textContent = `${art} (${mood})`; ps.appendChild(o); }
       ps.value = st.persona && st.persona !== "" ? st.persona : "auto";
-      const vs = q(".voice"); vs.replaceChildren();
-      for (const v of s.choices?.voice_name || []) { const o = document.createElement("option"); o.value = o.textContent = v; vs.appendChild(o); }
-      vs.value = s.prefs?.voice_name || "";
       // the wake word: offered where this device hears her name itself (choices.wake_word: this start's on/off)
       const wk = s.choices?.wake_word;
       q(".wake").style.display = wk ? "" : "none";
@@ -158,8 +154,10 @@ class NinaSettingsCard extends NinaBase {
     q(".wakerst").addEventListener("click", async () => { q(".msg").textContent = "restarting her…"; await api("/api/do", { action: "plugin_restart", arg: "" }).catch(() => {}); });
     q(".save").addEventListener("click", async () => {
       try {
-        await api("/api/do", { action: "persona", arg: q(".persona").value });
-        await api("/api/prefs", { voice_name: q(".voice").value });
+        // her look: "look" (not "persona", which is who is here: that action took this one and refused it). Her voice
+        // is each persona's own, on "Who is here today": this card's Save set it back to the one it had loaded
+        // (the maintainer, 2026-12-06: Elio here, speaking with Nina's voice)
+        const r = await api("/api/do", { action: "look", arg: q(".persona").value }); if (r?.error) throw r.error;
         await api("/api/do", { action: "temperament", arg: JSON.stringify({ weights: [+q(".w0").value, +q(".w1").value, +q(".w2").value], min_stay: q(".ms").value + "m", advantage: +q(".adv").value }) });
         q(".msg").textContent = "saved"; setTimeout(() => (q(".msg").textContent = ""), 3000);
       } catch (e) { q(".msg").textContent = "not saved: " + e; }
@@ -1789,7 +1787,7 @@ customElements.define("nina-setup-card", NinaSetupCard);
 customElements.define("nina-plugins-card", NinaPluginsCard);
 window.customCards = window.customCards || [];
 window.customCards.push(
-  { type: "nina-settings-card", name: "Nina: settings", description: "Her name, persona, voice and temperament." },
+  { type: "nina-settings-card", name: "Nina: settings", description: "Her look and her temperament's tuning." },
   { type: "nina-persona-card", name: "Nina: who is here today", description: "Nina or a persona standing in for her; each one's voice and temperament." },
   { type: "nina-activity-card", name: "Nina: activity", description: "What she did lately." },
   { type: "nina-surprises-card", name: "Nina: surprises", description: "The loop workspace's surprises." },
