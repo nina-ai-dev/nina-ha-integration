@@ -100,7 +100,7 @@ class NinaCard extends HTMLElement {
   ha-card > .guest.graph { top: 56px; height: auto; } /* from under her header to above her line: the graph as large as it can be */
   .guest.graph .gbody { margin-top: 0; flex: 1; min-height: 0; }
   /* the radio's card: her Radio card itself (nina-domain-card, bare) in this frame, its stations scrolling */
-  .guest.wide .gbody { margin-top: 0; flex: 1; min-height: 0; overflow-y: auto; }
+  .guest.wide .gbody { margin-top: 0; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; }
   .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; }
   /* one thin scrollbar on every card that overflows, as the weather graph's sideways one (the user, 2026-12-02) */
   * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
