@@ -1357,6 +1357,16 @@ class NinaSetupCard extends NinaBase {
       add.addEventListener("click", () => { if (!it.status?.ok) this.open(it.pages?.[0]); this.act("setup_add", it.id); }); // what works needs no page
       row.append(what);
       if (it.id !== busy) row.append(add);
+      if (it.forget && it.status?.ok && it.id !== busy) { // her key taken away (kept as .prev): she restarts into her setup; asked twice
+        const rm = document.createElement("button"); rm.className = "ghost"; rm.textContent = "Remove";
+        rm.title = "Take this key away from her (the file is kept as .prev); she restarts and asks for one";
+        rm.addEventListener("click", () => {
+          if (rm.dataset.sure) return this.act("setup_forget", it.id, "removing…");
+          rm.dataset.sure = "1"; rm.textContent = "Remove: sure?";
+          setTimeout(() => { delete rm.dataset.sure; rm.textContent = "Remove"; }, 4000);
+        });
+        row.append(rm);
+      }
       const gv = v.google || {};
       if (it.id === "google" && (gv.signed_in || gv.prev)) { // her sign-in (creds): the account, what it allows; Sign out (revoked, kept as .prev)
         const acct = document.createElement("div");

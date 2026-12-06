@@ -76,6 +76,13 @@
   <script src="nina-stream.js"></script>
   <script type="module">
     import "./nina-card.js";
+    // she started without her keys (her setup mode, nina-live setup: view.only): this screen opens her setup's page,
+    // once (the maintainer, 2026-12-07: a Pi without a key showed her usual screen, the step to give the key out of
+    // sight in her settings); "Back to Nina" there comes back here and stays (kept for this tab)
+    const seen = () => { try { return sessionStorage.getItem("nina.setup.seen"); } catch { return "1"; } };
+    fetch("/api/state").then((r) => r.json()).then((s) => {
+      if (s.facts?.settings?.setup?.only && !seen()) location.replace("setup.html");
+    }).catch(() => {});
     const q = new URLSearchParams(location.search);
     // ?portrait: her app upright, in any window (a desktop's browser is wide: tests, the user 2026-12-02); ?landscape: on its
     // side whatever the window. Without either, the choice of the switch (her card's button) kept on this device, else the window's shape.
