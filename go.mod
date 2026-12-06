@@ -8,7 +8,7 @@ require (
 )
 
 require (
-	github.com/nina-ai-dev/nina-live v0.5.6-0.20261206171640-c99ba06c1033
+	github.com/nina-ai-dev/nina-live v0.5.6-0.20261206175236-4e4471cfad52
 	gopkg.in/yaml.v3 v3.0.1
 )
 
@@ -31,7 +31,7 @@ require (
 	github.com/maxhawkins/go-webrtcvad v0.0.0-20210121163624-be60036f3083 // indirect
 	github.com/metis-lang-dev/metis-runtime v0.0.0-20261206164457-3e2e497a33e6 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
-	github.com/nina-ai-dev/fsttm-live v0.0.0-20261206171123-62b1f72a438e // indirect
+	github.com/nina-ai-dev/fsttm-live v0.0.0-20261206174751-3cd1dfa968ef // indirect
 	github.com/remyoudompheng/bigfft v0.0.0-20230129092748-24d4a6f8daec // indirect
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e // indirect
 	github.com/sky-valley/pi v1.6.32 // indirect

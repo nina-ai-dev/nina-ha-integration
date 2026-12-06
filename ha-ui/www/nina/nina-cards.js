@@ -1555,8 +1555,8 @@ class NinaPersonaCard extends NinaBase {
     const opt = (sel, items, value) => { sel.replaceChildren(...items.map(([v, label]) => { const o = document.createElement("option"); o.value = v; o.textContent = label; return o; })); sel.value = value; };
     opt(q(".who"), st.list.map((p) => [p.name, p.stands_in ? `${p.said} (stands in)` : p.said]), st.active || "nina");
     const p = this.byName(q(".who").value) || st.list[0];
-    const vs = [[" ", `${p.voice} (her own)`]];
-    if (p.alternative) vs.push([p.alternative, `${p.alternative} (her other)`]);
+    const vs = [[" ", `${p.voice} (own)`]];
+    if (p.alternative) vs.push([p.alternative, `${p.alternative} (other)`]);
     for (const v of st.voices || []) if (v !== p.voice && v !== p.alternative) vs.push([v, v]);
     opt(q(".pvoice"), vs, p.chosen_voice || " ");
     opt(q(".hold"), [["", "follow her days"], ...(p.moods || []).map((m) => [m, `hold: ${m}`])], p.hold || "");
