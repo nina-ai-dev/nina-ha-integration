@@ -52,7 +52,7 @@
     import "./nina-narration-card.js";
     const q = new URLSearchParams(location.search);
     const playlist = q.get("playlist") || "PLSh0S6uPqqgA"; // the Claudia videos, as on her Home Assistant screen
-    const AGENDA = "^(calendar|list|todo)", WEATHER = "^weather", MUSIC = "^media_player", TIMERS = "^timer";
+    const AGENDA = "^(calendar|list|todo)", WEATHER = "^weather", MUSIC = "^media_player", TIMERS = "^timer", ROUTINES = "^routines\\.";
     const D = (c) => ["nina-domain-card", c];
     // the pages: the dashboard's views (dashboards/nina.yaml), each card's Home Assistant card replaced by her lines
     // her own pages (the persona's, every deployment's), and the plugins' (docs/design/plugin-cards.md: each plugin's
@@ -67,6 +67,9 @@
       // Assistant's), so it is there whatever the plugins (the user, 2026-12-04: a card over an abstract interface is hers)
       ["row", [D({ compact: true, scene: "agenda", focus: "90% 45%", title: "Agenda", icon: "mdi:calendar-heart", view: AGENDA, empty: "Nothing in the calendar soon." }),
                D({ scene: "timers", focus: "45% 78%", title: "Timers", subtitle: "none running", icon: "mdi:timer-sand", countdown: true, view: TIMERS })]],
+      // her routines: what she does by herself at a time or when something changes (nina-live routines/): all of them,
+      // each with its switch and its remove (the user, 2026-12-06)
+      D({ scene: "routines", focus: "50% 40%", title: "Routines", subtitle: "none kept", icon: "mdi:playlist-check", view: ROUTINES, empty: "Ask Nina to do something at a time, or when something changes." }),
       ["nina-narration-card", { max: 8, height: "320px" }]]; // what her domains did and why (narration/)
     const LEGACY = [
       { path: "home", title: "Home", icon: "mdi:home-heart", cards: [

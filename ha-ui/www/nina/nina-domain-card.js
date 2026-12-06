@@ -60,6 +60,22 @@ const bus = window.__ninaDomainBus || (window.__ninaDomainBus = {
   },
 });
 
+// routineRow: one of her routines as her Routines card shows it (her panel's routines.nina line, nina-live
+// routines.Host.Items): its name, when it starts and what it does, when it last ran, and what its buttons do. Her own
+// (her character's day) can be turned off, never removed.
+export function routineRow(it, now = Date.now()) {
+  const t = it.last ? Date.parse(it.last) : NaN, ran = !isNaN(t) && t > 946684800000;
+  const d = ran ? new Date(t) : null, today = ran && new Date(now).toDateString() === d.toDateString();
+  const hm = ran ? `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}` : "";
+  return {
+    name: it.name + (it.hers ? " · hers" : ""),
+    what: [it.when, it.text].filter(Boolean).join(": "),
+    last: !ran ? "" : today ? `ran ${hm}` : `ran ${d.getDate()}.${d.getMonth() + 1}. ${hm}`,
+    toggle: `${it.on ? "off" : "on"} ${it.id}`,
+    remove: it.hers ? "" : `forget ${it.id}`,
+  };
+}
+
 // radioWarning: a station that gave no sound, as one short line: its name cut to its first words (a directory's titles
 // run to lines: "# TOP 100 DJ CHARTS - DJ REMIX & CHARTS RADIO @ TikTok…"), what happened in plain words, what to do.
 export function radioWarning(w) {
@@ -156,6 +172,18 @@ class NinaDomainCard extends HTMLElement {
   .vl.stations .st.asked { opacity: .6; }
   .vl.stations .n { font-weight: 600; width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .vl.stations .g { font-size: .82em; opacity: .75; }
+  .vl.routines ul { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .vl.routines li { display: flex; align-items: center; gap: 10px; padding: 5px 10px; border-radius: 10px; background: rgba(20,16,14,.55); }
+  .vl.routines li.off .txt { opacity: .5; }
+  .vl.routines .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .vl.routines .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl.routines .w { font-size: .84em; opacity: .8; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vl.routines .w.err { color: #f0a03c; opacity: 1; white-space: normal; }
+  .vl.routines button { border: 1px solid rgba(233,221,211,.25); border-radius: 999px; background: rgba(20,16,14,.6); color: #f3eee8;
+    font: inherit; font-size: .82em; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+  .vl.routines button.sw-on { background: rgba(217,119,87,.85); border-color: transparent; }
+  .vl.routines button.rm.sure { background: #b3402a; border-color: transparent; }
+  .vl.routines button:disabled { opacity: .5; }
   .vl.timers ul { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
   .vl.timers li { display: flex; align-items: baseline; gap: 10px; padding: 4px 10px; border-radius: 10px; background: rgba(20,16,14,.55); }
   .vl.timers .what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -290,6 +318,7 @@ class NinaDomainCard extends HTMLElement {
     const caret = typing ? [fi.selectionStart, fi.selectionEnd] : null; // the search box keeps its focus across this redraw
     box.replaceChildren(...lines.slice(0, this.c.compact || this.folded ? 2 : 12).map((l) => {
       if (/^timer\./.test(l.key) && Array.isArray(l.items)) return this.timersOf(l); // her timers: a list, each counting down
+      if (/^routines\./.test(l.key) && Array.isArray(l.items)) return this.routinesOf(l); // her routines: a list, each with its switch
       if (l.key === "music.stations" && Array.isArray(l.items)) return this.stationsOf(l); // her stations: tiles, a tap plays one
       if (Array.isArray(l.items) && !this.c.compact) return this.listOf(l); // a list: numbered, from the top, each with its time
       const d = document.createElement("div"), i = l.text.indexOf(":");
@@ -301,6 +330,10 @@ class NinaDomainCard extends HTMLElement {
     if (this.c.scene === "timers") { // the count in its subtitle; none: as configured
       const n = ls.filter((l) => /^timer\./.test(l.key)).reduce((a, l) => a + (l.items?.length || 0), 0);
       this.root.querySelector(".sub").textContent = n ? `${n} set` : (this.c.subtitle || "");
+    }
+    if (this.c.scene === "routines") { // how many are on, in its subtitle; none: as configured
+      const its = ls.filter((l) => /^routines\./.test(l.key)).flatMap((l) => l.items || []);
+      this.root.querySelector(".sub").textContent = its.length ? `${its.filter((it) => it.on).length} on of ${its.length}` : (this.c.subtitle || "");
     }
     if (!ls.length && this.c.empty && !this.folded && !ctl) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
     if (this.c.scene === "music") { // the radio's buttons, as in a car; its warning; a station by its name
@@ -367,6 +400,51 @@ class NinaDomainCard extends HTMLElement {
     const tick = () => rows.forEach((f) => f());
     tick(); clearInterval(this.tTimers); this.tTimers = setInterval(() => (wrap.isConnected ? tick() : clearInterval(this.tTimers)), 1000);
     wrap.append(ol); return wrap;
+  }
+  // routinesOf: her routines (the user, 2026-12-06: all of them on the home screen, to turn off or remove the ones the
+  // person does not like). Each: its name, when it starts and what it does, a switch (on/off: at once), and ✕ to remove
+  // it for good (a second tap within three seconds: nothing is removed by one slip; never hers). Her panel's routine
+  // action is the person's own hand; what her rules answered when they refused is shown in the row.
+  routinesOf(l) {
+    const wrap = document.createElement("div"); wrap.className = "vl routines";
+    const ul = document.createElement("ul");
+    for (const it of l.items) {
+      const r = routineRow(it), li = document.createElement("li"); li.className = it.on ? "" : "off";
+      const txt = document.createElement("div"), n = document.createElement("span"), w = document.createElement("span");
+      txt.className = "txt"; n.className = "n"; w.className = "w";
+      n.textContent = r.name; w.textContent = [r.what, r.last].filter(Boolean).join(" · "); w.title = w.textContent;
+      txt.append(n, w); li.append(txt);
+      const ask = (b, arg) => { // the answer comes back as her panel's view event (the list again); a refusal stays in the row
+        b.disabled = true;
+        this.post("routine", arg).then((x) => { if (x?.error) { w.textContent = x.error; w.classList.add("err"); } }).finally(() => { b.disabled = false; });
+      };
+      const sw = document.createElement("button"); sw.type = "button"; sw.className = it.on ? "sw-on" : "";
+      sw.textContent = it.on ? "on" : "off"; sw.title = it.on ? `Turn ${it.name} off` : `Turn ${it.name} on`; sw.setAttribute("aria-label", sw.title);
+      sw.setAttribute("aria-pressed", String(!!it.on));
+      sw.addEventListener("click", (ev) => { ev.stopPropagation(); ask(sw, r.toggle); });
+      li.append(sw);
+      if (r.remove) {
+        const rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = "✕";
+        rm.title = `Remove ${it.name}`; rm.setAttribute("aria-label", rm.title);
+        // the first tap asks; the question is the card's (this.rmSure), so the list drawn again meanwhile (her view
+        // event) keeps it; it forgets the question by itself after three seconds
+        const sure = () => this.rmSure?.id === it.id && this.rmSure.until > Date.now();
+        const show = () => { rm.classList.toggle("sure", sure()); rm.textContent = sure() ? "remove?" : "✕"; };
+        show();
+        rm.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          if (!sure()) {
+            this.rmSure = { id: it.id, until: Date.now() + 3000 }; show();
+            setTimeout(() => { if (rm.isConnected) show(); else this.showView?.(); }, 3050);
+            return;
+          }
+          this.rmSure = null; ask(rm, r.remove);
+        });
+        li.append(rm);
+      }
+      ul.append(li);
+    }
+    wrap.append(ul); return wrap;
   }
   // listOf: a to-do list line with its items: its name, then its items numbered in the list's order, each with when it
   // was put there (the time alone today, else the day) and its due day
