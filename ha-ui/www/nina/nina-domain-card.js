@@ -113,8 +113,20 @@ class NinaDomainCard extends HTMLElement {
   .mbtns { display: flex; gap: 10px; margin-top: 12px; }
   .mbtns button { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
     color: #fff; background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }
-  .mbtns button:first-child { background: var(--nina-accent, #d9714e); }
-  .mbtns button:disabled { opacity: .5; }
+    .mbtns button:disabled { opacity: .5; }
+  .mbtns button.on { background: var(--nina-accent, #d9714e); }
+  .mbtns button.play { background: var(--nina-accent, #d9714e); }
+  .mbtns .gap { flex: 1; }
+  .rwarn { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(160,60,30,.78); font-size: .9em; }
+  .rfind { display: flex; gap: 6px; margin-top: 10px; }
+  .rfind input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(233,221,211,.25);
+    background: rgba(20,16,14,.6); color: #f3eee8; font: inherit; }
+  .rfind button { padding: 0 14px; border-radius: 999px; border: 0; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; font: inherit; }
+  .vl.stations .st { position: relative; }
+  .vl.stations .fav { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: #f3eee8; cursor: pointer;
+    font-size: 1.05em; line-height: 1; padding: 2px; opacity: .55; }
+  .vl.stations .fav.on { color: #f0c04c; opacity: 1; }
+  .vl.stations .n { padding-right: 18px; }
   .vl { font-size: .92em; line-height: 1.35; margin: 4px 0; } .vl b { font-weight: 600; }
   ha-card.tall .vl { font-size: 1.02em; margin: 8px 0; }
   .vl.list ol { margin: 4px 0 0; padding-left: 1.7em; } .vl.list li { margin: 3px 0; padding-left: 2px; }
@@ -242,14 +254,21 @@ class NinaDomainCard extends HTMLElement {
     // her stations only on the card opened large (the Music page, a tap), under its controls: on Home the card is the
     // control (the user, 2026-12-03: focus on control; there may be no station, or many)
     const ctl = !!this.c.controls_only; // only its controls, what plays in its subtitle (the Radio on Home)
-    const lines = ctl ? [] : ls.filter((l) => l.key !== "music.stations"), st = ctl || this.c.compact || this.folded ? [] : ls.filter((l) => l.key === "music.stations" && l.items?.length);
+    // her own radio's line (music.now: what plays, its warning): Home Assistant's player line is not shown beside it (the
+    // user, 2026-12-06: "Music Player Daemon: off" while her radio played by itself, or not at all)
+    const radio = this.c.scene === "music" ? (bus.view || []).find((l) => l.key === "music.now") : null;
+    this.radio = radio?.items?.[0] || null;
+    const lines = ctl ? [] : ls.filter((l) => l.key !== "music.stations" && l.key !== "music.now" && !(radio && /^media_player\./.test(l.key))),
+      st = ctl || this.c.compact || this.folded ? [] : ls.filter((l) => l.key === "music.stations" && l.items?.length);
     const fold = this.root.querySelector(".fold"); // its glyph: a bar folds it, a square opens it
     fold.innerHTML = this.folded ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>'
       : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 17h12"/></svg>';
     fold.title = this.folded ? "Open" : "Fold"; fold.setAttribute("aria-label", fold.title);
-    if (this.c.scene === "music" && !this.c.compact) { // what plays, in its subtitle (her stations' playing one), else as configured
-      const on = ls.find((l) => l.key === "music.stations")?.items?.find((it) => it.playing);
-      this.root.querySelector(".sub").textContent = on ? `▶ ${on.text}` : (this.c.subtitle || "");
+    if (this.c.scene === "music" && !this.c.compact) { // what plays, in its subtitle (her radio's line), else as configured
+      const r = this.radio, on = ls.find((l) => l.key === "music.stations")?.items?.find((it) => it.playing);
+      const name = r?.station || on?.text;
+      this.root.querySelector(".sub").textContent = !name || r?.state === "off" ? (this.c.subtitle || "")
+        : r?.state === "opening" ? `… ${name}` : r?.state === "paused" ? `⏸ ${name}` : `▶ ${name}${r?.muted ? " · muted" : ""}`;
     }
     box.replaceChildren(...lines.slice(0, this.c.compact || this.folded ? 2 : 12).map((l) => {
       if (/^timer\./.test(l.key) && Array.isArray(l.items)) return this.timersOf(l); // her timers: a list, each counting down
@@ -266,7 +285,16 @@ class NinaDomainCard extends HTMLElement {
       this.root.querySelector(".sub").textContent = n ? `${n} set` : (this.c.subtitle || "");
     }
     if (!ls.length && this.c.empty && !this.folded && !ctl) { const d = document.createElement("div"); d.className = "vl"; d.textContent = this.c.empty; box.replaceChildren(d); }
-    if (this.c.scene === "music") box.append(this.musicButtons()); // the radio's buttons, as Home Assistant's media card had
+    if (this.c.scene === "music") { // the radio's buttons, as in a car; its warning; a station by its name
+      box.append(this.musicButtons());
+      const w = this.radio?.warn;
+      if (w && Date.now() - Date.parse(w.at) < 10 * 60 * 1000) {
+        const d = document.createElement("div"); d.className = "rwarn";
+        d.textContent = `${w.station} ${w.why}. Try ⏭ another station.`;
+        box.append(d);
+      }
+      if (!ctl && !this.c.compact && !this.folded) box.append(this.findBox());
+    }
     for (const l of st) box.append(this.stationsOf(l)); // then her stations, under the controls
   }
   // stationsOf: her stations (her panel's music.stations: the four played last, then by the taste's belief now) as small
@@ -275,17 +303,25 @@ class NinaDomainCard extends HTMLElement {
   stationsOf(l) {
     const grid = document.createElement("div"); grid.className = "vl stations";
     for (const it of l.items.slice(0, 12)) {
-      const b = document.createElement("button"); b.type = "button"; b.className = "st" + (it.playing ? " on" : "");
+      const b = document.createElement("div"); b.className = "st" + (it.playing ? " on" : ""); b.tabIndex = 0; b.setAttribute("role", "button");
       const mark = it.playing ? "▶ playing" : it.recent ? "lately" : it.p >= 0.6 ? "♥ liked" : it.p && it.p < 0.4 ? "skipped" : "";
-      b.innerHTML = `<span class="n"></span><span class="g"></span>`;
+      b.innerHTML = `<span class="n"></span><span class="g"></span><button type="button" class="fav"></button>`;
+      const fv = b.querySelector(".fav"); // ⭐ on the tile: a favourite kept for good, first in the list (the user, 2026-12-06)
+      fv.textContent = it.fav ? "★" : "☆"; fv.classList.toggle("on", !!it.fav);
+      fv.title = it.fav ? `Take ${it.text} out of your favourites` : `Keep ${it.text} as a favourite`; fv.setAttribute("aria-label", fv.title);
+      fv.addEventListener("click", (ev) => {
+        ev.stopPropagation(); it.fav = !it.fav; fv.textContent = it.fav ? "★" : "☆"; fv.classList.toggle("on", it.fav);
+        this.post("music_fav", `${it.fav ? "on" : "off"} ${it.text}`);
+      });
       b.querySelector(".n").textContent = it.text;
       b.querySelector(".g").textContent = [it.genre && it.genre !== "gx" ? it.genre : "", mark].filter(Boolean).join(" · ");
       b.title = `Play ${it.text}`;
-      b.addEventListener("click", (ev) => {
-        ev.stopPropagation(); b.disabled = true; b.classList.add("asked");
-        fetch(`${bus.panel}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "music_play", arg: it.text }) })
-          .then((r) => r.json()).then((r) => { if (r?.error) b.title = r.error; }).catch(() => {}).finally(() => { b.disabled = false; setTimeout(() => b.classList.remove("asked"), 1500); });
-      });
+      const play = (ev) => { // a tap plays that very station (music_play: as if its name were said: hers, not swapped)
+        ev.stopPropagation(); if (b.classList.contains("asked")) return; b.classList.add("asked");
+        this.post("music_play", it.text).then((r) => { if (r?.error) b.title = r.error; }).finally(() => setTimeout(() => b.classList.remove("asked"), 1500));
+      };
+      b.addEventListener("click", play);
+      b.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") play(ev); });
       grid.append(b);
     }
     return grid;
@@ -330,25 +366,57 @@ class NinaDomainCard extends HTMLElement {
     }
     wrap.append(ol); return wrap;
   }
-  // musicButtons: her music rules' verbs from the card (her panel's music action): something, again, stop, quieter, louder
+  // post: her panel's action, its answer ({error} on failure).
+  post(action, arg) {
+    return fetch(`${bus.panel}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, arg }) })
+      .then((r) => r.json()).catch((e) => ({ error: String(e) }));
+  }
+  // musicButtons: the radio as in a car (the user, 2026-12-06): ⏮ the station before, ▶/⏸ one button (her music rules'
+  // verbs: the usual again, stop), ⏭ another station, ⭐ the one playing kept as a favourite, 🔇 mute, then quieter and
+  // louder. ⏮ ⏭ ⭐ 🔇 are her panel's music action straight to the radio (no voice); compact (Home): ⏮ ▶/⏸ ⏭.
   musicButtons() {
     const svg = (p) => `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-    const all = [["something", "Play something", svg('<path d="M7 5l12 7-12 7z" fill="currentColor"/>')],
-      ["again", "The usual again", svg('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>')],
-      ["stop", "Stop", svg('<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>')],
-      ["quieter", "Quieter", svg('<path d="M6 12h12"/>')],
-      ["louder", "Louder", svg('<path d="M6 12h12M12 6v12"/>')]];
+    const r = this.radio || {}, on = r.state === "playing" || r.state === "opening";
+    const all = [
+      ["prev", "The station before", svg('<path d="M6 5v14M19 5l-10 7 10 7z" fill="currentColor"/>'), !r.prev],
+      [on ? "stop" : "again", on ? "Pause" : "Play", on ? svg('<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor"/>')
+        : svg('<path d="M7 5l12 7-12 7z" fill="currentColor"/>'), false, "play"],
+      ["next", "Another station", svg('<path d="M18 5v14M5 5l10 7-10 7z" fill="currentColor"/>'), false],
+      ["fav", r.fav ? "A favourite: take it out" : "Keep this station as a favourite", svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"' + (r.fav ? ' fill="currentColor"' : "") + "/>"), !r.station, r.fav ? "on" : ""],
+      [r.muted ? "unmute" : "mute", r.muted ? "Sound on" : "Mute", r.muted ? svg('<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l4 6M21 9l-4 6"/>')
+        : svg('<path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 8.5a5 5 0 0 1 0 7"/>'), !r.station, r.muted ? "on" : ""],
+      ["quieter", "Quieter", svg('<path d="M6 12h12"/>'), false],
+      ["louder", "Louder", svg('<path d="M6 12h12M12 6v12"/>'), false]];
     const row = document.createElement("div"); row.className = "mbtns";
-    for (const [verb, label, icon] of (this.c.compact ? all.filter(([v]) => v === "something" || v === "stop") : all)) {
+    const shown = this.c.compact ? all.filter(([v]) => ["prev", "again", "stop", "next"].includes(v)) : all;
+    for (const [verb, label, icon, off, cls] of shown) {
       const b = document.createElement("button"); b.type = "button"; b.title = label; b.setAttribute("aria-label", label); b.innerHTML = icon;
+      if (cls) b.className = cls;
+      b.disabled = !!off;
       b.addEventListener("click", (ev) => {
         ev.stopPropagation(); b.disabled = true;
-        fetch(`${bus.panel}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "music", arg: verb }) })
-          .then((r) => r.json()).then((r) => { if (r?.error) b.title = `${label}: ${r.error}`; }).catch(() => {}).finally(() => (b.disabled = false));
+        const done = verb === "fav" ? this.post("music_fav", `${r.fav ? "off" : "on"} `) : this.post("music", verb);
+        done.then((x) => { if (x?.error) b.title = `${label}: ${x.error}`; }).finally(() => (b.disabled = false));
       });
       row.append(b);
     }
     return row;
+  }
+  // findBox: a station by its name, typed (the user, 2026-12-06: the radio's source entered by hand): her music rules
+  // as if the name were said (music_play): a station she knows by that name, else her station search finds it.
+  findBox() {
+    const f = document.createElement("form"); f.className = "rfind";
+    f.innerHTML = `<input type="search" placeholder="A station's name…" enterkeyhint="go" aria-label="A station's name"><button type="submit">Play</button>`;
+    const i = f.querySelector("input"), b = f.querySelector("button");
+    f.addEventListener("click", (ev) => ev.stopPropagation());
+    f.addEventListener("submit", (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const name = i.value.trim(); if (!name) return;
+      b.disabled = true; b.textContent = "Looking…";
+      this.post("music_play", name).then((x) => { if (x?.error) { b.title = x.error; i.value = name; } else i.value = ""; })
+        .finally(() => { b.disabled = false; b.textContent = "Play"; });
+    });
+    return f;
   }
   connectedCallback() { bus.cards.add(this); this.showView?.(); }
   disconnectedCallback() { bus.cards.delete(this); }

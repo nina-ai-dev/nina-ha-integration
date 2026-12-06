@@ -29,9 +29,28 @@ test("the radio card's another-station and stop are direct", () => {
 
 test("the music domain card's buttons are her panel's music action", () => {
   const dc = src("nina-domain-card.js");
-  const mb = dc.slice(dc.indexOf("  musicButtons() {"), dc.indexOf("  connectedCallback()"));
-  assert.match(mb, /action: "music", arg: verb/);
-  assert.doesNotMatch(mb, /action: "type"/);
+  const mb = dc.slice(dc.indexOf("  musicButtons() {"), dc.indexOf("  findBox() {"));
+  assert.match(mb, /this\.post\("music", verb\)/);
+  assert.doesNotMatch(mb, /action: "type"|post\("type"/);
+  const post = dc.slice(dc.indexOf("  post(action, arg) {"), dc.indexOf("  musicButtons() {"));
+  assert.match(post, /\/api\/do/);
+  assert.match(post, /JSON\.stringify\(\{ action, arg \}\)/);
+});
+
+// The radio as in a car (the user, 2026-12-06): ⏮ ▶/⏸ ⏭ ⭐ 🔇, the play and pause one button; the ⭐ on the radio and on
+// each tile is her panel's music_fav; a station's name typed plays through music_play. None is a line typed to her.
+test("the radio card is a car radio's: prev, play/pause, next, favourite, mute; a station by its name", () => {
+  const dc = src("nina-domain-card.js");
+  const mb = dc.slice(dc.indexOf("  musicButtons() {"), dc.indexOf("  findBox() {"));
+  for (const v of ['"prev"', '"next"', '"fav"', '"mute"', '"unmute"', '"again"', '"stop"']) assert.ok(mb.includes(v), `no ${v}`);
+  assert.match(mb, /\[on \? "stop" : "again"/, "play and pause are one button");
+  assert.match(mb, /post\("music_fav"/);
+  const tiles = dc.slice(dc.indexOf("  stationsOf(l) {"), dc.indexOf("  timersOf(l) {"));
+  assert.match(tiles, /post\("music_fav"/);
+  assert.match(tiles, /post\("music_play", it\.text\)/);
+  const find = dc.slice(dc.indexOf("  findBox() {"), dc.indexOf("  connectedCallback()"));
+  assert.match(find, /post\("music_play", name\)/);
+  assert.doesNotMatch(find + tiles, /post\("type"|action: "type"/);
 });
 
 test("CONTROL: the check sees a typed line where one is (the surprises' question)", () => {
