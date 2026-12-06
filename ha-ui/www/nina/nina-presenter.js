@@ -240,9 +240,12 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
           case "tool": this.cue(e.name); this.cards.forEach((c) => c.guest?.(e)); break;
           case "settings": if (e.plugins) this.cards.forEach((c) => c.plugins?.(e.plugins)); break; // a plugin in or out: ⌂ with Home Assistant's
           case "stage": this.cards.forEach((c) => c.stageEv?.(e)); break; // her screen tool: videos, photos, close, ⏮ ⏭ ⏸ ▶
-          case "view": { // her context lines: off her app, the music player's line says whether music plays
+          case "view": { // her context lines: her own radio's line (music.now: what plays, on every device: a host's
+            // MPD, her app's player) says whether music plays; a Nina older than it: the music player's line
+            const now = (e.lines || []).find((l) => l.key === "music.now")?.items?.[0];
             const ps = (e.lines || []).filter((l) => /^media_player\.music/.test(l.key));
-            this.musicOn = ps.length ? ps.some((l) => /:\s*playing/.test(l.text)) : undefined;
+            this.radio = now || null;
+            this.musicOn = now ? !!now.state && now.state !== "off" : ps.length ? ps.some((l) => /:\s*playing/.test(l.text)) : undefined;
             this.cards.forEach((c) => c.musicFollow?.()); break;
           }
           case "album_photos": this.cards.forEach((c) => c.albumEv?.(e)); break; // an album's photos, asked for by the stage

@@ -20,6 +20,8 @@
 //                            # the card's content (her panel's view event: the weather, the agenda, the timers, the players)
 //   inside: [nina-weather-card, {}]  # her own screens: one of her cards as the content, in this frame (her words on top
 //                            # when she uses the domain), instead of the lines
+//   bare: true               # inside another card's frame (her face card's radio, in her app and on a narrow screen):
+//                            # no scene, icon or title of its own; what plays, its controls, its search and stations
 //   controls_only: true      # her own screens: only its controls and, in its subtitle, what plays (the Radio on Home: the
 //                            # user, 2026-12-05); opened large (a tap on its icon or title) it has its lines and stations
 //   collapsible: true        # a glyph in its corner folds the card to its head and controls, and opens it again (a
@@ -193,6 +195,10 @@ class NinaDomainCard extends HTMLElement {
   .sw { width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); cursor: pointer; padding: 0;
         box-shadow: 0 1px 6px rgba(0,0,0,.5); }
   .sw:active { transform: scale(.92); }
+  /* bare: inside another card's frame, which has the scene and the title */
+  ha-card.bare { background: transparent; padding: 0; min-height: 0; overflow: visible; }
+  ha-card.bare .bg, ha-card.bare .icon, ha-card.bare .title, ha-card.bare .fold { display: none; }
+  ha-card.bare .head .sub { font-size: 1.05em; font-weight: 600; opacity: 1; }
   ha-card.compact { padding: 4px 6px; }
   ha-card.compact .head { position: absolute; top: 6px; right: 8px; z-index: 2; }
   ha-card.compact .head .title, ha-card.compact .head .sub { display: none; }
@@ -213,9 +219,10 @@ class NinaDomainCard extends HTMLElement {
     const card = this.root.querySelector("ha-card");
     if (this.c.height) card.style.minHeight = this.c.height;
     if (this.c.compact) card.classList.add("compact");
+    if (this.c.bare) card.classList.add("bare");
     if (parseInt(this.c.height) >= 400) card.classList.add("tall");
     this.root.querySelector("ha-icon").setAttribute("icon", this.c.icon || "mdi:home");
-    if (!this.c.expanded) { // a single click on its icon or title: the card large (expand: a fuller card for it)
+    if (!this.c.expanded && !this.c.bare) { // a single click on its icon or title: the card large (expand: a fuller card for it)
       for (const s of [".icon", ".title"]) this.root.querySelector(s).addEventListener("click", (e) => { e.stopPropagation(); this.open(); });
       card.classList.add("expandable");
     }

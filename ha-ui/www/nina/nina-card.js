@@ -99,6 +99,8 @@ class NinaCard extends HTMLElement {
   /* the weather's card: her words, then the forecast graph (nina-weather.js) under them, taller (the user, 2026-12-02) */
   ha-card > .guest.graph { top: 56px; height: auto; } /* from under her header to above her line: the graph as large as it can be */
   .guest.graph .gbody { margin-top: 0; flex: 1; min-height: 0; }
+  /* the radio's card: her Radio card itself (nina-domain-card, bare) in this frame, its stations scrolling */
+  .guest.wide .gbody { margin-top: 0; flex: 1; min-height: 0; overflow-y: auto; }
   .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; }
   /* one thin scrollbar on every card that overflows, as the weather graph's sideways one (the user, 2026-12-02) */
   * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
@@ -319,7 +321,7 @@ class NinaCard extends HTMLElement {
         sq(".stage").addEventListener("touchend", (ev) => { if (x0 !== null && ev.changedTouches[0].clientX - x0 > 80) this.stageMin(); x0 = null; });
       }
       if (window.NinaApp) // her app's radio: a stop button while it plays (even when she cannot answer)
-        this.root.querySelector("button.radiost").addEventListener("click", () => { window.NinaApp.set("radio", false); setTimeout(() => this.showPrefs(), 300); });
+        this.root.querySelector("button.radiost").addEventListener("click", () => { this.stopRadio(); setTimeout(() => this.showPrefs(), 300); });
       if (this.c.add_photos) { // config add_photos: Google Photos' picker into her album (its QR: photos_pick); not in her app's bar (the user, 2026-11-28: its own design later)
         const ph = this.root.querySelector("button.addph");
         ph.style.display = "";
@@ -536,6 +538,7 @@ class NinaCard extends HTMLElement {
     this.root.querySelector(".gsub").textContent = g.sub;
     this.root.querySelector(".gdock").style.display = "";
     box.classList.toggle("graph", !!g.graph);
+    box.classList.toggle("wide", g.kind === "music");
     box.hidden = false;
     this.guestBody();
     this.guestTouch(sc);
@@ -545,22 +548,17 @@ class NinaCard extends HTMLElement {
     const g = this.guests?.[this.openGuest], body = this.root.querySelector(".gbody");
     if (!g) return;
     if (g.kind === "music") {
-      body.innerHTML = `<div class="gpanel"><span class="k">Radio</span><span class="v"></span></div>
-        <div class="gbar"><span class="t"></span>
-          <button class="another" title="Another station" aria-label="Another station"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
-          <button class="main stop" title="Stop the radio" aria-label="Stop the radio"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg></button></div>`;
-      body.querySelector(".v").textContent = g.station;
-      body.querySelector(".t").textContent = g.station;
-      body.querySelector(".stop").addEventListener("click", (ev) => { ev.stopPropagation(); this.stopRadio(); this.guestEnd("music"); });
-      // another station: her music host's next station, directly (the maintainer, 2026-12-05: not through her voice: no
-      // chat bubble, no reply); the radio's own ■ stops the player directly too (stopRadio)
-      body.querySelector(".another").addEventListener("click", (ev) => {
-        ev.stopPropagation(); this.guestTouch();
-        const b = ev.currentTarget; b.disabled = true;
-        this.api("/api/do", { action: "music", arg: "next" })
-          .then((r) => { b.title = r?.error ? `Another station: ${r.error}` : "Another station"; })
-          .catch(() => {}).finally(() => (b.disabled = false));
-      });
+      // her Radio card itself, in this frame (the maintainer, 2026-12-06: the radio redesigned on the host was never
+      // on the tablet: this card drew its own, older one): the same element as her side page's, fed by her panel's
+      // music.now and music.stations and acting through her panel's music actions, whatever plays the stream
+      body.replaceChildren();
+      import(`${ASSETS}nina-domain-card.js`).then(() => {
+        if (this.guests?.[this.openGuest] !== g || body.querySelector("nina-domain-card")) return;
+        const d = document.createElement("nina-domain-card");
+        d.setConfig({ scene: "music", view: "^media_player", bare: true, subtitle: "" });
+        for (const ev of ["pointerdown", "keydown", "input"]) d.addEventListener(ev, () => this.guestTouch());
+        body.replaceChildren(d);
+      }).catch(() => { body.textContent = "her radio's card did not load"; });
     } else if (g.kind === "timers") {
       body.innerHTML = `<div class="gpanel"><span class="k"></span><span class="v"></span></div>`;
       body.querySelector(".k").textContent = g.alarm ? "rings at " + new Date(g.end).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "time left";
@@ -597,7 +595,7 @@ class NinaCard extends HTMLElement {
   // (2026-11-29, the user: "music card disappears but music still playing").
   musicFollow() {
     if (!window.NinaApp && !this.c.guests) return;
-    const on = window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn;
+    const on = hub.musicOn; // her panel's radio line, the same on a host and in her app (not the app's own player)
     if (on === undefined) return; // no player line yet
     this.guests ||= {};
     if (on && !this.guests.music) {
@@ -607,11 +605,11 @@ class NinaCard extends HTMLElement {
   }
   // stopRadio: her app's own player (the tablet: NinaApp), else her music rules' stop through her panel, as the side page's
   // music card does (2026-11-29, the user: the ■ on her card did nothing on Pascal: NinaApp is only the tablet's)
-  stopRadio() {
-    if (window.NinaApp) { window.NinaApp.set("radio", false); return; }
-    this.api("/api/do", { action: "music", arg: "stop" }).catch(() => {});
+  stopRadio() { // her music host's stop, on every device; her app's own player only if her panel does not answer
+    return this.api("/api/do", { action: "music", arg: "stop" }).then((r) => { if (r?.error) throw r.error; })
+      .catch(() => { window.NinaApp?.set("radio", false); });
   }
-  running(key) { if (key === "stage") return !!this.stg; if (this.guests?.[key]?.kind === "info") return true; return key === "music" ? (window.NinaApp ? window.NinaApp.get("radio") : hub.musicOn !== false) : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
+  running(key) { if (key === "stage") return !!this.stg; if (this.guests?.[key]?.kind === "info") return true; return key === "music" ? hub.musicOn !== false : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
   guestTouch(sc) { // the open card stays 8 s more (running: then docks) or show_seconds (nothing running: then closes)
     sc ||= this.scenes || { show_seconds: 12 };
     const key = this.openGuest; if (!key) return;
