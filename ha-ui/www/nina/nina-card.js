@@ -961,6 +961,8 @@ class NinaCard extends HTMLElement {
   render() {
     if (!this.root) return;
     const si = this.standIn(), want = si ? "@" + si.name : null; // who is here: a stand-in's face, or Nina's again
+    const nm = this.root.querySelector(".name")?.firstChild; // and her name over it
+    if (nm && nm.nodeType === 3) nm.textContent = (si ? si.said : "Nina") + " ";
     if (this.persona && want && this.persona !== want) this.swap(want);
     else if (this.persona?.startsWith("@") && !want) this.swap(hub.persona || "");
     else if (this.persona && !this.pinned && !want && hub.persona && hub.persona !== this.persona && this.names?.includes(hub.persona)) this.swap(hub.persona);
