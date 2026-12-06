@@ -26,6 +26,7 @@ export const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (
 export const hub = window.__ninaHub || (window.__ninaHub = {
   msgs: [], status: null, prefs: null, cards: new Set(), started: false, said: "", nina: null, panel: null,
   persona: null, // Nina's persona now (her temperament: the panel's persona events)
+  personas: null, // who can be here and who is (the panel's personas events: persona-plugin s-76e348cd)
   surprises: null, // {unseen, open}: surprises she has not told about; the domains' records still open
   cue(what) { this.cards.forEach((c) => c.scene?.(what)); }, // a tool, a new persona, a surprise: its scene (scenes.json), where the card shows scenes
   // what this screen plays stops while the person and she talk (her panel's hush), and goes on when she sleeps
@@ -142,7 +143,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     this.started = true; this.panel = panel;
     const stream = ninaStream(panel);
     const connect = () => { // her state, at the start and on each reconnect
-      fetch(panel + "/api/state").then((r) => r.json()).then((s) => { this.prefs = s.prefs; this.status = s.status; this.persona = s.facts?.persona?.artwork || this.persona; this.surprises = s.facts?.surprises || this.surprises; this.emit(); this.screenFrom(s.facts?.screen); })
+      fetch(panel + "/api/state").then((r) => r.json()).then((s) => { this.prefs = s.prefs; this.status = s.status; this.persona = s.facts?.persona?.artwork || this.persona; this.personas = s.facts?.personas || this.personas; this.surprises = s.facts?.surprises || this.surprises; this.emit(); this.screenFrom(s.facts?.screen); })
         .catch(() => { this.status = null; this.emit(); });
     };
     // the conversation so far (her panel's /api/conversation): a page starting shows it, as a screen that was there would
@@ -231,6 +232,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
             if (String(e.text || "").trim()) this.add("nina", e.text.trim());
             break;
           case "prefs": this.prefs = e.prefs; this.emit(); break;
+          case "personas": this.personas = e; this.emit(); break;
           case "persona":
             try { if (e.artwork) localStorage.setItem("nina.persona", e.artwork); } catch { /* no storage */ }
             if (e.artwork && e.artwork !== this.persona) { const had = this.persona; this.persona = e.artwork; if (had) this.cue("persona"); this.emit(); } break;

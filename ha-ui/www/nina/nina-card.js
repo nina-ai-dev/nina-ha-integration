@@ -376,8 +376,22 @@ class NinaCard extends HTMLElement {
     this.guestDock();
   }
   // face builds the frames' stack (the base, then the overlays).
+  // standIn: the persona standing in for Nina now (her panel's personas event), with a face of its own; null: Nina.
+  standIn() {
+    const ps = hub.personas, p = ps?.list?.find((x) => x.name === ps.active);
+    return p && p.stands_in && p.face ? p : null;
+  }
   face(want) {
     let dir = this.c.face;
+    const si = this.standIn(); // a stand-in: its one head (served by her panel), its credit; her moods' looks are Nina's
+    if (dir === undefined && si && (!want || want === "@" + si.name)) {
+      dir = `${this.panel}/personas/${encodeURIComponent(si.name)}/face`;
+      this.persona = "@" + si.name; this.pinned = false;
+      const cr = this.root.querySelector(".credit"); if (cr) cr.textContent = si.credit || `${si.said} · AI-generated`;
+    } else if (dir === undefined && this.ninaCredit !== undefined) {
+      const cr = this.root.querySelector(".credit"); if (cr) cr.textContent = this.ninaCredit;
+    }
+    if (this.ninaCredit === undefined) this.ninaCredit = this.root.querySelector(".credit")?.textContent || "";
     if (dir === undefined) {
       const names = this.c.personas || ["graphite", "contact", "inkblue", "booth", "snapshot", "sketch", "tinted", "porcelain"];
       const asked = new URLSearchParams(location.search).get("persona");
@@ -946,7 +960,10 @@ class NinaCard extends HTMLElement {
   }
   render() {
     if (!this.root) return;
-    if (this.persona && !this.pinned && hub.persona && hub.persona !== this.persona && this.names?.includes(hub.persona)) this.swap(hub.persona);
+    const si = this.standIn(), want = si ? "@" + si.name : null; // who is here: a stand-in's face, or Nina's again
+    if (this.persona && want && this.persona !== want) this.swap(want);
+    else if (this.persona?.startsWith("@") && !want) this.swap(hub.persona || "");
+    else if (this.persona && !this.pinned && !want && hub.persona && hub.persona !== this.persona && this.names?.includes(hub.persona)) this.swap(hub.persona);
     this.showPrefs();
     const fl = this.root.querySelector(".flag"), su = hub.surprises; // ⚑ N: surprises she has not told about
     fl.hidden = !hub.status || !su || (!su.unseen && !su.open);
@@ -1009,7 +1026,7 @@ class NinaCard extends HTMLElement {
       if (!hub.viewer || at > hub.viewer.at) hub.viewer = { angle: +ve.attributes.angle, distance: +ve.attributes?.distance || null, elevation: +ve.attributes?.elevation || 0, at };
     }
     const p = h?.states?.["sensor.nina_persona"]?.state;
-    if (this.persona && !this.pinned && p && p !== this.persona && this.names?.includes(p)) this.swap(p);
+    if (this.persona && !this.pinned && !this.standIn() && p && p !== this.persona && this.names?.includes(p)) this.swap(p);
   }
   // swap: her mood changed: the face fades out, the new persona's frames in. A face just put up is kept FACE_HOLD_MS
   // first (the user, 2026-12-05: at her start the kept face was replaced by her mood of the day as it came, one person

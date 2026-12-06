@@ -1518,6 +1518,53 @@ class NinaModelsCard extends NinaBase {
 }
 
 customElements.define("nina-settings-card", NinaSettingsCard);
+
+// nina-persona-card: who is here today (persona-plugin s-76e348cd; the maintainer, 2026-12-06: a stand-in replaces Nina
+// for a while). Her panel's personas event: the installed personas (Nina first), who is here, each one's choices. Who
+// is here (persona NAME: her voice session opened anew, nothing else of her changes), her voice (the persona's own first,
+// its alternative, then any Live voice: persona_voice), her temperament (follow her days, or hold one of her moods:
+// persona_hold); each kept for that persona, so coming back to one restores hers.
+class NinaPersonaCard extends NinaBase {
+  setConfig(c) {
+    this.c = c || {};
+    if (this.root) return;
+    const el = this.frame("explain", 2, "mdi:account-switch", "Who is here today", "Nina, or one who stands in for her a while");
+    el.innerHTML = `
+      <div class="row"><label>Who is here</label><select class="who"></select></div>
+      <div class="row"><label>Her voice</label><select class="pvoice"></select></div>
+      <div class="row"><label>Her temperament</label><select class="hold"></select></div>
+      <div class="note pmsg"></div>`;
+    const q = (s) => this.root.querySelector(s);
+    const act = (action, arg, said) => { q(".pmsg").textContent = "…"; api("/api/do", { action, arg })
+      .then((r) => { q(".pmsg").textContent = r?.error ? String(r.error) : said; }).catch((e) => { q(".pmsg").textContent = String(e); }); };
+    q(".who").addEventListener("change", () => { const p = this.byName(q(".who").value); act("persona", q(".who").value, p ? `${p.said} is here now` : ""); });
+    q(".pvoice").addEventListener("change", () => act("persona_voice", `${q(".who").value} ${q(".pvoice").value}`, "her voice kept"));
+    q(".hold").addEventListener("change", () => act("persona_hold", `${q(".who").value} ${q(".hold").value}`, q(".hold").value ? "her mood held, kept" : "she follows her days"));
+    api("/api/state").then((s) => this.take(s.facts?.personas)).catch(() => {});
+  }
+  connectedCallback() {
+    if (this.listening) return;
+    this.listening = true;
+    stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "personas") this.take(e); });
+  }
+  byName(n) { return (this.st?.list || []).find((p) => p.name === n); }
+  take(st) {
+    if (!st?.list) return;
+    this.st = st;
+    const q = (s) => this.root.querySelector(s);
+    const opt = (sel, items, value) => { sel.replaceChildren(...items.map(([v, label]) => { const o = document.createElement("option"); o.value = v; o.textContent = label; return o; })); sel.value = value; };
+    opt(q(".who"), st.list.map((p) => [p.name, p.stands_in ? `${p.said} (stands in)` : p.said]), st.active || "nina");
+    const p = this.byName(q(".who").value) || st.list[0];
+    const vs = [[" ", `${p.voice} (her own)`]];
+    if (p.alternative) vs.push([p.alternative, `${p.alternative} (her other)`]);
+    for (const v of st.voices || []) if (v !== p.voice && v !== p.alternative) vs.push([v, v]);
+    opt(q(".pvoice"), vs, p.chosen_voice || " ");
+    opt(q(".hold"), [["", "follow her days"], ...(p.moods || []).map((m) => [m, `hold: ${m}`])], p.hold || "");
+  }
+  getCardSize() { return 3; }
+}
+customElements.define("nina-persona-card", NinaPersonaCard);
+
 customElements.define("nina-activity-card", NinaActivityCard);
 customElements.define("nina-surprises-card", NinaSurprisesCard);
 customElements.define("nina-bubble-card", NinaBubbleCard);
@@ -1743,6 +1790,7 @@ customElements.define("nina-plugins-card", NinaPluginsCard);
 window.customCards = window.customCards || [];
 window.customCards.push(
   { type: "nina-settings-card", name: "Nina: settings", description: "Her name, persona, voice and temperament." },
+  { type: "nina-persona-card", name: "Nina: who is here today", description: "Nina or a persona standing in for her; each one's voice and temperament." },
   { type: "nina-activity-card", name: "Nina: activity", description: "What she did lately." },
   { type: "nina-surprises-card", name: "Nina: surprises", description: "The loop workspace's surprises." },
   { type: "nina-whatsapp-card", name: "Nina: WhatsApp", description: "Her linked device (link by QR, unlink) and the groups on her screen." },
