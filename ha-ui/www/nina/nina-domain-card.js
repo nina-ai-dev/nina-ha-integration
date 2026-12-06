@@ -426,14 +426,19 @@ class NinaDomainCard extends HTMLElement {
       if (r.remove) {
         const rm = document.createElement("button"); rm.type = "button"; rm.className = "rm"; rm.textContent = "✕";
         rm.title = `Remove ${it.name}`; rm.setAttribute("aria-label", rm.title);
+        // the first tap asks; the question is the card's (this.rmSure), so the list drawn again meanwhile (her view
+        // event) keeps it; it forgets the question by itself after three seconds
+        const sure = () => this.rmSure?.id === it.id && this.rmSure.until > Date.now();
+        const show = () => { rm.classList.toggle("sure", sure()); rm.textContent = sure() ? "remove?" : "✕"; };
+        show();
         rm.addEventListener("click", (ev) => {
           ev.stopPropagation();
-          if (!rm.classList.contains("sure")) { // the first tap asks; it forgets the question by itself
-            rm.classList.add("sure"); rm.textContent = "remove?";
-            setTimeout(() => { rm.classList.remove("sure"); rm.textContent = "✕"; }, 3000);
+          if (!sure()) {
+            this.rmSure = { id: it.id, until: Date.now() + 3000 }; show();
+            setTimeout(() => { if (rm.isConnected) show(); else this.showView?.(); }, 3050);
             return;
           }
-          ask(rm, r.remove);
+          this.rmSure = null; ask(rm, r.remove);
         });
         li.append(rm);
       }

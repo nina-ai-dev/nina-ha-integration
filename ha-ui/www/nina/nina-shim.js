@@ -12,6 +12,7 @@ const P = {
   "mdi:radiator": '<path d="M5 6v12M9 6v12M13 6v12M17 6v12M3 9h18M3 15h18M4 20h2M16 20h2"/>',
   "mdi:calendar-heart": '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 18.5l-2.6-2.5a1.6 1.6 0 0 1 2.6-1.9 1.6 1.6 0 0 1 2.6 1.9z"/>',
   "mdi:timeline-clock": '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  "mdi:playlist-check": '<path d="M4 6h10M4 11h10M4 16h6M14 16l2.5 2.5L21 13"/>',
   "mdi:timer-sand": '<path d="M6 3h12M6 21h12M7 3c0 5 10 5 10 9s-10 4-10 9M17 3c0 5-10 5-10 9s10 4 10 9"/>',
   "mdi:radio": '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-4"/><circle cx="8" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/>',
   "mdi:music": '<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>',
