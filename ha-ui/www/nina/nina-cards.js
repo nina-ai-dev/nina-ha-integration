@@ -3,7 +3,7 @@
 // mode). All talk to her panel (:8770; CORS for Home Assistant's origin) and wear her card scheme:
 // a Codex scene as the background, the controls on it.
 //
-//   type: custom:nina-settings-card     her name, persona (automatic or pinned), voice, the temperament's tuning
+//   type: custom:nina-settings-card     persona (automatic or pinned), voice, the temperament's tuning (her name is fixed: her wake word is trained on it)
 //   type: custom:nina-activity-card     what she did lately: her tools, her moods, who came by, surprises
 //   type: custom:nina-surprises-card    the loop workspace's surprises: open, taken, ruled (panel /metis/)
 //   type: custom:nina-photos-card       a Google Photos album as a slideshow (album: its name; Home Assistant's
@@ -102,9 +102,8 @@ class NinaSettingsCard extends NinaBase {
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    const el = this.frame("explain", 2, "mdi:account-cog", "Nina", "her name, her face, her voice, her temperament");
+    const el = this.frame("explain", 2, "mdi:account-cog", "Nina", "her face, her voice, her temperament");
     el.innerHTML = `
-      <div class="row"><label>Name</label><input class="name" placeholder="Nina"></div>
       <div class="row"><label>Persona</label><select class="persona"><option value="auto">automatic (her temperament)</option></select></div>
       <div class="row"><label>Voice</label><select class="voice"></select></div>
       <div class="row wake" style="display:none"><label>Wake word</label><label class="note" style="flex:1"><input type="checkbox" class="wakew"> she sleeps until she hears "Nina" (only then is she listening to the cloud)</label><button class="ghost wakerst" style="display:none">Restart her</button></div>
@@ -114,18 +113,17 @@ class NinaSettingsCard extends NinaBase {
       <div class="row"><label>Activity</label><input type="range" class="w2" min="0" max="1" step="0.05"><span class="val v2"></span></div>
       <div class="row"><label>A mood holds</label><input type="range" class="ms" min="15" max="240" step="15"><span class="val vms"></span></div>
       <div class="row"><label>Mood swing</label><input type="range" class="adv" min="0" max="0.2" step="0.01"><span class="val vadv"></span></div>
-      <div class="row"><button class="save">Save</button><button class="ghost reset">Her file's</button><span class="note msg"></span></div>
+      <div class="row"><button class="save">Save</button><button class="ghost reset" title="The five sliders back to her character's own tuning (her temperament file); her face and voice are kept">Defaults</button><span class="note msg"></span></div>
       <div class="row"><label>Photos</label><button class="ghost addph" title="Google Photos' picker: scan, pick, and she copies them into her album">Add photos</button><span class="note phmsg"></span></div>
       <div class="note">A friend can share an album with Nina's Google account, then pick it here: the photos are copied into her album and stay hers.</div>
       <div class="phqr" style="display:none;text-align:center;margin:8px 0"><img alt="QR code: open Google Photos' picker" style="width:220px;height:220px;background:#fff;padding:10px;border-radius:12px"><div class="note phn"></div></div>
-      <div class="note">The temperament, the hour and what the home is doing choose her mood; a mood holds a while, and a new one needs the swing's margin to win. The wake word stays "Nina".</div>`;
+      <div class="note">The temperament, the hour and what the home is doing choose her mood; a mood holds a while, and a new one needs the swing's margin to win. Her name is fixed: her wake word is trained on it.</div>`;
     const q = (s) => this.root.querySelector(s);
     const show = () => { q(".v0").textContent = (+q(".w0").value).toFixed(2); q(".v1").textContent = (+q(".w1").value).toFixed(2);
       q(".v2").textContent = (+q(".w2").value).toFixed(2); q(".vms").textContent = q(".ms").value + "m"; q(".vadv").textContent = (+q(".adv").value).toFixed(2); };
     this.root.querySelectorAll("input[type=range]").forEach((r) => r.addEventListener("input", show));
     const load = () => api("/api/state").then((s) => {
       const st = s.facts?.settings || {};
-      q(".name").value = st.name || "";
       const ps = q(".persona");
       ps.querySelectorAll("option:not([value=auto])").forEach((o) => o.remove());
       for (const p of st.personas || []) { const [art, mood] = p.split(":"); const o = document.createElement("option"); o.value = art; o.textContent = `${art} (${mood})`; ps.appendChild(o); }
@@ -160,14 +158,17 @@ class NinaSettingsCard extends NinaBase {
     q(".wakerst").addEventListener("click", async () => { q(".msg").textContent = "restarting her…"; await api("/api/do", { action: "plugin_restart", arg: "" }).catch(() => {}); });
     q(".save").addEventListener("click", async () => {
       try {
-        await api("/api/do", { action: "name", arg: q(".name").value });
         await api("/api/do", { action: "persona", arg: q(".persona").value });
         await api("/api/prefs", { voice_name: q(".voice").value });
         await api("/api/do", { action: "temperament", arg: JSON.stringify({ weights: [+q(".w0").value, +q(".w1").value, +q(".w2").value], min_stay: q(".ms").value + "m", advantage: +q(".adv").value }) });
         q(".msg").textContent = "saved"; setTimeout(() => (q(".msg").textContent = ""), 3000);
       } catch (e) { q(".msg").textContent = "not saved: " + e; }
     });
-    q(".reset").addEventListener("click", async () => { await api("/api/do", { action: "temperament", arg: "{}" }).catch(() => {}); setTimeout(load, 500); });
+    q(".reset").addEventListener("click", async () => {
+      try { const r = await api("/api/do", { action: "temperament", arg: "{}" }); if (r?.error) throw r.error; q(".msg").textContent = "back to her own tuning"; setTimeout(() => (q(".msg").textContent = ""), 3000); }
+      catch (e) { q(".msg").textContent = "not reset: " + e; }
+      setTimeout(load, 500);
+    });
     // photos: the panel's pick_photos (nina-live add_photos), its QR here as on her own card (photos_pick)
     q(".addph").addEventListener("click", async () => {
       q(".phmsg").textContent = "opening the picker…";
