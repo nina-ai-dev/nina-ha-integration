@@ -60,6 +60,19 @@ const bus = window.__ninaDomainBus || (window.__ninaDomainBus = {
   },
 });
 
+// radioWarning: a station that gave no sound, as one short line: its name cut to its first words (a directory's titles
+// run to lines: "# TOP 100 DJ CHARTS - DJ REMIX & CHARTS RADIO @ TikTok…"), what happened in plain words, what to do.
+export function radioWarning(w) {
+  let name = String(w.station || "the station").replace(/^[#*\s]+/, "").split(/\s+[-|@:–]\s+|\s*[|@]\s*/)[0].trim();
+  if (name.length > 26) name = name.slice(0, 25).trimEnd() + "…";
+  const why = String(w.why || "");
+  const what = /not found/.test(why) ? `${name}: not found`
+    : /not reachable/.test(why) ? "The player is not answering"
+    : /stalled|stopped|went quiet/.test(why) ? `${name} went silent`
+    : `No sound from ${name}`;
+  return /not reachable/.test(why) ? what : `${what} · ⏭ another`;
+}
+
 class NinaDomainCard extends HTMLElement {
   setConfig(c) {
     if (!c.scene) throw new Error("nina-domain-card: a scene is needed");
@@ -117,12 +130,15 @@ class NinaDomainCard extends HTMLElement {
   .mbtns button.on { background: var(--nina-accent, #d9714e); }
   .mbtns button.play { background: var(--nina-accent, #d9714e); }
   .mbtns .gap { flex: 1; }
-  .rwarn { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(160,60,30,.78); font-size: .9em; }
+  .rwarn { margin-top: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(160,60,30,.78); font-size: .9em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rfind { display: flex; gap: 6px; margin-top: 10px; }
   .rfind input { flex: 1; min-width: 0; padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(233,221,211,.25);
     background: rgba(20,16,14,.6); color: #f3eee8; font: inherit; }
   .rfind button { padding: 0 14px; border-radius: 999px; border: 0; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; font: inherit; }
   .vl.stations .st { position: relative; }
+  .rhead { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+  .rhead .rclear { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; }
   .vl.stations .fav { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: #f3eee8; cursor: pointer;
     font-size: 1.05em; line-height: 1; padding: 2px; opacity: .55; }
   .vl.stations .fav.on { color: #f0c04c; opacity: 1; }
@@ -270,6 +286,8 @@ class NinaDomainCard extends HTMLElement {
       this.root.querySelector(".sub").textContent = !name || r?.state === "off" ? (this.c.subtitle || "")
         : r?.state === "opening" ? `… ${name}` : r?.state === "paused" ? `⏸ ${name}` : `▶ ${name}${r?.muted ? " · muted" : ""}`;
     }
+    const fi = this.findEl?.querySelector("input"), typing = fi && (this.root.activeElement === fi || document.activeElement === fi);
+    const caret = typing ? [fi.selectionStart, fi.selectionEnd] : null; // the search box keeps its focus across this redraw
     box.replaceChildren(...lines.slice(0, this.c.compact || this.folded ? 2 : 12).map((l) => {
       if (/^timer\./.test(l.key) && Array.isArray(l.items)) return this.timersOf(l); // her timers: a list, each counting down
       if (l.key === "music.stations" && Array.isArray(l.items)) return this.stationsOf(l); // her stations: tiles, a tap plays one
@@ -288,14 +306,18 @@ class NinaDomainCard extends HTMLElement {
     if (this.c.scene === "music") { // the radio's buttons, as in a car; its warning; a station by its name
       box.append(this.musicButtons());
       const w = this.radio?.warn;
-      if (w && Date.now() - Date.parse(w.at) < 10 * 60 * 1000) {
+      if (w && Date.now() - Date.parse(w.at) < 10 * 60 * 1000) { // one short line (the user, 2026-12-06: the long one was unreadable)
         const d = document.createElement("div"); d.className = "rwarn";
-        d.textContent = `${w.station} ${w.why}. Try ⏭ another station.`;
+        d.textContent = radioWarning(w);
+        d.title = `${w.station}: ${w.why}`; // the whole of it, on hover
         box.append(d);
       }
       if (!ctl && !this.c.compact && !this.folded) box.append(this.findBox());
     }
-    for (const l of st) box.append(this.stationsOf(l)); // then her stations, under the controls
+    const q = this.radio?.query, found = this.radio?.found || [];
+    if (q && found.length && !ctl && !this.c.compact && !this.folded) box.append(this.resultsOf(q, found)); // a search: its stations, for now
+    else for (const l of st) box.append(this.stationsOf(l)); // else her stations (favourites first, then her top ones)
+    if (typing && fi.isConnected) { fi.focus(); try { fi.setSelectionRange(...caret); } catch { /* a search input without a caret */ } }
   }
   // stationsOf: her stations (her panel's music.stations: the four played last, then by the taste's belief now) as small
   // tiles in a grid: its name, its genre, played lately or liked, the one playing lit; a tap plays it (music_play: her
@@ -402,21 +424,54 @@ class NinaDomainCard extends HTMLElement {
     }
     return row;
   }
-  // findBox: a station by its name, typed (the user, 2026-12-06: the radio's source entered by hand): her music rules
-  // as if the name were said (music_play): a station she knows by that name, else her station search finds it.
+  // findBox: a station by its name, typed (the user, 2026-12-06): her station search (music_search): one found plays,
+  // several are listed in place of her stations until the search is cleared (the box emptied, or ✕).
   findBox() {
-    const f = document.createElement("form"); f.className = "rfind";
-    f.innerHTML = `<input type="search" placeholder="A station's name…" enterkeyhint="go" aria-label="A station's name"><button type="submit">Play</button>`;
+    if (this.findEl) { // the same box across her view's updates (every few seconds): what is typed, and the caret, stay
+      const i = this.findEl.querySelector("input");
+      if (document.activeElement !== i && this.root?.activeElement !== i) i.value = this.radio?.query || this.typed || "";
+      return this.findEl;
+    }
+    const f = document.createElement("form"); f.className = "rfind"; this.findEl = f;
+    f.innerHTML = `<input type="search" placeholder="Find a station by its name…" enterkeyhint="search" aria-label="Find a station by its name"><button type="submit">Find</button>`;
     const i = f.querySelector("input"), b = f.querySelector("button");
+    i.value = this.radio?.query || this.typed || "";
     f.addEventListener("click", (ev) => ev.stopPropagation());
+    i.addEventListener("input", () => { this.typed = i.value; if (!i.value.trim() && this.radio?.query) this.post("music_search", ""); });
     f.addEventListener("submit", (ev) => {
       ev.preventDefault(); ev.stopPropagation();
-      const name = i.value.trim(); if (!name) return;
+      const name = i.value.trim(); if (!name) { this.post("music_search", ""); return; }
       b.disabled = true; b.textContent = "Looking…";
-      this.post("music_play", name).then((x) => { if (x?.error) { b.title = x.error; i.value = name; } else i.value = ""; })
-        .finally(() => { b.disabled = false; b.textContent = "Play"; });
+      this.post("music_search", name).then((x) => { b.title = x?.error ? x.error.replace(/^music: /, "") : ""; if (x?.error) b.textContent = "None"; })
+        .finally(() => setTimeout(() => { b.disabled = false; b.textContent = "Find"; }, 1200));
     });
     return f;
+  }
+  // resultsOf: the search's stations as tiles (a tap plays that very stream: music_play_id), under "Found for …" and its ✕.
+  resultsOf(q, found) {
+    const wrap = document.createElement("div");
+    const head = document.createElement("div"); head.className = "vl rhead";
+    head.innerHTML = `<b></b><button type="button" class="rclear" title="Clear the search" aria-label="Clear the search">✕</button>`;
+    head.querySelector("b").textContent = `Found for “${q}”`;
+    head.querySelector(".rclear").addEventListener("click", (ev) => { ev.stopPropagation(); this.typed = ""; this.post("music_search", ""); });
+    const grid = document.createElement("div"); grid.className = "vl stations";
+    for (const it of found) {
+      const t = document.createElement("div"); t.className = "st" + (it.playing ? " on" : ""); t.tabIndex = 0; t.setAttribute("role", "button");
+      t.innerHTML = `<span class="n"></span><span class="g"></span><button type="button" class="fav"></button>`;
+      t.querySelector(".n").textContent = it.text;
+      t.querySelector(".g").textContent = [it.genre, it.playing ? "▶ playing" : ""].filter(Boolean).join(" · ");
+      t.title = `Play ${it.text}`;
+      const fv = t.querySelector(".fav"); fv.textContent = it.fav ? "★" : "☆"; fv.classList.toggle("on", !!it.fav);
+      fv.title = it.fav ? `Take ${it.text} out of your favourites` : `Keep ${it.text} as a favourite`;
+      fv.addEventListener("click", (ev) => { ev.stopPropagation(); it.fav = !it.fav; fv.textContent = it.fav ? "★" : "☆"; fv.classList.toggle("on", it.fav); this.post("music_fav", `${it.fav ? "on" : "off"} ${it.text}`); });
+      const play = (ev) => { ev.stopPropagation(); if (t.classList.contains("asked")) return; t.classList.add("asked");
+        this.post("music_play_id", it.id).then((x) => { if (x?.error) t.title = x.error; }).finally(() => setTimeout(() => t.classList.remove("asked"), 1500)); };
+      t.addEventListener("click", play);
+      t.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") play(ev); });
+      grid.append(t);
+    }
+    wrap.append(head, grid);
+    return wrap;
   }
   connectedCallback() { bus.cards.add(this); this.showView?.(); }
   disconnectedCallback() { bus.cards.delete(this); }

@@ -48,9 +48,13 @@ test("the radio card is a car radio's: prev, play/pause, next, favourite, mute; 
   const tiles = dc.slice(dc.indexOf("  stationsOf(l) {"), dc.indexOf("  timersOf(l) {"));
   assert.match(tiles, /post\("music_fav"/);
   assert.match(tiles, /post\("music_play", it\.text\)/);
-  const find = dc.slice(dc.indexOf("  findBox() {"), dc.indexOf("  connectedCallback()"));
-  assert.match(find, /post\("music_play", name\)/);
-  assert.doesNotMatch(find + tiles, /post\("type"|action: "type"/);
+  const find = dc.slice(dc.indexOf("  findBox() {"), dc.indexOf("  resultsOf(q, found) {"));
+  assert.match(find, /post\("music_search", name\)/, "the box searches");
+  assert.match(find, /post\("music_search", ""\)/, "an emptied box clears the search");
+  const res = dc.slice(dc.indexOf("  resultsOf(q, found) {"), dc.indexOf("  connectedCallback()"));
+  assert.match(res, /post\("music_play_id", it\.id\)/, "a result plays that very stream");
+  assert.match(res, /post\("music_search", ""\)/, "✕ clears it");
+  assert.doesNotMatch(find + res + tiles, /post\("type"|action: "type"/);
 });
 
 test("CONTROL: the check sees a typed line where one is (the surprises' question)", () => {
