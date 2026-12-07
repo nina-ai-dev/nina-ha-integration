@@ -123,10 +123,6 @@ class NinaSettingsCard extends NinaBase {
       <div class="row"><label>A mood holds</label><input type="range" class="ms" min="15" max="240" step="15"><span class="val vms"></span></div>
       <div class="row"><label>Mood swing</label><input type="range" class="adv" min="0" max="0.2" step="0.01"><span class="val vadv"></span></div>
       <div class="row"><button class="save">Save</button><button class="ghost reset" title="The five sliders back to her character's own tuning (her temperament file); her face and voice are kept">Defaults</button><span class="note msg"></span></div>
-      <div class="row"><label>Photos</label><button class="ghost addph" title="Google Photos' picker: scan, pick, and she copies them into her album">Add photos</button><span class="note phmsg"></span></div>
-      <div class="note">A friend can share an album with Nina's Google account, then pick it here: the photos are copied into her album and stay hers.</div>
-      <div class="phqr" style="display:none;text-align:center;margin:8px 0"><img alt="QR code: open Google Photos' picker" style="width:220px;height:220px;background:#fff;padding:10px;border-radius:12px"><div class="note phn"></div>
-        <div class="row" style="justify-content:center"><a class="phlink" target="_blank" rel="noopener">open the picker here</a><button class="ghost phclose" title="close the picker: nothing is added">Close</button></div></div>
       <div class="note">The temperament, the hour and what the home is doing choose her mood; a mood holds a while, and a new one needs the swing's margin to win. Her name is fixed: her wake word is trained on it.</div>`;
     const q = (s) => this.root.querySelector(s);
     const show = () => { q(".v0").textContent = (+q(".w0").value).toFixed(2); q(".v1").textContent = (+q(".w1").value).toFixed(2);
@@ -226,31 +222,7 @@ class NinaSettingsCard extends NinaBase {
       catch (e) { q(".msg").textContent = "not reset: " + e; }
       setTimeout(load, 500);
     });
-    // photos: the panel's pick_photos (nina-live add_photos), its QR here as on her own card (photos_pick)
-    q(".addph").addEventListener("click", async () => {
-      q(".phmsg").textContent = "opening the picker…";
-      try { const r = await api("/api/do", { action: "pick_photos", arg: "" }); if (r?.error) throw r.error; }
-      catch (e) { q(".phmsg").textContent = "no picker: " + e; }
-    });
-    // Close: the picker's QR away without reloading the page (the user, 2026-12-07); she stops waiting for it
-    q(".phclose").addEventListener("click", async () => {
-      q(".phqr").style.display = "none"; q(".phmsg").textContent = "picker closed";
-      await api("/api/do", { action: "pick_photos_cancel", arg: "" }).catch(() => {});
-    });
-    stageStream(PANEL).addEventListener("ev", (m) => {
-      const e = JSON.parse(m.data);
-      if (e.ev !== "photos_pick") return;
-      const box = q(".phqr");
-      if (e.state === "open" && e.png) {
-        box.style.display = "block"; q(".phqr img").src = e.png; q(".phmsg").textContent = ""; q(".phlink").href = e.uri || "";
-        q(".phn").textContent = `Scan with your phone: pick photos in Google Photos for ${e.album ? "“" + e.album + "”" : "her album"}.`;
-      } else if (e.state === "copying") q(".phn").textContent = "Copying the photos into her album…";
-      else {
-        box.style.display = "none";
-        q(".phmsg").textContent = e.state === "done" ? `${e.copied || 0} added to ${e.album || "her album"}` :
-          e.state === "expired" ? "the picker expired: try again" : e.state === "cancelled" ? "picker closed" : "not added: " + (e.error || e.state);
-      }
-    });
+    // photos: Add photos is on her gallery now, after its controls (nina-card.js .sadd; the user, 2026-12-07)
   }
 }
 
@@ -390,11 +362,61 @@ class NinaPhotosCard extends HTMLElement {
       .bar { position: absolute; left: 0; right: 0; top: 0; padding: 12px 16px;
              background: linear-gradient(to bottom, rgba(10,8,7,.7), transparent); }
       .count { position: absolute; right: 14px; bottom: 10px; font-size: .8em; color: rgba(255,255,255,.75); }
+      .add { position: absolute; left: 12px; bottom: 8px; display: flex; align-items: center; gap: 6px; z-index: 2; }
+      .add button { height: 34px; padding: 0 14px; border-radius: 17px; border: 0; background: rgba(20,16,14,.72); color: #fff; font: inherit; font-size: .88em; cursor: pointer; }
+      .add button.go { background: var(--primary-color, #d97757); }
+      .add input { width: 12em; height: 34px; padding: 0 12px; border-radius: 17px; border: 1px solid rgba(255,255,255,.4); background: rgba(20,16,14,.72); color: #fff; font: inherit; font-size: .88em; }
+      .add [hidden], .qr[hidden] { display: none; }
+      .note2 { font-size: .82em; color: #fff; text-shadow: 0 1px 3px #000; }
+      .qr { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+            background: rgba(10,8,7,.82); color: #fff; text-align: center; padding: 12px; }
+      .qr img { width: min(56%, 220px); aspect-ratio: 1; background: #fff; padding: 8px; border-radius: 10px; }
+      .qr a { color: #f0c2ad; font-size: .85em; }
     </style><ha-card><img class="pic" alt=""><img class="pic" alt="">
       <div class="bar"><div class="head"><div class="icon"><ha-icon icon="${this.c.icon}"></ha-icon></div>
         <div><div class="title">${this.c.title}</div><div class="sub">${this.c.album}</div></div></div></div>
-      <div class="count"></div></ha-card>`;
+      <div class="count"></div>
+      <div class="add"><button class="open" title="Add photos: pick them in Google Photos with your phone, she copies them into an album">+ Add photos</button>
+        <input class="album" hidden type="text" placeholder="album, e.g. New Year" aria-label="the album the photos go to" enterkeyhint="go">
+        <button class="go" hidden>Pick</button><button class="no" hidden title="Cancel">✕</button><span class="note2"></span></div>
+      <div class="qr" hidden><img alt="QR code: open Google Photos' picker"><div class="qn"></div>
+        <div><a class="ql" target="_blank" rel="noopener">open the picker here</a></div><button class="qx">Close</button></div></ha-card>`;
     this.root.querySelector("ha-card").style.setProperty("--h", this.c.height);
+    this.addPhotos();
+  }
+  // Add photos on the gallery (the user, 2026-12-07: the natural place to share photos, not her settings; and a
+  // collection, "New Year", not mixed with the rest, shown later by name): the album shown or one typed (made if new);
+  // Google Photos' picker's QR over the photos; when they are copied, that album is shown.
+  addPhotos() {
+    const q = (x) => this.root.querySelector(x), name = q(".album"), note = q(".note2");
+    const form = (on) => { q(".open").hidden = on || this.c.add === false; name.hidden = q(".go").hidden = q(".no").hidden = !on; };
+    const say = (t) => { note.textContent = t; clearTimeout(this.noteTm); this.noteTm = setTimeout(() => (note.textContent = ""), 6000); };
+    const go = () => {
+      const album = name.value.trim() || this.c.album;
+      form(false); say("opening the picker…");
+      api("/api/do", { action: "pick_photos", arg: album }).then((r) => { if (r?.error) say("no picker: " + r.error); }).catch(() => say("her panel is not reachable"));
+    };
+    this.openAdd = () => { name.value = this.c.album; form(true); name.focus(); name.select(); }; // also its large view's button
+    q(".open").addEventListener("click", this.openAdd);
+    form(false);
+    q(".go").addEventListener("click", go);
+    q(".no").addEventListener("click", () => form(false));
+    name.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); else if (e.key === "Escape") form(false); });
+    q(".qx").addEventListener("click", () => { q(".qr").hidden = true; api("/api/do", { action: "pick_photos_cancel", arg: "" }).catch(() => {}); });
+    stageStream(PANEL).addEventListener("ev", (m) => {
+      const e = JSON.parse(m.data);
+      if (e.ev !== "photos_pick") return;
+      if (e.state === "open" && e.png) {
+        q(".qr").hidden = false; q(".qr img").src = e.png; q(".ql").href = e.uri || "";
+        q(".qn").textContent = `Scan with your phone: pick photos for “${e.album || this.c.album}”, then press Done.`;
+      } else if (e.state === "copying") q(".qn").textContent = `Copying the photos into “${e.album}”…`;
+      else {
+        q(".qr").hidden = true;
+        say(e.state === "done" ? `${e.copied || 0} added to ${e.album}` : e.state === "expired" ? "the picker expired: try again" :
+          e.state === "cancelled" ? "picker closed" : "not added: " + (e.error || e.state));
+        if (e.state === "done" && e.copied && e.album) { this.c = Object.assign({}, this.c, { album: e.album }); this.items = null; this.load(); } // the album they went to
+      }
+    });
   }
   set hass(h) { this._hass = h; if (!this.items && !this.loading) this.load(); }
   // off Home Assistant (her own screens): her panel's album_photos, her own Google album
@@ -668,6 +690,8 @@ const Stage = window.__ninaStage ||= {
              background: linear-gradient(to top, rgba(20,16,14,.97), rgba(20,16,14,.8)); color: #f3ece6; }
       button { width: 42px; height: 38px; border: 0; border-radius: 999px; background: rgba(255,255,255,.13); color: inherit; font-size: 17px; cursor: pointer; }
       button.main { width: 54px; background: #d97757; color: #fff; }
+      button.addp { width: auto; padding: 0 14px; font-size: 14px; }
+      .pip.small button.addp { padding: 0 10px; }
       .sp { flex: 1; }
       input[type=range] { width: 22%; min-width: 90px; accent-color: #d97757; }
       .pip.small input[type=range] { display: none; }
@@ -675,6 +699,7 @@ const Stage = window.__ninaStage ||= {
     </style><div class="pip"><div class="body"></div><div class="ctl">
       <button data-f="prev" title="Previous">⏮</button><button class="main" data-f="play" title="Play or pause">⏸</button>
       <button data-f="next" title="Next">⏭</button>
+      ${what !== "videos" ? `<button data-f="add" class="addp" title="Add photos: pick them in Google Photos with your phone, into an album">+ Add photos</button>` : ""}
       ${what === "videos" ? `<button data-f="mute" title="Sound on or off">🔊</button><input type="range" min="0" max="100" value="${this.vol}" title="Volume">` : ""}
       <span class="sp"></span><button data-f="full" title="Full screen"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button data-f="size" title="Smaller or larger"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H4v5M15 20h5v-5M4 4l7 7M20 20l-7-7"/></svg></button><button data-f="close" title="Close">✕</button></div></div>`;
     this.root = root;
@@ -748,6 +773,7 @@ const Stage = window.__ninaStage ||= {
     const p = document.createElement("nina-photos-card");
     const pc = Object.assign({ title: "Gallery", height: "100%" }, this.cfg("photos"));
     if (this.opts?.album) { pc.album = this.opts.album; delete pc.scenes; } // an album asked for by name
+    pc.add = false; // its Add photos is this view's, after the controls
     p.setConfig(pc);
     body.appendChild(p);
     const h = this.hass();
@@ -779,6 +805,7 @@ const Stage = window.__ninaStage ||= {
       this.place(this.rect(this.big));
       return;
     }
+    if (f === "add") { this.pics?.openAdd?.(); return; } // Add photos: the album field over the photos, then the picker's QR
     if (f === "size") { if (this.full) this.act("full"); this.big = !this.big; this.root.querySelector(".pip").classList.toggle("small", !this.big); this.place(this.rect(this.big)); return; }
     if (f === "prev" || f === "next" || f === "play") this.keeper().touched(this.el); // the person's: not the hush's any more
     if (this.what === "videos") {

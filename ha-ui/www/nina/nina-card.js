@@ -120,6 +120,13 @@ class NinaCard extends HTMLElement {
   .sctl { position: absolute; left: 0; right: 0; bottom: 0; height: 60px; padding: 0 14px; display: flex; align-items: center; gap: 8px; background: #14100e; color: #e9ddd3; }
   .sctl button { width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: rgba(233,221,211,.12); color: #e9ddd3; display: flex; align-items: center; justify-content: center; cursor: pointer; }
   .sctl button.main { background: #d97757; color: #fff; }
+  .sctl button.sadd { width: auto; border-radius: 22px; padding: 0 14px 0 10px; gap: 6px; font: inherit; font-size: .9em; }
+  .sctl button[hidden], .sctl .sform[hidden] { display: none; }
+  .sctl .sform { display: flex; align-items: center; gap: 6px; }
+  .sctl .salbum { width: 13em; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid rgba(233,221,211,.3);
+    background: rgba(233,221,211,.08); color: inherit; font: inherit; font-size: .9em; }
+  .sctl .sform button { width: auto; border-radius: 18px; padding: 0 12px; height: 36px; font: inherit; font-size: .9em; }
+  .sctl .sform .sgo { background: #d97757; color: #fff; }
   .scount { margin-left: auto; font-size: .8em; opacity: .75; font-variant-numeric: tabular-nums; }
   @media (orientation: landscape) and (min-width: 700px) { /* the tablet on its side: the card in the right half, Nina on the left */
     :host(:not([portrait])) ha-card > .guest, :host(:not([portrait])) ha-card > .stage:not([hidden]) { left: 50%; right: 12px; top: 76px; bottom: 76px; height: auto; } }
@@ -208,7 +215,7 @@ class NinaCard extends HTMLElement {
   .off { color: var(--secondary-text-color); font-size: .85em; text-align: center; }
   .hint { margin: auto; color: var(--secondary-text-color); text-align: center; line-height: 1.6; opacity: .8; }
   .chat:not(:empty) + .hint { display: none; }
-  .pick { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 3; text-align: center;
+  .pick { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 6; /* over the slideshow (4): its Add photos opens it */ text-align: center;
           background: rgba(0,0,0,.72); color: #fff; padding: 14px; border-radius: 14px; width: min(86%, 280px); box-sizing: border-box; }
   .pick[hidden] { display: none; }
   .pick img { width: 220px; height: 220px; background: #fff; padding: 10px; border-radius: 12px; display: block; margin: 0 auto 8px; }
@@ -235,6 +242,8 @@ class NinaCard extends HTMLElement {
     <div class="sctl"><button data-f="prev" title="Previous" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
       <button class="main" data-f="play" title="Play or pause" aria-label="Play or pause"></button>
       <button data-f="next" title="Next" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      <button class="sadd" hidden title="Add photos: pick them in Google Photos with your phone, she copies them here" aria-label="Add photos"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add photos</span></button>
+      <span class="sform" hidden><input class="salbum" type="text" placeholder="album, e.g. New Year" aria-label="the album the photos go to" enterkeyhint="go"><button class="sgo" title="Open the picker for this album">Pick</button><button class="sno" title="Cancel" aria-label="Cancel">✕</button></span>
       <span class="scount"></span></div></div>
   <div class="dock"></div>
   <div class="top"><div class="orb asleep"></div>
@@ -328,7 +337,27 @@ class NinaCard extends HTMLElement {
         sq(".sfull").addEventListener("click", () => this.stageFull(!this.stg?.full));
         document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && this.stg?.full) this.stageFull(false); }); // Esc
         sq(".sclose").addEventListener("click", () => this.stageEnd());
-        this.root.querySelectorAll(".sctl button").forEach((b) => b.addEventListener("click", () => this.stageAct(b.dataset.f)));
+        this.root.querySelectorAll(".sctl button[data-f]").forEach((b) => b.addEventListener("click", () => this.stageAct(b.dataset.f)));
+        // Add photos on the gallery, after its controls (the user, 2026-12-07: the natural place to share photos, not
+        // her settings): Google Photos' picker for the album shown; its QR comes over the slideshow (.pick)
+        // The album they go to first (the user, 2026-12-07: a collection, "New Year", not mixed with the rest, and
+        // later shown by name: "Nina, show the New Year photos"): the one shown, or another typed (made if new)
+        { const add = this.root.querySelector(".sctl .sadd"), form = this.root.querySelector(".sctl .sform"),
+            name = form.querySelector(".salbum");
+          const close = () => { form.hidden = true; add.hidden = this.stg?.what !== "photos"; };
+          const go = () => {
+            const album = name.value.trim() || this.stg?.o?.album || "";
+            close();
+            this.api("/api/do", { action: "pick_photos", arg: album })
+              .then((r) => { if (r?.error) this.state("no picker: " + r.error); else this.state(`opening the photo picker for ${album || "Nina's gallery"}…`); })
+              .catch(() => this.state("her panel is not reachable"));
+          };
+          add.addEventListener("click", () => {
+            name.value = this.stg?.o?.album || "Nina's gallery"; add.hidden = true; form.hidden = false; name.focus(); name.select();
+          });
+          form.querySelector(".sgo").addEventListener("click", go);
+          form.querySelector(".sno").addEventListener("click", close);
+          name.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); else if (e.key === "Escape") close(); }); }
         let x0 = null; // a swipe right: to the edge
         sq(".stage").addEventListener("touchstart", (ev) => { x0 = ev.touches[0].clientX; }, { passive: true });
         sq(".stage").addEventListener("touchend", (ev) => { if (x0 !== null && ev.changedTouches[0].clientX - x0 > 80) this.stageMin(); x0 = null; });
@@ -715,6 +744,7 @@ class NinaCard extends HTMLElement {
     q(".stage .gsub").textContent = what === "videos" ? (o.videos?.length ? `${o.videos.length} found` : "") : what === "weather" ? "the coming days" : (o.album || "Nina's gallery");
     q(".scount").textContent = "";
     const sctl = q(".sctl"); if (sctl) sctl.style.visibility = what === "weather" ? "hidden" : ""; // nothing to play or step through
+    q(".sctl .sadd").hidden = what !== "photos"; q(".sctl .sform").hidden = true; // the picker: on the gallery only
     body.style.bottom = what === "weather" ? "0" : ""; // no controls' row under the graph
     // the weather's graph is see-through: its scene behind it, not the stage's black (the user, 2026-12-02: "a black card")
     q(".stage").style.background = what === "weather" ? `#1e1917 url("${ASSETS}scenes/weather/1.webp") center / cover` : "";
