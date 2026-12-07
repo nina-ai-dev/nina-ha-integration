@@ -30,7 +30,9 @@ host's PipeWire socket; `~/nina-data/dialogue.yaml` names the source and sink (p
 image's with `services.weather`, `radar: false` and her plugins' processes).
 
 Update: `~/nina-update.sh` (the latest release, her plugins updated, restarted only when something changed);
-`~/nina-update.sh 0.5.0` pins a release; `--check` says what would change.
+`~/nina-update.sh 0.5.0` pins a release; `--check` says what would change. Her plugins are updated by the new image's
+own `nina-plugin` before her one restart, and the update fails, naming them, when a plugin with a process or a module
+does not come up (a plugin newer than her image: pin a release that loads it).
 
 ## 2. The kiosk
 
@@ -81,4 +83,6 @@ by distance, her `presence.engage`): `-nina http://127.0.0.1:8770` and `radar:` 
 ## Temperature
 
 A Pi 4 behind a screen needs its fan: with it, 48–50 °C with Nina running; without it, 72–77 °C. `nina-thermal`
-(`live/thermal-guard.sh`, every minute) stops her container at 80 °C (`THERMAL_LIMIT`).
+(`live/thermal-guard.sh`, every minute) stops her container (and Home Assistant's, or her service where she is not in Docker) at `THERMAL_LIMIT` °C (75
+by default; pero sets 80 in a drop-in), once, logged in `~/.local/state/nina/thermal.log`; she stays stopped until
+`docker start nina` (or the next boot).

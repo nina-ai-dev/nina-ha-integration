@@ -8,6 +8,12 @@
 #   ~/nina-update.sh --check      say what would change, change nothing
 #   ~/nina-update.sh --no-plugins the image only
 #
+# Her plugins are updated BEFORE she (re)starts, by the new image's own nina-plugin (a one-off container on her data):
+# one restart loads the image and the plugins together, and a plugin is fetched by a nina-plugin that knows its form
+# (pero, 2026-12-07: 0.5.5's nina-plugin took WASM-only plugins it cannot load, and her plugins were updated after her
+# start, so she ran the old ones). After the start, each plugin with a process or a module must say "ready" (or its
+# tools) in her log: one that does not is named, and the script fails.
+#
 # The compose file is ~/nina-compose.yaml (NINA_IMAGE in ~/.config/nina/update.env picks the image). The host's own
 # parts (the radar, the kiosk's screen scripts) are not in the image: they change rarely and are updated by hand.
 set -euo pipefail
@@ -40,35 +46,68 @@ pulled=$(docker image inspect -f '{{.Id}}' "$IMAGE")
 version=$(docker run --rm --entrypoint cat "$IMAGE" /opt/nina/VERSIONS 2>/dev/null | head -3 | tr '\n' ' ')
 if [ "$running" = "$pulled" ]; then echo "   up to date ($version)"; else echo "   new: $version"; fi
 
+# her plugin store, by the pulled image's nina-plugin (a one-off container on ~/nina-data; Nina keeps running meanwhile)
+np() { dc run --rm --no-deps -T --entrypoint nina-plugin nina "$@"; }
+
 if [ "$CHECK" = 1 ]; then
-  [ "$PLUGINS" = 1 ] && docker exec nina nina-plugin list -a 2>/dev/null | sed 's/^/   /' || true
+  [ "$PLUGINS" = 1 ] && np list -a 2>/dev/null | sed 's/^/   /' || true
   exit 0
 fi
 
 changed=0
-if [ "$running" != "$pulled" ]; then
-  say "Nina restarted on the new image"
+[ "$running" != "$pulled" ] && changed=1
+if [ "$PLUGINS" = 1 ]; then
+  say "her plugins"
+  before=$(np list 2>/dev/null || true)
+  np update 2>&1 | sed 's/^/   /' || echo "   (the marketplace not reached: her plugins as they were)"
+  after=$(np list 2>/dev/null || true)
+  echo "$after" | sed 's/^/   /'
+  [ "$before" != "$after" ] && changed=1
+fi
+
+if [ "$changed" = 1 ]; then
+  say "Nina restarted (her image and plugins together)"
   dc up -d --force-recreate nina 2>&1 | tail -1
-  changed=1
 else
   dc up -d nina >/dev/null 2>&1   # running, whatever stopped her
 fi
 for _ in $(seq 1 60); do curl -fs -m 2 -o /dev/null "$PANEL/api/state" && break; sleep 1; done
 
-if [ "$PLUGINS" = 1 ]; then
-  say "her plugins"
-  before=$(docker exec nina nina-plugin list 2>/dev/null || true)
-  docker exec nina nina-plugin update 2>&1 | sed 's/^/   /' || echo "   (the marketplace not reached: her plugins as they were)"
-  after=$(docker exec nina nina-plugin list 2>/dev/null || true)
-  echo "$after" | sed 's/^/   /'
-  if [ "$before" != "$after" ] && [ "$changed" = 0 ]; then
-    say "Nina restarted for her plugins"
-    docker restart nina >/dev/null
-    for _ in $(seq 1 60); do curl -fs -m 2 -o /dev/null "$PANEL/api/state" && break; sleep 1; done
-  fi
-fi
-
 say "her panel"
 if curl -fsS -m 5 -o /dev/null "$PANEL/api/state"; then echo "   answers at $PANEL"; else echo "   NOT answering: docker logs nina" >&2; exit 1; fi
-docker logs --since 2m nina 2>&1 | grep -E "plugin [a-z-]+: ([0-9]+ tools|started)" | sed 's/^.*plugin /   plugin /' | sort -u || true
+
+# each installed plugin with a process or a module (not a persona, not a card only) must come up: "ready", its tools,
+# or "(not started)" with its reason; silence is a failure too (an image too old for its form says nothing)
+say "her plugins running"
+STORE=$HOME/nina-data/.local/share/nina/plugins
+expected=()
+for f in "$STORE"/cache/*/*/plugin.yaml; do
+  [ -f "$f" ] || continue
+  n=$(basename "$(dirname "$f")")
+  case "$n" in *@*) continue ;; esac                                   # a kept previous version
+  grep -q "\"name\": \"$n\"" "$STORE/installed_plugins.json" 2>/dev/null || continue
+  if grep -qE '^(process|module):' "$f"; then expected+=("$n"); fi
+done
+since=$(docker inspect -f '{{.State.StartedAt}}' nina)
+pending=("${expected[@]}")
+for _ in $(seq 1 45); do
+  logs=$(docker logs --since "$since" nina 2>&1)
+  left=()
+  for n in "${pending[@]}"; do
+    echo "$logs" | grep -qE "plugin $n: (ready|[0-9]+ tools for her tasks|.*\(not started\))" || left+=("$n")
+  done
+  pending=("${left[@]}")
+  [ "${#pending[@]}" = 0 ] && break
+  sleep 2
+done
+failed=0
+for n in "${expected[@]}"; do
+  line=$(echo "$logs" | grep -E "plugin $n: (ready|[0-9]+ tools for her tasks|.*\(not started\))" | tail -1 | sed 's/^.*plugin /plugin /' || true)
+  case "$line" in
+    "") echo "   plugin $n: NOT LOADED (no word from it in 90 s: an image older than the plugin? docker logs nina)" >&2; failed=1 ;;
+    *"(not started)"*) echo "   $line" >&2; failed=1 ;;
+    *) echo "   $line" ;;
+  esac
+done
 docker image prune -f --filter "label!=keep" >/dev/null 2>&1 || true   # the images no container uses
+[ "$failed" = 0 ] || { echo "== some of her plugins are not running (above)" >&2; exit 1; }
