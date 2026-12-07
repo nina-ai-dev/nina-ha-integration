@@ -175,6 +175,17 @@ class NinaCard extends HTMLElement {
   button.on { background: var(--primary-color, #d97757); color: var(--text-primary-color, #fff); }
   button:disabled { opacity: .35; cursor: default; }
   button.home, button.ha, button.gear, button.turn { padding: 6px 8px; line-height: 1; }
+  /* Nina Pocket's QR code (the maintainer, 2026-12-07): a small button between the mic and her voice; tapped, the code
+     to its install page (nina-ai-dev.github.io/pocket), large enough for a phone's camera across a table */
+  button.getapp { padding: 6px 8px; line-height: 1; }
+  .qrpop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+           background: rgba(0,0,0,.55); cursor: pointer; }
+  .qrpop[hidden] { display: none; }
+  .qrpop .box { background: #fff; color: #222; border-radius: 16px; padding: 18px 18px 12px; text-align: center;
+                box-shadow: 0 6px 30px rgba(0,0,0,.5); max-width: 90vw; }
+  .qrpop img { width: min(62vmin, 340px); height: auto; image-rendering: pixelated; display: block; margin: 0 auto 10px; }
+  .qrpop .t { font-weight: 600; font-size: 1.05em; }
+  .qrpop .u { font-size: .85em; color: #555; margin-top: 2px; }
   .flag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: .7em; font-weight: 600;
           background: #d97757; color: #fff; cursor: pointer; vertical-align: middle; text-shadow: none; }
   .flag.quiet { background: rgba(255,255,255,.18); font-weight: 400; }
@@ -226,7 +237,7 @@ class NinaCard extends HTMLElement {
   <div class="dock"></div>
   <div class="top"><div class="orb asleep"></div>
     <div class="who"><div class="name"> <span class="flag" hidden></span></div><div class="state">…</div></div>
-    <div class="toggles"><button data-p="mic">mic</button><button data-p="voice">voice</button><button class="home" title="Home" aria-label="Home" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3 11l9-7 9 7M5 10v10h14V10"/><path d="M12 17.5l-2.3-2.2a1.4 1.4 0 0 1 2.3-1.7 1.4 1.4 0 0 1 2.3 1.7z"/></svg></button><button class="ha" title="Home Assistant: add and configure devices" aria-label="Home Assistant"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3 11l9-7 9 7M5 10v10h14V10"/><circle cx="12" cy="12.5" r="1.3"/><circle cx="9" cy="15.5" r="1"/><circle cx="15" cy="14.5" r="1"/><path d="M12 13.8V20M12 18l-2.2-1.7M12 17.2l2.2-1.9"/></svg></button><button class="turn" style="display:none"></button><button class="gear" title="Her settings" aria-label="Her settings" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="addph" title="Add photos: Google Photos' picker, into her album" style="display:none">photos</button><button class="radiost on" title="Stop the radio" style="display:none">■ radio</button></div></div>
+    <div class="toggles"><button data-p="mic">mic</button><button class="getapp" title="Nina on your phone: scan the code" aria-label="Nina on your phone"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M14 21h.01M17.5 21H21v-3.5M17.5 17.5h.01"/></svg></button><button data-p="voice">voice</button><button class="home" title="Home" aria-label="Home" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3 11l9-7 9 7M5 10v10h14V10"/><path d="M12 17.5l-2.3-2.2a1.4 1.4 0 0 1 2.3-1.7 1.4 1.4 0 0 1 2.3 1.7z"/></svg></button><button class="ha" title="Home Assistant: add and configure devices" aria-label="Home Assistant"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><path d="M3 11l9-7 9 7M5 10v10h14V10"/><circle cx="12" cy="12.5" r="1.3"/><circle cx="9" cy="15.5" r="1"/><circle cx="15" cy="14.5" r="1"/><path d="M12 13.8V20M12 18l-2.2-1.7M12 17.2l2.2-1.9"/></svg></button><button class="turn" style="display:none"></button><button class="gear" title="Her settings" aria-label="Her settings" style="display:none"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="addph" title="Add photos: Google Photos' picker, into her album" style="display:none">photos</button><button class="radiost on" title="Stop the radio" style="display:none">■ radio</button></div></div>
   <div class="pick" hidden><img alt="QR code: open Google Photos' picker"><div class="pickn"></div></div>
   <div class="chat"></div>
   <div class="hint">Say “Nina”, or tap the mic.</div>
@@ -340,6 +351,11 @@ class NinaCard extends HTMLElement {
             sh.openPage?.("home");
           });
         }
+      }
+      { // Nina Pocket's QR code: not in her app itself (it is the app)
+        const b = this.root.querySelector("button.getapp");
+        if (window.NinaApp) b.style.display = "none";
+        else b.addEventListener("click", () => this.showAppCode());
       }
       this.root.querySelector("button.ha").addEventListener("click", () =>
         window.NinaApp && window.__ninaShell?.faceStage === false && window.__ninaShell.openPage?.("settings") ? null : // her app's gear beside her pages: Settings on the right
@@ -1095,6 +1111,21 @@ class NinaCard extends HTMLElement {
     // (her app's radio: its guest card's tab on the edge, not a button in the bar: the user, 2026-11-28)
     this.root.querySelectorAll("button[data-p]").forEach((b) => b.classList.toggle("on",
       window.NinaApp ? window.NinaApp.get(b.dataset.p) : this.c.remote ? !!remote[b.dataset.p] : !!hub.prefs?.[b.dataset.p]));
+  }
+  // the QR code to Nina Pocket's install page, over the whole screen; a tap anywhere, or a minute, closes it
+  showAppCode() {
+    let pop = this.root.querySelector(".qrpop");
+    if (!pop) {
+      pop = document.createElement("div");
+      pop.className = "qrpop";
+      pop.innerHTML = `<div class="box"><img alt="QR code: nina-ai-dev.github.io/pocket" src="${new URL("qr-pocket.svg", import.meta.url)}">
+        <div class="t">Nina on your phone</div><div class="u">Scan with your camera · nina-ai-dev.github.io/pocket</div></div>`;
+      pop.addEventListener("click", () => { pop.hidden = true; clearTimeout(this.qrTimer); });
+      this.root.append(pop);
+    }
+    pop.hidden = false;
+    clearTimeout(this.qrTimer);
+    this.qrTimer = setTimeout(() => { pop.hidden = true; }, 60000);
   }
   state(t) { this.root.querySelector(".state").textContent = t; }
   status(s) {
