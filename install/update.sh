@@ -71,6 +71,12 @@ if [ "$KIOSK" = 1 ]; then
   sudo install -m 755 "$K/backlight-control.sh" /usr/local/bin/backlight-control.sh
   sudo install -D -m 644 "$K/starting.html" /usr/local/share/ha-pi-kiosk/starting.html
   sudo install -m 644 "$K/logo.png" /usr/local/share/ha-pi-kiosk/logo.png
+  # "Back to Nina" over every page that is not hers (ha-ui/kiosk/back-extension): the kiosk's Firefox has no tab bar
+  # and no back button, so a page her setup opens (Google's) had no way back (the maintainer, 2026-12-07). Unsigned:
+  # Firefox takes it from the system's extensions folder (not from the profile's), at its next start
+  XD='/usr/share/mozilla/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}'
+  (cd "$K/back-extension" && rm -f /tmp/kiosk-back.xpi && python3 -m zipfile -c /tmp/kiosk-back.xpi manifest.json content.js background.js)
+  sudo install -D -m 644 /tmp/kiosk-back.xpi "$XD/kiosk-back@nina.local.xpi"
   # the kiosk shows this machine's own Home Assistant (the repo's file names the first Pi's): the
   # address as this machine has it (localhost: its own kiosk user, skill acasa-machine-install; the first Pi:
   # homeassistant.local); a new machine: localhost

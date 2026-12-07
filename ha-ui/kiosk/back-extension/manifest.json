@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "name": "Nina kiosk: back to Nina",
+  "version": "1.0",
+  "description": "A Back button over every page that is not Nina's own, on a kiosk screen without browser controls.",
+  "browser_specific_settings": { "gecko": { "id": "kiosk-back@nina.local" } },
+  "permissions": ["tabs"],
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "exclude_matches": ["*://localhost/*", "*://127.0.0.1/*"],
+    "js": ["content.js"],
+    "run_at": "document_idle"
+  }]
+}
