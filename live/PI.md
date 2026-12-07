@@ -48,6 +48,15 @@ IDLE_ENABLED=1  IDLE_DIM_SEC=120  IDLE_OFF_SEC=300   # after 5 min without a tou
 (it reconnects, a click in its speakers, and comes back on); swaylock is unlocked with SIGUSR1, never killed while it
 holds the lock (that leaves the session locked and black: then `sudo systemctl restart getty@tty1`).
 
+Her plain address: `http://<pi>/` (port 80) redirects to `http://<pi>:8770/nina/shell.html`, and any other path to
+the same path on :8770 (a redirect, not a proxy: her events and microphone go to :8770 directly):
+
+```sh
+sudo install -m 755 live/http-redirect.py /usr/local/bin/nina-http-redirect
+sudo install -m 644 live/systemd/nina-http-redirect.service /etc/systemd/system/
+sudo systemctl enable --now nina-http-redirect     # runs as nina, with only the right to bind port 80
+```
+
 ## 3. Her music (MPD)
 
 Her music domain (her rules: "play some jazz", "stop"; the radio paused while the person and she talk) plays on the host's MPD, a
