@@ -158,7 +158,8 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
             this.pick = e.state === "open" ? e : e.state === "copying" ? Object.assign({}, this.pick, { copying: true }) : null;
             if (e.state !== "open" && e.state !== "copying") this.pickNote = { at: Date.now(),
               text: e.state === "done" ? `${e.copied || 0} photo${e.copied === 1 ? "" : "s"} added to ${e.album || "her album"}` :
-                e.state === "expired" ? "the photo picker expired: ask again" : "the photos were not added: " + (e.error || e.state) };
+                e.state === "expired" ? "the photo picker expired: ask again" : e.state === "cancelled" ? "the photo picker closed" :
+                "the photos were not added: " + (e.error || e.state) };
             this.emit(); break;
           case "typed": this.add("user", e.text); break;
           case "hush": case "continue": this.hushEv(e.ev === "hush"); break;
