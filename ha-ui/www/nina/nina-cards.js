@@ -49,6 +49,13 @@ const SCHEME = `
   .val { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
   button { font: inherit; border: 0; border-radius: 999px; padding: 8px 16px; background: #d97757; color: #fff; cursor: pointer; }
   button.ghost { background: rgba(0,0,0,.4); }
+  .dndspan { flex-wrap: wrap; }
+  .dndspan input { flex: none; }
+  .dndspan input[type=time] { font: inherit; color: inherit; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 6px 8px; color-scheme: dark; }
+  .dndspan .days { display: inline-flex; gap: 4px; }
+  .dndspan button.day { min-width: 34px; padding: 6px 0; border-radius: 17px; background: rgba(0,0,0,.4); opacity: .55; }
+  .dndspan button.day[aria-pressed=true] { background: rgba(255,255,255,.28); opacity: 1; }
+  .dndspan button.rm { padding: 6px 10px; }
   .note { font-size: .8em; color: rgba(255,255,255,.65); margin-top: 6px; }
   .list { max-height: var(--list-height, 300px); overflow-y: auto; }
   .item { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,.1); }
@@ -107,6 +114,9 @@ class NinaSettingsCard extends NinaBase {
       <div class="row"><label>Her look</label><select class="persona"><option value="auto">automatic (her temperament)</option></select></div>
       <div class="row wake" style="display:none"><label>Wake word</label><label class="note" style="flex:1"><input type="checkbox" class="wakew"> she sleeps until she hears "Nina" (only then is she listening to the cloud)</label><button class="ghost wakerst" style="display:none">Restart her</button></div>
       <div class="row noisef" style="display:none"><label>Noise filter</label><label class="note" style="flex:1"><input type="checkbox" class="noisew"> taps, clicks and typing never reach her: only a voice does</label></div>
+      <div class="row"><label>Do not disturb</label><label class="note" style="flex:1"><input type="checkbox" class="dndw"> she keeps plain things to herself; anything urgent is still told</label><span class="note dndnow"></span></div>
+      <div class="dndspans"></div>
+      <div class="row"><label></label><button class="ghost dndadd" title="A time of day when do-not-disturb turns on by itself, as on a phone">Add a time</button><span class="note dndmsg"></span></div>
       <div class="row"><label>Temperament</label><input type="range" class="w0" min="0" max="1" step="0.05"><span class="val v0"></span></div>
       <div class="row"><label>The hour</label><input type="range" class="w1" min="0" max="1" step="0.05"><span class="val v1"></span></div>
       <div class="row"><label>Activity</label><input type="range" class="w2" min="0" max="1" step="0.05"><span class="val v2"></span></div>
@@ -134,6 +144,7 @@ class NinaSettingsCard extends NinaBase {
       // the noise filter: offered where this device has its voice detector (choices.noise_filter), switched at once
       q(".noisef").style.display = s.choices?.noise_filter ? "" : "none";
       q(".noisew").checked = !!s.prefs?.noise_filter;
+      takeDND(st.dnd);
       const w = st.weights || [0.45, 0.45, 0.1];
       q(".w0").value = w[0]; q(".w1").value = w[1]; q(".w2").value = w[2];
       q(".ms").value = parseInt(st.min_stay) * (String(st.min_stay).includes("h") ? 60 : 1) + (String(st.min_stay).match(/h(\d+)m/) ? +String(st.min_stay).match(/h(\d+)m/)[1] : 0) || 90;
@@ -141,6 +152,53 @@ class NinaSettingsCard extends NinaBase {
       show();
     }).catch(() => { q(".msg").textContent = "her panel is not reachable"; });
     load();
+    // do-not-disturb (nina-live core/dnd.go): the switch, and the times of day it turns on by itself (as a phone has
+    // them: from, to, the days). Each change is saved at once (actions dnd, dnd_spans); the phone's own is shown.
+    const DAYS = [[1, "M"], [2, "T"], [3, "W"], [4, "T"], [5, "F"], [6, "S"], [0, "S"]];
+    const DAYNAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    let spans = [];
+    const saveSpans = async () => {
+      try { const r = await api("/api/do", { action: "dnd_spans", arg: JSON.stringify(spans) }); if (r?.error) throw r.error; q(".dndmsg").textContent = "saved"; setTimeout(() => (q(".dndmsg").textContent = ""), 2000); }
+      catch (e) { q(".dndmsg").textContent = "not saved: " + e; }
+    };
+    const drawSpans = () => {
+      const box = q(".dndspans"); box.textContent = "";
+      spans.forEach((sp, i) => {
+        const row = document.createElement("div"); row.className = "row dndspan";
+        row.innerHTML = `<label></label><input type="checkbox" class="on" title="in use"><input type="time" class="from"><span class="note">to</span><input type="time" class="to"><span class="days"></span><button class="ghost rm" title="Remove this time" aria-label="Remove this time">✕</button>`;
+        const on = row.querySelector(".on"), from = row.querySelector(".from"), to = row.querySelector(".to");
+        on.checked = !sp.off; from.value = sp.from; to.value = sp.to;
+        on.addEventListener("change", () => { sp.off = !on.checked; saveSpans(); });
+        const time = (el, k) => el.addEventListener("change", () => { if (!el.value || (k === "from" ? el.value === sp.to : el.value === sp.from)) { el.value = sp[k]; return; } sp[k] = el.value; saveSpans(); });
+        time(from, "from"); time(to, "to");
+        for (const [d, letter] of DAYS) {
+          const b = document.createElement("button"); b.className = "day"; b.textContent = letter; b.title = DAYNAMES[d];
+          const every = !sp.days || !sp.days.length;
+          b.setAttribute("aria-pressed", every || sp.days.includes(d) ? "true" : "false");
+          b.addEventListener("click", () => {
+            let ds = sp.days && sp.days.length ? sp.days.slice() : [0, 1, 2, 3, 4, 5, 6];
+            ds = ds.includes(d) ? ds.filter((x) => x !== d) : ds.concat(d);
+            if (!ds.length) return; // a time on no day: switch it off instead
+            sp.days = ds.length === 7 ? [] : ds.sort(); drawSpans(); saveSpans();
+          });
+          row.querySelector(".days").appendChild(b);
+        }
+        row.querySelector(".rm").addEventListener("click", () => { spans.splice(i, 1); drawSpans(); saveSpans(); });
+        box.appendChild(row);
+      });
+    };
+    const takeDND = (d) => {
+      if (!d) return;
+      q(".dndw").checked = !!d.on;
+      q(".dndnow").textContent = !d.now ? "" : d.why === "phone" ? "on now: your phone's" : d.why?.startsWith("schedule") ? "on now: its time" : "on now";
+      if (!q(".dndspans").contains(document.activeElement)) { spans = (d.spans || []).map((x) => Object.assign({}, x)); drawSpans(); }
+    };
+    q(".dndw").addEventListener("change", async () => {
+      try { const r = await api("/api/do", { action: "dnd", arg: q(".dndw").checked ? "on" : "off" }); if (r?.error) throw r.error; }
+      catch (e) { q(".dndmsg").textContent = "not saved: " + e; }
+    });
+    q(".dndadd").addEventListener("click", () => { spans.push({ from: "22:00", to: "07:00" }); drawSpans(); saveSpans(); });
+    stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings") takeDND(e.dnd); });
     q(".wakew").addEventListener("change", async () => {
       try { const r = await api("/api/prefs", { wake_word: q(".wakew").checked }); if (r?.error) throw r.error; q(".msg").textContent = "the wake word: at her next start"; }
       catch (e) { q(".msg").textContent = "not saved: " + e; }
