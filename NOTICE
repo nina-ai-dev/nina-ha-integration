@@ -11,6 +11,6 @@ This covers our own code in this repository. Not covered:
   (https://claudia.gallery), AI-generated, under that character's own terms.
 - The frontend modules named in ha-ui/vendor.yaml are downloaded, not part of this repository, and have their own
   licences.
-- nina-live, which the program is built from: the Anti-Capitalist Software License.
+- nina-live, which the program is built from: the Apache License 2.0.
 - nina-communication-plugin, also built into the program: GPL-3.0. Do not distribute a built program that contains it
   together with nina-live: the two licences do not allow it.
