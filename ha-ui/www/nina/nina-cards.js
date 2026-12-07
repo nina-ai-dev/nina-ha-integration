@@ -115,7 +115,8 @@ class NinaSettingsCard extends NinaBase {
       <div class="row"><button class="save">Save</button><button class="ghost reset" title="The five sliders back to her character's own tuning (her temperament file); her face and voice are kept">Defaults</button><span class="note msg"></span></div>
       <div class="row"><label>Photos</label><button class="ghost addph" title="Google Photos' picker: scan, pick, and she copies them into her album">Add photos</button><span class="note phmsg"></span></div>
       <div class="note">A friend can share an album with Nina's Google account, then pick it here: the photos are copied into her album and stay hers.</div>
-      <div class="phqr" style="display:none;text-align:center;margin:8px 0"><img alt="QR code: open Google Photos' picker" style="width:220px;height:220px;background:#fff;padding:10px;border-radius:12px"><div class="note phn"></div></div>
+      <div class="phqr" style="display:none;text-align:center;margin:8px 0"><img alt="QR code: open Google Photos' picker" style="width:220px;height:220px;background:#fff;padding:10px;border-radius:12px"><div class="note phn"></div>
+        <div class="row" style="justify-content:center"><a class="phlink" target="_blank" rel="noopener">open the picker here</a><button class="ghost phclose" title="close the picker: nothing is added">Close</button></div></div>
       <div class="note">The temperament, the hour and what the home is doing choose her mood; a mood holds a while, and a new one needs the swing's margin to win. Her name is fixed: her wake word is trained on it.</div>`;
     const q = (s) => this.root.querySelector(s);
     const show = () => { q(".v0").textContent = (+q(".w0").value).toFixed(2); q(".v1").textContent = (+q(".w1").value).toFixed(2);
@@ -173,18 +174,23 @@ class NinaSettingsCard extends NinaBase {
       try { const r = await api("/api/do", { action: "pick_photos", arg: "" }); if (r?.error) throw r.error; }
       catch (e) { q(".phmsg").textContent = "no picker: " + e; }
     });
+    // Close: the picker's QR away without reloading the page (the user, 2026-12-07); she stops waiting for it
+    q(".phclose").addEventListener("click", async () => {
+      q(".phqr").style.display = "none"; q(".phmsg").textContent = "picker closed";
+      await api("/api/do", { action: "pick_photos_cancel", arg: "" }).catch(() => {});
+    });
     stageStream(PANEL).addEventListener("ev", (m) => {
       const e = JSON.parse(m.data);
       if (e.ev !== "photos_pick") return;
       const box = q(".phqr");
       if (e.state === "open" && e.png) {
-        box.style.display = "block"; q(".phqr img").src = e.png; q(".phmsg").textContent = "";
+        box.style.display = "block"; q(".phqr img").src = e.png; q(".phmsg").textContent = ""; q(".phlink").href = e.uri || "";
         q(".phn").textContent = `Scan with your phone: pick photos in Google Photos for ${e.album ? "“" + e.album + "”" : "her album"}.`;
       } else if (e.state === "copying") q(".phn").textContent = "Copying the photos into her album…";
       else {
         box.style.display = "none";
         q(".phmsg").textContent = e.state === "done" ? `${e.copied || 0} added to ${e.album || "her album"}` :
-          e.state === "expired" ? "the picker expired: try again" : "not added: " + (e.error || e.state);
+          e.state === "expired" ? "the picker expired: try again" : e.state === "cancelled" ? "picker closed" : "not added: " + (e.error || e.state);
       }
     });
   }
