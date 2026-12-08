@@ -10,7 +10,7 @@ Everything is decided by four levels at **her** microphone, after its echo cance
 | level | what | Pixel 7 (2026-12-07) | Pascal's laptop (2026-11-26) |
 |---|---|---|---|
 | floor | a quiet room | −65 | −78 |
-| her echo | her own voice coming back | −78 median, −71 at most | −74 median, −56 at most |
+| her echo | her own voice coming back | −78 median, −71 at most | −74 median, −56 at most; 2026-12-08: −83 median, bursts to −23, −20 in her first ½ s |
 | the person | a voice at arm's length, over hers | −29 … −13 | — |
 | program | a book or radio the canceller has no reference for | −36 … −40 (plain mic), −83 (cancelling mic) | — |
 
@@ -54,7 +54,8 @@ room (floor), while she speaks a long answer (her echo), while the person talks 
 
 ## The steps
 
-1. **Is she listening at all.** On her screen the microphone and voice switches are on; `status.hearing` moves in
+1. **Is she listening at all.** On her screen the microphone and voice switches are on (`/api/state` `prefs.mic`,
+   `prefs.voice`: Pascal, 2026-12-08, the mic was off, and nothing she "heard" was logged); `status.hearing` moves in
    `/api/state` when someone talks. On a phone, logcat `fsttm` says which microphone source the app opened.
 2. **Floor.** Phone: `levels.py PANEL 20` in a quiet room, read "nobody talking". Machine: `floor.sh`. Check first
    that nothing else is playing: `pactl list short sink-inputs`. Sound played to the speakers directly, not through
@@ -72,6 +73,9 @@ room (floor), while she speaks a long answer (her echo), while the person talks 
    `cut` when the words arrive, her next reply about the interruption. Short leading words ("Stop. Stop.") are
    lost before the cut: say a sentence.
 6. **Wake word.** `scripts/wake.sh PANEL phrase.wav [VOLUME%]` plays a phrase 8 times with her asleep and counts.
+   On a desktop, play it from another speaker than hers: `SINK=<a sink from pactl list short sinks> wake.sh …` (Pascal:
+   the HDMI monitor's speakers 30 cm from the laptop, at their normal volume). An HDMI sink asleep swallows the first
+   play: `pactl suspend-sink SINK 0` first, and check the sink's own monitor source shows the sound.
    Make phrases with `echo "Hey Neena." | RHVoice-test -p slt -o hey-nina.wav` (spelled so: "Nina" is read
    "Naina"). Read the `oww_peak` scores against the threshold: scores just under it mean lower the threshold or
    raise the level; no `oww_peak` at all means the utterance never opened (too quiet for `min_level`, or thrown
@@ -93,6 +97,16 @@ room (floor), while she speaks a long answer (her echo), while the person talks 
   name the wake word confirmed is taken.
 - The array on a Pi (ReSpeaker, with a reference channel) is tuned differently: fsttm-live `scripts/calib/README.md`
   (firmware AGC off, her level `audio.level` −36 dBFS at a 1 m bubble, the duck 10 dB under her voice).
+
+- **Pascal (2026-12-08):** a synthetic "Hey Nina" from the HDMI monitor at its normal volume reached her microphone at
+  −46 dBFS and was thrown away as `vad_noise`: test the wake word with the person's voice there. Her canceller leaves
+  her echo at −83 median, but her first half second of each reply leaks (up to −20): those onsets are ignored
+  (`barge_onset_ignored`) and her own words come back as `echo`, dropped.
+- **"Her last words are cut"**: read the log before changing anything. `reply_done.said` whole and a recording of the
+  speakers (`parec -d <sink>.monitor`) that fades out means the end was played; a `cut` with `heard_s` < `written_s`
+  stopped her. Of Pascal's 37 cuts in a week, 32 played nothing (`heard_s` 0); the audible ones were barge-ins, one of
+  them her own echo ("Okay.") above `barge_level` −52 a second before her end: raise `barge_level` only with the
+  person's level measured (step 4).
 
 ## Where the values live
 
