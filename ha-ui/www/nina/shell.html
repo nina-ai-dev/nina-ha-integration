@@ -224,8 +224,6 @@
         const p = g.tool && w.ninaPageFor(g.tool, g.args);
         if (p && shown.hers && p === shown.path && (!open || g.at > s.guests[open].at)) open = k;
       }
-      const was = s.openGuest, g = was && s.guests?.[was], p = g?.tool && w.ninaPageFor(g.tool, g.args);
-      if (was && !open && p && p !== shown.crumb) delete s.guests[was]; // dropped beside her (a tab tapped): no glyph upright either
       s.openGuest = open; // hers still up: its card open; else its glyph (docked), as the page's glyph is
       if (s.stg?.what === "weather") { // the weather's stage, as its page: up, docked to its glyph, or dropped
         if (shown.hers && shown.path === "weather") s.stg.min = false;
@@ -243,8 +241,9 @@
     };
     window.__ninaShell.crumb = (path, dropped) => {
       const s = hub()?.screen; if (!s) return;
-      if (path) { const k = guestOf(path); if (k && s.openGuest === k) s.openGuest = null; }
-      else if (dropped) { const k = guestOf(dropped); if (k) { delete s.guests[k]; if (s.openGuest === k) s.openGuest = null; } }
+      // her page went home, or a tab was tapped: its card no longer shown beside her, its glyph stays (a card goes only when
+      // its thing ends: the user, 2026-12-09, the radio's glyph went at a tap on Home)
+      const k = guestOf(path || dropped); if (k && s.openGuest === k) s.openGuest = null;
       hub().saveScreen?.(); card?.guestDock?.();
     };
     // openPage: a tool's page on her pages (tool, its args), or a page by its path ("settings"): true when one opened

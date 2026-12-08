@@ -34,6 +34,7 @@
 // One hub per page load: one connection to her panel, one conversation, shared by every Nina card
 // (each page of the dashboard has its own card: the conversation goes on as the page changes).
 // The card's own folder (Home Assistant's /local/nina/, or Nina's panel's /nina/): the personas are there.
+const INFO_MS = 10 * 60000; // an answer's card (a search, the weather, the agenda): its glyph for ten minutes, then gone (the user, 2026-12-09)
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
@@ -93,7 +94,8 @@ class NinaCard extends HTMLElement {
   .gtitle { font-size: 1.1em; font-weight: 600; } .gsub { font-size: .85em; opacity: .9; }
   .gbtn { width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; background: rgba(20,16,14,.55); color: #e9ddd3;
           display: flex; align-items: center; justify-content: center; cursor: pointer; }
-  .gbody { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+  .gbody { margin-top: auto; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  /* her words longer than the card: they scroll (the user, 2026-12-09: a search's card cut its answer off) */
   .gpanel { background: #d97757; color: #fff; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
   .gpanel .k { font-size: .8em; opacity: .9; } .gpanel .v { font-size: 1.15em; font-weight: 600; }
   .gbar { background: rgba(20,16,14,.78); border-radius: 999px; height: 56px; padding: 0 6px 0 14px; display: flex; align-items: center; gap: 6px; }
@@ -674,7 +676,7 @@ class NinaCard extends HTMLElement {
     return this.api("/api/do", { action: "music", arg: "stop" }).then((r) => { if (r?.error) throw r.error; })
       .catch(() => { window.NinaApp?.set("radio", false); });
   }
-  running(key) { if (key === "stage") return !!this.stg; if (this.guests?.[key]?.kind === "info") return true; return key === "music" ? hub.musicOn !== false : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
+  running(key) { if (key === "stage") return !!this.stg; if (this.guests?.[key]?.kind === "info") return Date.now() - this.guests[key].at < INFO_MS; return key === "music" ? hub.musicOn !== false : key === "timers" ? !!(this.guests?.timers?.end > Date.now()) : false; }
   guestTouch(sc) { // the open card stays 8 s more (running: then docks) or show_seconds (nothing running: then closes)
     sc ||= this.scenes || { show_seconds: 12 };
     const key = this.openGuest; if (!key) return;
@@ -701,8 +703,16 @@ class NinaCard extends HTMLElement {
   }
   guestDock() { // the tabs: the running guests not open, newest on top; still icons, one word
     const dock = this.root.querySelector(".dock");
-    const keys = Object.keys(this.guests || {}).filter((k) => k !== this.openGuest && k !== "stage" && this.running(k))
+    // one rule for every tool's card (the user, 2026-12-09: "all other tools should behave the same"): it lives while its
+    // thing runs (the radio playing, a timer to its time, the stage open, an answer INFO_MS); its glyph is on the edge
+    // all that time, but while its card is open over her face. Beside her pages a glyph always stays: what her pages
+    // show changes under it (a tab tapped, home after a while), and the glyph brings its page again.
+    for (const [k, g] of Object.entries(this.guests || {})) if (g.kind === "info" && !this.running(k)) { delete this.guests[k]; if (this.openGuest === k) this.openGuest = null; }
+    const beside = window.__ninaShell && !window.__ninaShell.faceStage;
+    const keys = Object.keys(this.guests || {}).filter((k) => (beside || k !== this.openGuest) && k !== "stage" && this.running(k))
       .sort((a, b) => this.guests[b].at - this.guests[a].at);
+    const ends = Object.values(this.guests || {}).filter((g) => g.kind === "info").map((g) => g.at + INFO_MS - Date.now());
+    clearTimeout(this.dockT); if (ends.length) this.dockT = setTimeout(() => this.guestDock(), Math.max(1000, Math.min(...ends) + 50));
     const icon = { music: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M7 8l10-4"/><circle cx="8" cy="14" r="2.5"/><path d="M14 12h4M14 16h4"/></svg>',
       timers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>',
       stage: this.stageIcon(), weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 2v1.5M2 8h1.5M3.8 3.8l1 1M12.2 3.8l-1 1"/><path d="M9 19h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.4A2.8 2.8 0 0 0 9 19z"/></svg>' };
