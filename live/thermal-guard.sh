@@ -10,14 +10,22 @@
 # THERMAL_LIMIT (a drop-in), else 85. The temperature is the warmest sensor averaged over 5 seconds, as the plugin
 # reads it: a moment's spike (a PC's core at 100 °C) does not stop her.
 set -u
-setting() { # the host plugin's "stop" in the first of her data folders that has its settings
+# Supervision is the person's choice (her Settings, "Supervise"; off by default: a PC protects itself): with the host
+# plugin's settings present and supervise not true, the guard stops nothing. With no settings (the plugin not
+# installed), THERMAL_LIMIT as before.
+settings() { # the first of her data folders that has the host plugin's settings
   local f
   for f in ${NINA_DATA:+"$NINA_DATA/plugins-data/host/config"} /home/nina/nina-data/plugins-data/host/config \
     "$HOME/nina-data/plugins-data/host/config" "$HOME/.local/share/nina/plugins-data/host/config"; do
-    [ -r "$f" ] && grep -o '"stop":[0-9.]*' "$f" | head -1 | cut -d: -f2 && return
+    [ -r "$f" ] && { echo "$f"; return; }
   done
 }
-LIMIT=$(setting); LIMIT=${LIMIT:-${THERMAL_LIMIT:-85}}
+cfg=$(settings)
+if [ -n "$cfg" ]; then
+  grep -q '"supervise":true' "$cfg" || exit 0
+  LIMIT=$(grep -o '"stop":[0-9.]*' "$cfg" | head -1 | cut -d: -f2)
+fi
+LIMIT=${LIMIT:-${THERMAL_LIMIT:-85}}
 warmest() { local m=0 z v; for z in /sys/class/thermal/thermal_zone*/temp; do v=$(cat "$z" 2>/dev/null) || continue; [ "${v:-0}" -gt "$m" ] && m=$v; done; echo "$m"; }
 sum=0; for i in 1 2 3 4 5; do sum=$(( sum + $(warmest) )); [ "$i" -lt 5 ] && sleep 1; done
 t=$(( sum / 5000 ))
