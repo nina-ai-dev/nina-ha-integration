@@ -27,7 +27,7 @@
 // head turns towards them and the idle drift calms. 30 frames a second while she listens or speaks, 15 while she is
 // awake and quiet; asleep, her eyes settle closed and drawing stops (no script runs) until she
 // wakes; none while the page is hidden. (On the Pi 4, 30 a second cost Firefox ~43% of a core.)
-// still (her prefs' still: a machine's dialogue config, prefs: {still: true}; or the card's config): asleep, nothing on her face moves at all — the CSS sway is paused where it
+// still (her settings' still: a machine's nina.yaml screen.still, or her Settings' switch; or the card's config): asleep, nothing on her face moves at all — the CSS sway is paused where it
 // is and she does not look up for someone the radar sees in reach — so a screen left lit repaints nothing while
 // she sleeps (the user, 2026-12-08: pero's Pi 4, the CSS face swaying asleep: Firefox 16% of a core, a page flip
 // every frame, 23% iowait, the Pi at 75-80 C). She moves again the moment she wakes.
@@ -1176,7 +1176,7 @@ class NinaCard extends HTMLElement {
     if (this.frames) {
       // still: not awake is asleep enough (her voice's link may stay open to hear her name: pero, mind true asleep), unless
       // she speaks or replies (a note told asleep); and she rests even with someone at the screen
-      const stillOn = !!(this.c.still || hub.prefs?.still); // her config's (prefs), read again with each of her states
+      const stillOn = !!(this.c.still || hub.settings?.still); // her settings' (nina.yaml screen.still), read with each of her states
       this.toggleAttribute("still", stillOn); // asleep, nothing moves (no sway, no looking up): nothing repainted
       const still = stillOn && !s.awake && !s.speaking && !s.replying;
       const asleep = still || (!s.mind && !s.awake), attend = !!hub.presence?.inReach && !still; // someone at the screen: she looks up
