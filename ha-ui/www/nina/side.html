@@ -50,6 +50,7 @@
     import "./nina-cards.js";
     import "./nina-weather.js";
     import "./nina-narration-card.js";
+    import "./nina-sensors-card.js";
     const q = new URLSearchParams(location.search);
     const playlist = q.get("playlist") || "PLSh0S6uPqqgA"; // the Claudia videos, as on her Home Assistant screen
     const AGENDA = "^(calendar|list|todo)", WEATHER = "^weather", MUSIC = "^media_player", TIMERS = "^timer", ROUTINES = "^routines\\.";
@@ -108,7 +109,12 @@
       const media = [provided("media", "videos") && ["nina-media-card", { show: "videos", videos: { playlist } }],
         provided("media", "photos") && ["nina-media-card", { show: "photos", photos: { album: q.get("album") || "Nina's gallery", interval: 10 } }]].filter(Boolean);
       if (media.length) home.cards.push(["row", media]);
-      const mine = (x) => ours(x) || (media.length && (x[0] === "nina-media-card" || (x[0] === "row" && x[1].every(([t]) => t === "nina-media-card")))); // an older plugin's media row
+      // her Sensors card: her home's rooms (temperature, humidity, ventilation) whichever plugin provides their devices,
+      // and the machine she runs on when supervised (the maintainer, 2026-12-08: "card should be from Nina"); it shows
+      // itself only when it has one of them. Where the tuya plugin's Sensors card was (an older tuya plugin's: not twice)
+      home.cards.push(["nina-sensors-card", {}]);
+      const mine = (x) => ours(x) || x[0] === "nina-tuya-card" // an older tuya plugin's Sensors card on Home: hers is
+        || (media.length && (x[0] === "nina-media-card" || (x[0] === "row" && x[1].every(([t]) => t === "nina-media-card")))); // an older plugin's media row
       if (provided("messaging")) theirs.push({ path: "communication", title: "Communication", icon: "mdi:message-text", cards: [
         ["nina-chat-card", { all: true, copy: true, lines: 30, title: "Communication", height: "584px" }]] });
       const herPages = ["music", "agenda", ...(provided("messaging") ? ["communication"] : [])];
