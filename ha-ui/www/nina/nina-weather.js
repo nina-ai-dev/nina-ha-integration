@@ -11,6 +11,7 @@
 //
 //   ["nina-weather-card", {}]          config: panel (her panel's origin, default this page's), px_per_hour (4: a day 96 px)
 
+import { mount } from "./nina-ui.js";
 const SVGNS = "http://www.w3.org/2000/svg";
 const stream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
   const t = new EventTarget();
@@ -80,8 +81,7 @@ class NinaWeatherCard extends HTMLElement {
   setConfig(c) {
     this.c = Object.assign({ px_per_hour: 4 }, c || {});
     if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `
+    this.root = mount(this, `
 <style>
   :host { display: block; }
   .wx { position: relative; border-radius: 14px; overflow: hidden; color: #f3eee8; font: 13px/1.3 Roboto, "Noto Sans", system-ui, sans-serif;
@@ -96,9 +96,7 @@ class NinaWeatherCard extends HTMLElement {
   .chart { position: relative; display: flex; }
   .ax { flex: none; width: 30px; }
   .ax.r { width: 36px; }
-  .scroll { flex: 1; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; scrollbar-width: thin;
-            scrollbar-color: rgba(255,255,255,.22) transparent; touch-action: pan-x; }
-  .scroll::-webkit-scrollbar { height: 6px; } .scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
+  .scroll { flex: 1; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; touch-action: pan-x; } /* her thin scrollbar: the sheet's */
   svg text { font: 10px Roboto, "Noto Sans", system-ui, sans-serif; fill: ${C.axis}; }
   .legend { display: flex; flex-wrap: wrap; gap: 2px 12px; padding: 2px 14px 2px; font-size: 11px; opacity: .8; }
   .legend span::before { content: ""; display: inline-block; width: 10px; height: 3px; margin-right: 5px; vertical-align: middle; background: var(--c); border-radius: 2px; }
@@ -115,7 +113,7 @@ class NinaWeatherCard extends HTMLElement {
     <span style="--c:${C.pop}">Chance of precipitation %</span><span style="--c:${C.rain}">Rain mm</span><span style="--c:${C.snow}">Snow cm</span><span style="--c:${C.wind}">Wind km/h</span>
   </div>
   <div class="src"></div>
-</div>`;
+</div>`);
     // her panel: this page's own origin when it is her panel's (side.html, port 8770), else her panel beside the host
     // (Home Assistant's dashboards on 8123, as the other cards find it); https: the tailnet's serve
     this.panel = this.c.panel || globalThis.NINA_PANEL || (location.port === "8770" ? location.origin

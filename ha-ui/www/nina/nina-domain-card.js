@@ -28,7 +28,7 @@
 //                            # touch screen: the Radio card on Home, the user, 2026-12-04); remembered on this screen
 //   expand_inside: [nina-weather-card, {}]  # her own screens: the card opened large holds this card of hers instead of
 //                            # the lines (the user, 2026-12-02: the weather's tap opens the same graph as its tab, in this frame)
-const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
+import { mount, expand } from "./nina-ui.js";
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
 const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
@@ -96,8 +96,7 @@ class NinaDomainCard extends HTMLElement {
     if (!c.scene) throw new Error("nina-domain-card: a scene is needed");
     this.c = Object.assign({ frame: 1, show_seconds: 10 }, c);
     if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `
+    this.root = mount(this, `
 <style>
   /* Nina's card scheme (2026-11-25, the user: the scene is each card's background, the widgets on it
      transparent; no semi-transparent panels splitting the picture) */
@@ -120,7 +119,7 @@ class NinaDomainCard extends HTMLElement {
   /* legible edges only: the picture stays whole in the middle */
   .bg::after { content: ""; position: absolute; inset: 0;
                background: linear-gradient(to bottom, rgba(10,8,7,.72) 0, rgba(10,8,7,.18) 28%, rgba(10,8,7,.12) 60%, rgba(10,8,7,.7) 100%); }
-  .head { position: relative; display: flex; align-items: center; gap: 10px; }
+  .head { position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 0; } /* her Home frame: no gap under its head */
   ha-card.expandable .icon, ha-card.expandable .title { cursor: pointer; }
   ha-card.expandable .icon:hover { background: #d97757; }
   .icon { position: relative; width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center;
@@ -130,8 +129,8 @@ class NinaDomainCard extends HTMLElement {
   .icon .badge { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 600;
                  padding: 1px 6px; border-radius: 999px; background: #d97757; color: #fff; white-space: nowrap; text-shadow: none; }
   .icon .badge:empty { display: none; }
-  .title { font-weight: 600; letter-spacing: .01em; }
-  .fold { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; flex: none; display: none; place-items: center;
+  .title { font-weight: 600; letter-spacing: .01em; font-size: 1em; }
+  .fold { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; flex: none; display: none; place-items: center;
           cursor: pointer; color: #fff; background: rgba(0,0,0,.38); }
   .fold:active { transform: scale(.92); }
   ha-card.collapsible .fold { display: grid; }
@@ -142,7 +141,7 @@ class NinaDomainCard extends HTMLElement {
   .inner { position: relative; margin-top: 8px; }
   .inner:empty { display: none; margin: 0; }
   .mbtns { display: flex; gap: 10px; margin-top: 12px; }
-  .mbtns button { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer;
+  .mbtns button { width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; display: grid; place-items: center; cursor: pointer;
     color: #fff; background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }
     .mbtns button:disabled { opacity: .5; }
   .mbtns button.on { background: var(--nina-accent, #d9714e); }
@@ -156,13 +155,14 @@ class NinaDomainCard extends HTMLElement {
   .rfind button { padding: 0 14px; border-radius: 999px; border: 0; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; font: inherit; }
   .vl.stations .st { position: relative; }
   .rhead { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-  .rhead .rclear { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 0; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; }
+  .rhead .rclear { margin-left: auto; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; background: rgba(0,0,0,.45); color: #fff; cursor: pointer; }
   .vl.stations .fav { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: #f3eee8; cursor: pointer;
     font-size: 1.05em; line-height: 1; padding: 2px; opacity: .55; }
   .vl.stations .fav.on { color: #f0c04c; opacity: 1; }
   .vl.stations .n { padding-right: 18px; }
   .vl { font-size: .92em; line-height: 1.35; margin: 4px 0; } .vl b { font-weight: 600; }
   ha-card.tall .vl { font-size: 1.02em; margin: 8px 0; }
+  .vl.list { max-height: none; overflow: visible; } /* not her sheet's scrolling list: this card grows with its lines */
   .vl.list ol { margin: 4px 0 0; padding-left: 1.7em; } .vl.list li { margin: 3px 0; padding-left: 2px; }
   .vl.list li .at { display: block; font-size: .78em; opacity: .6; } .vl.list .none { opacity: .6; font-size: .9em; }
   .vl.stations { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin-top: 8px; }
@@ -215,7 +215,7 @@ class NinaDomainCard extends HTMLElement {
   <div class="caption"></div>
   <div class="swatches"></div>
   <div class="inner"></div>
-</ha-card>`;
+</ha-card>`);
     const card = this.root.querySelector("ha-card");
     if (this.c.height) card.style.minHeight = this.c.height;
     if (this.c.compact) card.classList.add("compact");
@@ -265,13 +265,12 @@ class NinaDomainCard extends HTMLElement {
     this.showView();
   }
   async open() {
-    const { expand, card } = await EXPAND;
     const conf = { ...this.c, compact: false, controls_only: false, expanded: true, focus: undefined, height: "min(78vh, 560px)", card: this.c.expand || this.c.card };
     delete conf.expand;
     if (this.c.expand_inside && !window.loadCardHelpers) { // her card inside the large one, instead of the lines
       conf.inside = this.c.expand_inside; delete conf.expand_inside; delete conf.view; delete conf.empty;
     }
-    expand(card("nina-domain-card", conf));
+    expand("nina-domain-card", conf);
   }
   async inner(conf) {
     const helpers = await window.loadCardHelpers?.();

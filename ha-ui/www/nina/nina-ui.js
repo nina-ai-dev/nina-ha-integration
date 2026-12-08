@@ -7,13 +7,21 @@
 //   adopt(root)            a card's shadow root: her sheet first, then the card's own <style> blocks (moved into adopted
 //                          sheets, in their order: the cascade as before), shared between cards of the same style
 //   sheet                  her sheet (a CSSStyleSheet): her page may change it (sheet.replaceSync), every card follows
+//   mount(host, html)      a card's shadow root (made once) and its markup, her sheet adopted (adopt); returns the root
+//   Base                   a card in her frame (window.Nina.Base): this.frame(scene, frames, icon, title, sub) builds
+//                          ha-card, the scene's frames, the head, and returns .content; this.scene(name, frames) plays one
+//   expand(tag, conf)      a card opened large over her page (nina-expand.js), as a tap on a card's icon does
+//   ASSETS                 her www's path (scenes/, icons)
 
-// her card's frame and its elements (moved from nina-cards.js's SCHEME, unchanged)
-export const CSS = `
-  /* one thin scrollbar on every card that overflows, as the weather graph's sideways one (the user, 2026-12-02) */
-  * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
-  ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
+// SCROLL: her thin scrollbar, on everything that overflows (the weather graph's, the user 2026-12-02; every card's from
+// the start, 2026-12-09), for a scope ("": a shadow root's everything; "#nina-expand": the large view's)
+export const SCROLL = (scope = "") => `
+  ${scope ? `${scope}, ${scope} *` : "*"} { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
+  ${scope} ::-webkit-scrollbar { width: 6px; height: 6px; } ${scope} ::-webkit-scrollbar-track { background: transparent; }
+  ${scope} ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }`;
+
+// her card's frame and its elements (moved from nina-cards.js's SCHEME)
+export const CSS = `${SCROLL()}
   :host { display: block; }
   ha-card { display: block; position: relative; overflow: hidden; padding: 14px 16px; color: #fff; background: #14100e; border: 0;
             --primary-text-color: #fff; --secondary-text-color: rgba(255,255,255,.78); }
@@ -25,6 +33,11 @@ export const CSS = `
   .bg::after { content: ""; position: absolute; inset: 0;
                background: linear-gradient(to bottom, rgba(10,8,7,.86) 0, rgba(10,8,7,.55) 45%, rgba(10,8,7,.35) 100%); }
   .body { position: relative; }
+  /* a card whose slot limits its height (--card-max-height: the slot's, for its content): its head stays, its content
+     scrolls, thin (the user, 2026-12-09: "whenever card is, if it's overflow, I should be able to scroll") */
+  .body { display: flex; flex-direction: column; max-height: var(--card-max-height, none); }
+  .content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .content > :first-child { margin-top: 0; } /* the head's gap above it, as when their margins met */
   .head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .icon { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.38); }
   .title { font-weight: 600; font-size: 1.1em; } .sub { font-size: .85em; color: rgba(255,255,255,.78); }
@@ -32,6 +45,11 @@ export const CSS = `
   .row label { width: 110px; flex: none; color: rgba(255,255,255,.8); font-size: .92em; }
   input, select { flex: 1; min-width: 0; font: inherit; color: #fff; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.25);
                   border-radius: 10px; padding: 7px 10px; }
+  /* a choice: a box or a round one with its words, not a field (2026-12-09) */
+  label.choice { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .row > label.choice { width: auto; flex: none; color: inherit; }
+  /* a box or a round one is its own size, in her colour, wherever it is (not stretched as a field: 2026-12-09) */
+  input[type=checkbox], input[type=radio] { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: #d97757; }
   select option { color: #000; }
   input[type=range] { padding: 0; accent-color: #d97757; }
   .val { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -50,7 +68,16 @@ export const CSS = `
   .item .when { width: 46px; flex: none; color: rgba(255,255,255,.6); font-size: .82em; font-variant-numeric: tabular-nums; }
   .item .what { flex: 1; } .item .what b { font-weight: 600; } .item .what div { font-size: .88em; color: rgba(255,255,255,.8); }
   .pill { display: inline-block; font-size: .72em; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.18); margin-left: 6px; }
-  .pill.open { background: #d97757; } .pill.ruled { background: #5d8a5b; }
+  .pill.open { background: #d97757; } .pill.ruled, .pill.ok { background: #5d8a5b; }
+  /* a switch: on or off at a tap (a toggle that acts at once, no Save) */
+  button.switch { position: relative; width: 38px; height: 22px; border-radius: 11px; padding: 0; flex: none; background: rgba(255,255,255,.25);
+                  transition: background .3s; }
+  button.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
+                         transition: left .3s; }
+  button.switch.on { background: #d97757; } button.switch.on::after { left: 19px; }
+  .head > button.switch { margin-left: auto; }
+  .warn { color: #f0b08a; } /* a caution in her words: what leaves the device, what costs */
+  [hidden] { display: none !important; } /* hidden whatever its display (a flex label, a row) */
   .empty { color: rgba(255,255,255,.7); padding: 12px 0; }`;
 
 // the catalog: each element by its name (its selector), what it is for, and its markup (catalog.html draws each)
@@ -69,14 +96,20 @@ export const CATALOG = [
     html: `<div class="row"><label>Calm</label><input type="range" min="0" max="1" step=".1" value=".6"><span class="val">0.6</span></div>` },
   { name: "toggle", selector: "input[type=checkbox]", what: "on or off",
     html: `<div class="row"><label>Supervise</label><input type="checkbox" checked><span>watch its temperature</span></div>` },
+  { name: "choice", selector: "label.choice > input[type=radio|checkbox]", what: "one of a few options, or one that may be on, with its words",
+    html: `<div class="row"><label>Where</label><label class="choice"><input type="radio" name="w" checked> this machine</label><label class="choice"><input type="radio" name="w"> Google</label></div>` },
+  { name: "switch", selector: "button.switch, button.switch.on", what: "on or off at once, at a tap (in a row, or in the head)",
+    html: `<div class="row"><label>Narration</label><button class="switch on" aria-label="narration on or off"></button></div>` },
+  { name: "warn", selector: ".warn", what: "a caution in her words: what leaves the device, what may cost",
+    html: `<div class="note">Google: Gemma, with your own key. <span class="warn">What her rules did then goes to Google.</span></div>` },
   { name: "button", selector: "button, button.ghost", what: "an action; ghost: a second one beside it",
     html: `<div class="row"><button>Save</button><button class="ghost">Read now</button></div>` },
   { name: "note", selector: ".note", what: "a small explanation or a result under the controls",
     html: `<div class="note">Saved. She reads it every 30 seconds.</div>` },
   { name: "list", selector: ".list > .item > .when + .what", what: "a list of things with a time, scrolling past its height",
     html: `<div class="list"><div class="item"><div class="when">09:12</div><div class="what"><b>light</b><div>the kitchen light on</div></div></div><div class="item"><div class="when">09:30</div><div class="what"><b>radio</b><div>a station</div></div></div></div>` },
-  { name: "pill", selector: ".pill, .pill.open, .pill.ruled", what: "a state beside a name",
-    html: `<div>a surprise <span class="pill open">open</span> <span class="pill ruled">ruled</span> <span class="pill">taken</span></div>` },
+  { name: "pill", selector: ".pill, .pill.open, .pill.ruled, .pill.ok", what: "a state beside a name",
+    html: `<div>a surprise <span class="pill open">open</span> <span class="pill ruled">ruled</span> <span class="pill">taken</span> · a key <span class="pill ok">set</span></div>` },
   { name: "empty", selector: ".empty", what: "nothing to show yet",
     html: `<div class="empty">Nothing yet.</div>` },
 ];
@@ -97,4 +130,58 @@ export function adopt(root) {
   root.adoptedStyleSheets = [sheet, ...styles.map((s) => own(s.textContent))];
   styles.forEach((s) => s.remove());
   return root;
+}
+
+export const ASSETS = new URL(".", import.meta.url).pathname;
+const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // its own version: fresh each minute, like nina-boot's
+
+// mount: the host's shadow root (made once), its markup (a card drawn again: replaced), her sheet first
+export function mount(host, html) {
+  const root = host.shadowRoot || host.attachShadow({ mode: "open" });
+  root.innerHTML = html;
+  return adopt(root);
+}
+
+// expand: a card opened large over her page; an element given as it is, else made from its tag and config
+export async function expand(tag, conf, opts) {
+  const x = await EXPAND;
+  return x.expand(typeof tag === "string" ? x.card(tag, conf) : tag, opts);
+}
+
+// Base: a card in her frame (her own cards and her plugins'): a scene's frames (the first, a pause, the next), a head
+// (its icon opens the card large), its content. A card's own style, if any, is its css getter (moved into an adopted
+// sheet after hers); a plugin's card brings none (nina-live docs/design/plugin-cards.md).
+export class Base extends HTMLElement {
+  frame(scene, frames, icon, title, sub) {
+    this.sceneName = null;
+    this.root = mount(this, `<style>${this.css || ""}</style><ha-card><div class="bg"></div><div class="body">
+      <div class="head"><div class="icon"><ha-icon icon="${icon}"></ha-icon></div><div><div class="title">${title}</div><div class="sub">${sub || ""}</div></div></div>
+      <div class="content"></div></div></ha-card>`);
+    const card = this.root.querySelector("ha-card");
+    if (this.c?.focus) card.style.setProperty("--focus", this.c.focus);
+    if (this.c?.expanded) card.style.minHeight = "min(70vh, 520px)"; // opened large: large
+    if (!this.c?.expanded) { // a single click on its icon: the card large
+      const ic = this.root.querySelector(".icon");
+      ic.style.cursor = "pointer"; ic.title = "Open large";
+      ic.addEventListener("click", () => expand(this.localName, { ...this.c, expanded: true, list_height: "62vh" }));
+    }
+    this.scene(scene, frames);
+    return this.root.querySelector(".content");
+  }
+  // scene: the background's frames, played (the first, a pause, the next); the same scene: kept
+  scene(name, frames) {
+    if (!name || name === this.sceneName) return;
+    this.sceneName = name;
+    const bg = this.root.querySelector(".bg");
+    (this.tSteps || []).forEach(clearTimeout);
+    bg.querySelectorAll("img").forEach((im) => { im.classList.remove("on"); setTimeout(() => im.remove(), 1700); });
+    const imgs = [];
+    for (let i = 1; i <= (frames || 2); i++) {
+      const im = document.createElement("img"); im.src = `${ASSETS}scenes/${name}/${i}.webp`; im.alt = ""; bg.appendChild(im); imgs.push(im);
+    }
+    requestAnimationFrame(() => imgs[0].classList.add("on"));
+    this.tSteps = imgs.slice(1).map((im, i) => setTimeout(() => imgs.forEach((x) => x.classList.toggle("on", x === im)), (i + 1) * 4000));
+  }
+  set hass(h) { this._hass = h; }
+  getCardSize() { return 4; }
 }

@@ -16,6 +16,7 @@
 // sentences, what she did: her home's commands and her other tools (calendar, lists, mail, weather, a delegated task).
 //
 // Her panel is NINA_PANEL on her own pages (fix/panel-origin: never another Nina's on 8770), else :8770.
+import { Base } from "./nina-ui.js";
 const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
   const t = new EventTarget();
   const open = () => {
@@ -61,56 +62,35 @@ const command = (e) => {
   return { at: e.at || Date.now() / 1000, tool: TOOL[e.name], what, status: r.status || "", text: text + (pending ? " · sent, the device has not confirmed yet" : "") };
 };
 
-class NinaNarrationCard extends HTMLElement {
-  setConfig(c) {
-    this.c = Object.assign({ max: 40, height: "320px", commands: true }, c);
-    if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `
-<style>
-  :host { display: block; }
-  ha-card { position: relative; overflow: hidden; padding: 12px 14px; box-sizing: border-box; background: var(--nina-card-bg, #14100e); color: #fff; border: 0;
-            text-shadow: var(--nina-card-shadow, none); } /* her page's scene behind it, when it gives one */
-  .head { display: flex; align-items: baseline; gap: 10px; }
-  .sw { position: relative; width: 38px; height: 22px; border-radius: 11px; border: 0; padding: 0; cursor: pointer; flex: none;
-        background: rgba(255,255,255,.25); transition: background .3s; }
-  .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .3s; }
-  .sw.on { background: #d97757; } .sw.on::after { left: 19px; } .sw[hidden] { display: none; }
-  .title { font-weight: 600; letter-spacing: .01em; }
-  .sub { font-size: .8em; color: rgba(255,255,255,.6); margin-left: auto; }
-  .off { opacity: .65; font-size: .88em; margin-top: 8px; }
-  ol { list-style: none; margin: 8px 0 0; padding: 0; overflow-y: auto; }
-  li { margin: 0 0 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,.04); cursor: pointer; }
-  li:hover { background: rgba(255,255,255,.08); }
+class NinaNarrationCard extends Base {
+  // her frame (nina-ui.js Base): the scene, the head (its switch in it), the list; its own: the entries
+  get css() { return `
+  ol { list-style: none; margin: 0; padding: 0 4px 0 0; overflow-y: auto; }
+  li { margin: 0 0 8px; padding: 6px 8px; border-radius: 8px; background: rgba(0,0,0,.28); cursor: pointer; }
+  li:hover { background: rgba(0,0,0,.4); }
   li .at { font-size: .75em; opacity: .6; margin-right: 6px; font-variant-numeric: tabular-nums; }
-  li .tag { font-size: .7em; font-weight: 600; padding: 1px 6px; border-radius: 999px; margin-right: 6px; background: #d97757; }
-  li .tag.remote { background: transparent; border: 1px solid #f0b08a; color: #f0b08a; }
-  li .tag.surprise { background: #b0558f; } li .tag.held { background: #8a7a3c; } li .tag.batch { background: #44607a; }
+  li .pill { margin: 0 6px 0 0; font-weight: 600; }
+  li .pill.remote { background: transparent; border: 1px solid #f0b08a; color: #f0b08a; }
+  li .pill.surprise { background: #b0558f; } li .pill.held { background: #8a7a3c; } li .pill.batch { background: #44607a; }
   li .text { line-height: 1.35; }
   li.cmd { cursor: default; padding: 3px 8px; background: transparent; border-left: 2px solid rgba(240,160,60,.55); border-radius: 0 6px 6px 0;
            font-size: .88em; opacity: .9; }
   li.cmd.refused, li.cmd.error { border-left-color: #b0558f; }
   li.cmd b { font-weight: 600; }
-  ol { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; padding-right: 4px; }
-  ol::-webkit-scrollbar { width: 6px; } ol::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
   li .why { display: none; margin-top: 6px; font-size: .8em; line-height: 1.35; color: rgba(255,255,255,.82); }
   li.open .why { display: block; }
   .why h4 { margin: 6px 0 2px; font-size: .85em; font-weight: 600; opacity: .8; }
-  .why .rule, .why .row { margin: 2px 0; padding-left: 8px; border-left: 2px solid rgba(217,119,87,.6); word-break: break-word; }
+  .why .rule, .why .row { display: block; margin: 2px 0; padding-left: 8px; border-left: 2px solid rgba(217,119,87,.6); word-break: break-word; }
   .why .row { border-left-color: rgba(255,255,255,.25); font-family: ui-monospace, monospace; font-size: .92em; }
-  .why .seq { opacity: .55; margin-right: 4px; }
-  .empty { opacity: .6; font-size: .9em; margin-top: 8px; }
-  .foot { font-size: .72em; opacity: .5; margin-top: 4px; }
-</style>
-<ha-card>
-  <div class="head"><span class="title">What I am doing and why</span><span class="sub"></span>
-    <button class="sw" hidden title="narration on or off" aria-label="narration on or off"></button></div>
-  <div class="off" hidden></div>
-  <ol></ol>
-  <div class="empty">Nothing yet: when a rule of the home fires, I tell it here.</div>
-  <div class="foot"></div>
-</ha-card>`;
-    if (this.c.height) this.root.querySelector("ol").style.maxHeight = this.c.height;
+  .why .seq { opacity: .55; margin-right: 4px; }`; }
+  setConfig(c) {
+    this.c = Object.assign({ max: 40, height: "320px", commands: true }, c);
+    if (this.root) return;
+    const el = this.frame("explain", 2, "mdi:message-text-outline", "What I am doing and why", "");
+    this.root.querySelector(".head").insertAdjacentHTML("beforeend", `<button class="switch" hidden title="narration on or off" aria-label="narration on or off"></button>`);
+    el.innerHTML = `<div class="note off" hidden></div><ol></ol>
+      <div class="empty">Nothing yet: when a rule of the home fires, I tell it here.</div><div class="note foot"></div>`;
+    this.root.querySelector("ol").style.maxHeight = this.c.expanded ? "62vh" : this.c.height;
     this.items = [];
     this.cmds = []; // her home's commands (commands: true)
     this.opened = new Set();
@@ -119,7 +99,7 @@ class NinaNarrationCard extends HTMLElement {
   connectedCallback() {
     if (this.started) return;
     this.started = true;
-    this.root.querySelector(".sw").addEventListener("click", async () => {
+    this.root.querySelector(".switch").addEventListener("click", async () => {
       const r = await setNarration({ on: !this.state?.on });
       if (r.error) this.root.querySelector(".off").textContent = "not changed: " + r.error;
     });
@@ -147,7 +127,7 @@ class NinaNarrationCard extends HTMLElement {
       .sort((a, b) => b.at - a.at).slice(0, this.c.max);
     this.root.querySelector(".empty").style.display = all.length || !(this.state?.available && this.state?.on) ? "none" : "";
     const last = this.items[this.items.length - 1];
-    const st = this.state, sw = this.root.querySelector(".sw"), off = this.root.querySelector(".off");
+    const st = this.state, sw = this.root.querySelector(".switch"), off = this.root.querySelector(".off");
     sw.hidden = !st?.available; // the switch only where the model is
     sw.classList.toggle("on", !!st?.on);
     const running = st?.available && st?.on;
@@ -167,10 +147,10 @@ class NinaNarrationCard extends HTMLElement {
       }
       const t = en.n;
       const key = `${t.seq_from}-${t.seq_to}`;
-      const tags = (KIND[t.kind] ? `<span class="tag ${esc(t.kind)}">${KIND[t.kind]}</span>` : "")
-        + (t.batched ? `<span class="tag batch" title="the model was behind: ${t.chains} chains told together">${t.chains} together</span>` : "")
-        + (t.where === "google" ? `<span class="tag remote" title="${t.model ? "told by " + esc(t.model) + " at Google" : "sent to Google, and not answered"}: what the rules did and what was asked left the device">Google</span>` : "")
-        + (t.where === "openrouter" ? `<span class="tag remote" title="told by ${esc(t.model)} through OpenRouter: this chain left the device, without the person's own words">OpenRouter</span>` : "");
+      const tags = (KIND[t.kind] ? `<span class="pill ${esc(t.kind)}">${KIND[t.kind]}</span>` : "")
+        + (t.batched ? `<span class="pill batch" title="the model was behind: ${t.chains} chains told together">${t.chains} together</span>` : "")
+        + (t.where === "google" ? `<span class="pill remote" title="${t.model ? "told by " + esc(t.model) + " at Google" : "sent to Google, and not answered"}: what the rules did and what was asked left the device">Google</span>` : "")
+        + (t.where === "openrouter" ? `<span class="pill remote" title="told by ${esc(t.model)} through OpenRouter: this chain left the device, without the person's own words">OpenRouter</span>` : "");
       const rules = (t.rules || []).map((r) => `<div class="rule"><b>${esc(r.domain)}</b> · ${esc(r.entry || r.name)}</div>`).join("");
       const rows = (t.rows || []).map((r) => `<div class="row"><span class="seq">#${r.seq} ${hm(r.at)}</span>${esc(r.text)}</div>`).join("");
       return `<li data-k="${key}" class="${this.opened.has(key) ? "open" : ""}">
@@ -192,42 +172,22 @@ class NinaNarrationCard extends HTMLElement {
 // and each one's model; what is there on this device. Saved in her log (the panel's action "narration").
 //
 //   type: custom:nina-narration-settings-card
-class NinaNarrationSettingsCard extends HTMLElement {
+class NinaNarrationSettingsCard extends Base {
+  // a settings card as her others: her frame, catalog rows (a label, its controls), pills, notes; nothing of its own
   setConfig(c) {
     this.c = c || {};
     if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `
-<style>
-  [hidden] { display: none !important; } /* a label's flex would show what is not offered here */
-  :host { display: block; }
-  ha-card { padding: 12px 14px; box-sizing: border-box; background: var(--nina-card-bg, #14100e); color: #fff; border: 0;
-            text-shadow: var(--nina-card-shadow, none); } /* her page's scene behind it, as her other cards */
-  .title { font-weight: 600; } .sub { font-size: .8em; color: rgba(255,255,255,.6); }
-  .row { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; flex-wrap: wrap; }
-  label { display: flex; align-items: center; gap: 6px; font-size: .92em; cursor: pointer; }
-  label.no { opacity: .5; }
-  input[type=radio], input[type=checkbox] { accent-color: #d97757; }
-  input[type=text] { flex: 1; min-width: 180px; font: inherit; background: rgba(0,0,0,.4); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; padding: 7px 10px; }
-  .k { width: 96px; font-size: .85em; opacity: .75; }
-  .there { font-size: .78em; padding: 1px 6px; border-radius: 999px; background: rgba(255,255,255,.12); }
-  .there.yes { background: #3f6a4a; }
-  button { font: inherit; border: 0; border-radius: 999px; padding: 8px 16px; background: #d97757; color: #fff; cursor: pointer; } /* as her other cards' (nina-cards.js SCHEME) */
-  .note { font-size: .78em; opacity: .65; margin-top: 8px; line-height: 1.35; } .msg { font-size: .85em; }
-  .warn { color: #f0b08a; }
-</style>
-<ha-card>
-  <div class="title">Narration</div>
-  <div class="sub">what her domains did and why, told on her screen as it happens</div>
-  <div class="row"><span class="msg state"></span></div>
-  <div class="row"><span class="k">where</span>
-    <label><input type="radio" name="p" value="auto"> automatic</label>
-    <label class="lp"><input type="radio" name="p" value="local"> this machine <span class="there tl"></span></label>
-    <label class="rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="there tr"></span></label>
-    <label class="gp"><input type="radio" name="p" value="google"> Google (Gemma) <span class="there tg"></span></label></div>
-  <div class="row"><span class="k">local model</span><input type="text" class="lm" placeholder="gpt-oss:20b"></div>
-  <div class="row"><span class="k">OpenRouter</span><input type="text" class="rm" placeholder="openai/gpt-oss-20b"></div>
-  <div class="row"><button class="save">Save</button><span class="msg saved"></span></div>
+    const el = this.frame("explain", 2, "mdi:message-text-outline", "Narration", "what her domains did and why, told on her screen as it happens");
+    el.innerHTML = `
+  <div class="row"><span class="state"></span></div>
+  <div class="row"><label>Where</label>
+    <label class="choice"><input type="radio" name="p" value="auto"> automatic</label>
+    <label class="choice lp"><input type="radio" name="p" value="local"> this machine <span class="pill tl"></span></label>
+    <label class="choice rp"><input type="radio" name="p" value="openrouter"> OpenRouter <span class="pill tr"></span></label>
+    <label class="choice gp"><input type="radio" name="p" value="google"> Google (Gemma) <span class="pill tg"></span></label></div>
+  <div class="row"><label>Local model</label><input type="text" class="lm" placeholder="gpt-oss:20b"></div>
+  <div class="row"><label>OpenRouter</label><input type="text" class="rm" placeholder="openai/gpt-oss-20b"></div>
+  <div class="row"><button class="save">Save</button><span class="note saved"></span></div>
   <div class="note gn" hidden>Google: Gemma, with your own Gemini key. <span class="warn">What her rules did then goes to Google</span>:
     the chain as this machine's model reads it: what was asked, the rooms, the rules and their lines. On Google's free tier,
     Google may use it to improve its products. If your key's project has billing, the calls may cost you money.
@@ -235,8 +195,7 @@ class NinaNarrationSettingsCard extends HTMLElement {
   <div class="note on1">This machine: its own model (Ollama, about 13 GB of GPU memory: the host); nothing leaves it. Where a device's
     config names OpenRouter, automatic uses its own model when it is there, else OpenRouter:
     <span class="warn">a chain then leaves the device</span> (the verbs, the domains and the rules' lines; never the person's own words),
-    one paid call each, and its sentence is marked OpenRouter.</div>
-</ha-card>`;
+    one paid call each, and its sentence is marked OpenRouter.</div>`;
     const q = (x) => this.root.querySelector(x);
     q(".save").addEventListener("click", async () => {
       const r = await setNarration({ provider: this.root.querySelector("input[name=p]:checked")?.value || "auto",
@@ -255,11 +214,11 @@ class NinaNarrationSettingsCard extends HTMLElement {
   take(st) {
     if (!st) return;
     const q = (x) => this.root.querySelector(x);
-    q(".tl").textContent = st.local_there ? "here" : "not here"; q(".tl").classList.toggle("yes", st.local_there);
-    q(".tr").textContent = st.remote_there ? "key set" : "no key"; q(".tr").classList.toggle("yes", st.remote_there);
-    q(".lp").classList.toggle("no", !st.local_there); q(".rp").classList.toggle("no", !st.remote_there);
+    q(".tl").textContent = st.local_there ? "here" : "not here"; q(".tl").classList.toggle("ok", st.local_there);
+    q(".tr").textContent = st.remote_there ? "key set" : "no key"; q(".tr").classList.toggle("ok", st.remote_there);
+    q(".lp").style.opacity = st.local_there ? "" : ".5"; q(".rp").style.opacity = st.remote_there ? "" : ".5"; // not here: offered, dimmed
     // OpenRouter only where this device's config names it (the tablet, the phone): elsewhere not offered
-    q(".tg").textContent = st.google_there ? "key set" : "no key"; q(".tg").classList.toggle("yes", !!st.google_there);
+    q(".tg").textContent = st.google_there ? "key set" : "no key"; q(".tg").classList.toggle("ok", !!st.google_there);
     q(".gp").hidden = !st.google_allowed; q(".gn").hidden = !st.google_allowed; q(".on1").hidden = !!st.google_allowed;
     for (const sel of [".rp", "input[value=auto]", ".rm"]) { const el = q(sel); (el.closest("label") || el.closest(".row") || el).hidden = !st.remote_allowed; }
     q(".state").innerHTML = !st.available ? `<span class="warn">${esc(st.why || "no model")}</span>`

@@ -12,10 +12,9 @@
 //   type: custom:nina-setup-card        her guided setup: her keys, her Google account, her channels, one at a time
 //   type: custom:nina-bubble-card       her sound bubble: the one sound knob (her voice and the music), as a space
 //                                       in the room; the distance calibration's points (room: 5, metres wide)
-const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 import { hushKeeper, youTube, mediaElements } from "./nina-hush.js";
 import * as ui from "./nina-ui.js";
-const { adopt } = ui;
+const { mount } = ui;
 const ASSETS = new URL(".", import.meta.url).pathname;
 const PANEL = (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
 // every answer read as text, then JSON; an error comes as {error} (a plain-text one was "Unexpected token…
@@ -25,44 +24,8 @@ const api = (path, body) => fetch(PANEL + path, body ? { method: "POST", headers
 
 // her card scheme: nina-ui.js (her page's sheet, adopted by every card; its catalog of elements)
 
-// a card in her scheme: a scene's frames (the first, a pause, the next), a head, a body
-class NinaBase extends HTMLElement {
-  frame(scene, frames, icon, title, sub) {
-    this.sceneName = null;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>${this.css || ""}</style><ha-card><div class="bg"></div><div class="body">
-      <div class="head"><div class="icon"><ha-icon icon="${icon}"></ha-icon></div><div><div class="title">${title}</div><div class="sub">${sub || ""}</div></div></div>
-      <div class="content"></div></div></ha-card>`; adopt(this.root); // her sheet, then this card's own style
-    if (this.c?.focus) this.root.querySelector("ha-card").style.setProperty("--focus", this.c.focus);
-    if (this.c?.expanded) this.root.querySelector("ha-card").style.minHeight = "min(70vh, 520px)"; // opened large: large
-    if (!this.c?.expanded) { // a single click on its icon: the card large
-      const ic = this.root.querySelector(".icon");
-      ic.style.cursor = "pointer"; ic.title = "Open large";
-      ic.addEventListener("click", async () => {
-        const { expand, card } = await EXPAND;
-        expand(card(this.localName, { ...this.c, expanded: true, list_height: "62vh" }));
-      });
-    }
-    this.scene(scene, frames);
-    return this.root.querySelector(".content");
-  }
-  // scene: the background's frames, played (the first, a pause, the next); the same scene: kept
-  scene(name, frames) {
-    if (!name || name === this.sceneName) return;
-    this.sceneName = name;
-    const bg = this.root.querySelector(".bg");
-    (this.tSteps || []).forEach(clearTimeout);
-    bg.querySelectorAll("img").forEach((im) => { im.classList.remove("on"); setTimeout(() => im.remove(), 1700); });
-    const imgs = [];
-    for (let i = 1; i <= (frames || 2); i++) {
-      const im = document.createElement("img"); im.src = `${ASSETS}scenes/${name}/${i}.webp`; im.alt = ""; bg.appendChild(im); imgs.push(im);
-    }
-    requestAnimationFrame(() => imgs[0].classList.add("on"));
-    this.tSteps = imgs.slice(1).map((im, i) => setTimeout(() => imgs.forEach((x) => x.classList.toggle("on", x === im)), (i + 1) * 4000));
-  }
-  set hass(h) { this._hass = h; }
-  getCardSize() { return 4; }
-}
+// a card in her scheme: nina-ui.js Base (her frame, its scene, its head; the icon opens it large)
+const NinaBase = ui.Base;
 
 // ---- settings ---------------------------------------------------------------------------------
 class NinaSettingsCard extends NinaBase {
@@ -314,8 +277,7 @@ class NinaPhotosCard extends HTMLElement {
   setConfig(c) {
     this.c = Object.assign({ album: "Nina's gallery", interval: 10, title: "Gallery", icon: "mdi:image-multiple", height: "320px" }, c || {});
     if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>
+    this.root = mount(this, `<style>
       ha-card { padding: 0; height: var(--h); }
       .pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.4s ease; }
       .pic.on { opacity: 1; }
@@ -340,7 +302,7 @@ class NinaPhotosCard extends HTMLElement {
         <input class="album" hidden type="text" placeholder="album, e.g. New Year" aria-label="the album the photos go to" enterkeyhint="go">
         <button class="go" hidden>Pick</button><button class="no" hidden title="Cancel">✕</button><span class="note2"></span></div>
       <div class="qr" hidden><img alt="QR code: open Google Photos' picker"><div class="qn"></div>
-        <div><a class="ql" target="_blank" rel="noopener">open the picker here</a></div><button class="qx">Close</button></div></ha-card>`; adopt(this.root); // her sheet, then this card's own style
+        <div><a class="ql" target="_blank" rel="noopener">open the picker here</a></div><button class="qx">Close</button></div></ha-card>`);
     this.root.querySelector("ha-card").style.setProperty("--h", this.c.height);
     this.addPhotos();
   }
@@ -480,9 +442,8 @@ class NinaVideoCard extends HTMLElement {
     let src;
     if (this.c.playlist) { q.set("list", this.c.playlist); src = `https://www.youtube-nocookie.com/embed/videoseries?${q}`; }
     else { if (this.c.loop) q.set("playlist", this.c.video); src = `https://www.youtube-nocookie.com/embed/${this.c.video}?${q}`; }
-    if (!this.root) this.root = this.attachShadow({ mode: "open" });
     this.muted = !!this.c.mute; this.playing = !!this.c.autoplay;
-    this.root.innerHTML = `<style>
+    this.root = mount(this, `<style>
       ha-card { padding: 0; height: var(--h); background: #000; }
       iframe { position: absolute; inset: 0; width: 100%; height: calc(100% - 52px); border: 0; }
       .bar { position: absolute; left: 0; top: 0; padding: 12px 16px; pointer-events: none; }
@@ -500,7 +461,7 @@ class NinaVideoCard extends HTMLElement {
         <button data-f="nextVideo" title="Next">⏭</button>
         <button data-f="mute" title="Sound on or off">🔇</button>
         ${this.c.close ? `<button class="x" data-f="close" title="Close">✕</button>` : ""}
-      </div></ha-card>`; adopt(this.root); // her sheet, then this card's own style
+      </div></ha-card>`);
     this.root.querySelector("ha-card").style.setProperty("--h", this.c.height);
     const fr = this.root.querySelector("iframe");
     const cmd = this.cmd = (func, args = []) => fr.contentWindow?.postMessage(JSON.stringify({ event: "command", func, args }), "*");
@@ -809,13 +770,12 @@ class NinaStageCard extends HTMLElement {
     Stage.conf = this.c;
     Stage.listen(this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`)));
     if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>
+    this.root = mount(this, `<style>
       ha-card { padding: 6px 10px; display: flex; gap: 8px; align-items: center; }
       button { flex: 1; height: 38px; border-radius: 999px; background: rgba(255,255,255,.09); font-size: 15px; }
     </style><ha-card>
       ${this.c.videos ? `<button data-w="videos" title="Videos, large on the screen">▶ Videos</button>` : ""}
-      ${this.c.photos ? `<button data-w="photos" title="The gallery, large on the screen">🖼 Photos</button>` : ""}</ha-card>`; adopt(this.root); // her sheet, then this card's own style
+      ${this.c.photos ? `<button data-w="photos" title="The gallery, large on the screen">🖼 Photos</button>` : ""}</ha-card>`);
     this.root.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => Stage.open(b.dataset.w)));
   }
   set hass(h) { if (Stage.pics && !Stage.pics._hass) Stage.pics.hass = h; }
@@ -843,8 +803,7 @@ class NinaMediaCard extends HTMLElement {
     if (this.c.pause) Stage.confs[w + ":pause"] = this.c.pause;
     Stage.listen(this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`)));
     if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>
+    this.root = mount(this, `<style>
       ha-card { height: var(--h); padding: 12px 14px; cursor: pointer; transition: opacity .3s ease; }
       .bg img { opacity: 1; transform: none; transition: opacity 1.2s ease; }
       .bg img.off { opacity: 0; }
@@ -856,7 +815,7 @@ class NinaMediaCard extends HTMLElement {
       <div class="body"><div class="head"><div class="icon"><ha-icon icon="${this.c.icon}"></ha-icon></div>
         <div><div class="title">${this.c.title}</div><div class="sub"></div></div></div></div>
       <button class="go" title="Large on the screen">${w === "photos" ? '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>' : "▶"}</button>
-      <div class="gone">on the screen ↗</div></ha-card>`; adopt(this.root); // her sheet, then this card's own style
+      <div class="gone">on the screen ↗</div></ha-card>`);
     const card = this.root.querySelector("ha-card");
     card.style.setProperty("--h", this.c.height);
     card.addEventListener("click", () => Stage.open(w));
@@ -903,8 +862,7 @@ class NinaChatCard extends HTMLElement {
     this.c = Object.assign({ chat: "", title: "", icon: "mdi:whatsapp", lines: 4, scene: "agenda", height: "", all: false, copy: false }, c || {});
     this.panel = this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
     if (this.root) return;
-    this.root = this.attachShadow({ mode: "open" });
-    this.root.innerHTML = `<style>
+    this.root = mount(this, `<style>
       ha-card { cursor: pointer; padding: 12px 14px; }
       .bg img { opacity: .55; transform: none; }
       .msgs { display: flex; flex-direction: column; gap: 5px; }
@@ -925,7 +883,7 @@ class NinaChatCard extends HTMLElement {
     </style><ha-card><div class="bg"><img alt="" src="${ASSETS}scenes/${this.c.scene}/1.webp"></div><div class="body">
       <div class="head"><div class="icon"><ha-icon icon="${this.c.icon}"></ha-icon></div>
         <div><div class="title">${this.c.title || this.c.chat}</div><div class="sub">WhatsApp</div></div></div>
-      <div class="msgs"><div class="empty">…</div></div></div></ha-card>`; adopt(this.root); // her sheet, then this card's own style
+      <div class="msgs"><div class="empty">…</div></div></div></ha-card>`);
     if (this.c.height) this.root.querySelector("ha-card").style.minHeight = this.c.height;
     if (!this.c.copy) this.root.querySelector("ha-card").addEventListener("click", () => this.open()); // a copying page stays as it is
     this.root.querySelector(".msgs").addEventListener("click", (e) => { const b = e.target.closest?.(".cp"); if (b) { e.stopPropagation(); this.copyOut(b); } });
@@ -999,7 +957,6 @@ class NinaChatCard extends HTMLElement {
   }
   // large: all its recent messages, kept up to date while open
   async open() {
-    const { expand } = await EXPAND;
     const el = document.createElement("div");
     el.innerHTML = `<style>.wrap { background: #14100e; color: #fff; padding: 16px 18px; font: 15px system-ui, sans-serif; }
       .h { font-weight: 600; font-size: 1.15em; margin-bottom: 10px; } .msgs { display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow-y: auto; overflow-x: hidden; } .m { overflow-wrap: anywhere; }
@@ -1009,7 +966,7 @@ class NinaChatCard extends HTMLElement {
     const box = el.querySelector(".msgs");
     this.big = (msgs) => { this.render(box, msgs || []); box.scrollTop = box.scrollHeight; };
     this.big(this.msgs);
-    const close = expand(el);
+    const close = await ui.expand(el);
     const was = close;
     this.closeBig = () => { this.big = null; was?.(); };
   }

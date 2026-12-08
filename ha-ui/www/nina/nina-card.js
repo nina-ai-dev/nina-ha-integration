@@ -35,6 +35,7 @@
 // (each page of the dashboard has its own card: the conversation goes on as the page changes).
 // The card's own folder (Home Assistant's /local/nina/, or Nina's panel's /nina/): the personas are there.
 const INFO_MS = 10 * 60000; // an answer's card (a search, the weather, the agenda): its glyph for ten minutes, then gone (the user, 2026-12-09)
+import { SCROLL } from "./nina-ui.js"; // her thin scrollbar, as every card's
 const EXPAND = import(new URL(`nina-expand.js?v=m${Math.floor(Date.now() / 60000)}`, import.meta.url)); // a card opened large (its own version: fresh each minute, like nina-boot's)
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
@@ -109,10 +110,7 @@ class NinaCard extends HTMLElement {
   /* the radio's card: her Radio card itself (nina-domain-card, bare) in this frame, its stations scrolling */
   .guest.wide .gbody { margin-top: 0; flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; }
   .guest.graph .ggraph { flex: 1; min-height: 0; overflow: auto; border-radius: 14px; }
-  /* one thin scrollbar on every card that overflows, as the weather graph's sideways one (the user, 2026-12-02) */
-  * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
-  ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
+  ${SCROLL()}
   .gnote { font-size: .8em; opacity: .85; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   ha-card > .stage { position: absolute; left: 12px; right: 12px; bottom: 76px; height: min(440px, 50%); z-index: 4; border-radius: 22px;
                      overflow: hidden; border: 1px solid rgba(233,221,211,.18); box-shadow: 0 12px 40px rgba(0,0,0,.5); background: #000; }
