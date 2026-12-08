@@ -27,7 +27,7 @@
 // head turns towards them and the idle drift calms. 30 frames a second while she listens or speaks, 15 while she is
 // awake and quiet; asleep, her eyes settle closed and drawing stops (no script runs) until she
 // wakes; none while the page is hidden. (On the Pi 4, 30 a second cost Firefox ~43% of a core.)
-// still: true (the page's ?still): asleep, nothing on her face moves at all — the CSS sway is paused where it
+// still (her prefs' still: a machine's dialogue config, prefs: {still: true}; or the card's config): asleep, nothing on her face moves at all — the CSS sway is paused where it
 // is and she does not look up for someone the radar sees in reach — so a screen left lit repaints nothing while
 // she sleeps (the user, 2026-12-08: pero's Pi 4, the CSS face swaying asleep: Firefox 16% of a core, a page flip
 // every frame, 23% iowait, the Pi at 75-80 C). She moves again the moment she wakes.
@@ -56,7 +56,6 @@ class NinaCard extends HTMLElement {
   set stg(v) { if (this.c?.shared) hub.screen.stg = v; else this._stg = v; }
   setConfig(c) {
     this.toggleAttribute("lite", !!c.lite); // a small device: no blur over her face
-    this.toggleAttribute("still", !!c.still); // asleep, nothing moves (no sway, no looking up): nothing repainted
     this.c = Object.assign({ max_messages: 20, message_max_age: 300 }, c || {});
     this.panel = this.c.panel || (globalThis.NINA_PANEL || (location.protocol === "https:" ? `https://${location.hostname}` : `http://${location.hostname}:8770`));
     if (!this.root) {
@@ -1177,7 +1176,9 @@ class NinaCard extends HTMLElement {
     if (this.frames) {
       // still: not awake is asleep enough (her voice's link may stay open to hear her name: pero, mind true asleep), unless
       // she speaks or replies (a note told asleep); and she rests even with someone at the screen
-      const still = !!this.c.still && !s.awake && !s.speaking && !s.replying;
+      const stillOn = !!(this.c.still || hub.prefs?.still); // her config's (prefs), read again with each of her states
+      this.toggleAttribute("still", stillOn); // asleep, nothing moves (no sway, no looking up): nothing repainted
+      const still = stillOn && !s.awake && !s.speaking && !s.replying;
       const asleep = still || (!s.mind && !s.awake), attend = !!hub.presence?.inReach && !still; // someone at the screen: she looks up
       if ((!asleep || attend) && this.isConnected && !document.hidden) this.gl?.start(); // drawing rests while she sleeps alone
       this.show("blink", asleep && !attend);
