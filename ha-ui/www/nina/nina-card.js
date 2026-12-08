@@ -133,8 +133,10 @@ class NinaCard extends HTMLElement {
   .sctl .sform button { width: auto; border-radius: 18px; padding: 0 12px; height: 36px; font: inherit; font-size: .9em; }
   .sctl .sform .sgo { background: #d97757; color: #fff; }
   .scount { margin-left: auto; font-size: .8em; opacity: .75; font-variant-numeric: tabular-nums; }
-  @media (orientation: landscape) and (min-width: 700px) { /* the tablet on its side: the card in the right half, Nina on the left */
-    :host(:not([portrait])) ha-card > .guest, :host(:not([portrait])) ha-card > .stage:not([hidden]) { left: 50%; right: 12px; top: 76px; bottom: 76px; height: auto; } }
+  @media (orientation: landscape) and (min-width: 700px) { /* the tablet on its side: the stage in the right half, Nina on the left */
+    :host(:not([portrait])) ha-card > .stage:not([hidden]) { left: 50%; right: 12px; top: 76px; bottom: 76px; height: auto; } }
+  /* a tool's card (the radio, a timer, a search) stays across her lower half, left to right with its margins, whatever the
+     window's shape (the user, 2026-12-09: landscape put it in a narrow strip over her, on a host shown upright) */
   ha-card > .dock { position: absolute; right: 0; top: 22%; z-index: 4; display: flex; flex-direction: column; gap: 8px; }
   .tab { width: 60px; height: 68px; padding: 0; background: rgba(20,16,14,.86); border: 1px solid rgba(233,221,211,.18); border-right: 0;
          border-radius: 16px 0 0 16px; color: #e9ddd3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: inherit; font-size: 11px; cursor: pointer; }
@@ -434,7 +436,7 @@ class NinaCard extends HTMLElement {
   // over her face and the glyphs; beside her pages (landscape), nothing over her face: the presenter keeps it for later.
   restore() {
     const shell = window.__ninaShell, alone = shell ? shell.faceStage : true;
-    if (!alone) return;
+    if (!alone) { this.guestDock(); return; } // beside her pages: nothing over her face, the glyphs kept (the user, 2026-12-09: the radio's went when she turned)
     const s = hub.screen.stg;
     if (s) { hub.screen.stg = null; this.stageOpen(s.what, s.o || {}); if (s.min) this.stageMin(); }
     else if (hub.screen.openGuest && hub.screen.guests[hub.screen.openGuest]) this.guestOpen(hub.screen.openGuest);
@@ -557,7 +559,10 @@ class NinaCard extends HTMLElement {
       this.guests[key] = { kind, scene, title: scene.charAt(0).toUpperCase() + scene.slice(1), sub: asked ? "what I did, and why" : "",
         text: asked ? "Looking at what I did…" : e.result?.text || "", at: Date.now(), asked,
         graph: scene === "weather", tool: e.name, args: e.args || {} }; // its tool: the page that shows it beside her
-      if (beside) { this.openGuest = key; hub.saveScreen(); return; }
+      if (beside) { // its page shows it beside her; a tool with no page of hers (a web search): its glyph, its card on a tap
+        if (shell.pageFor?.(e.name, e.args || {}) !== false) this.openGuest = key;
+        hub.saveScreen(); this.guestDock(); return;
+      }
       this.guestOpen(key, sc);
       return;
     }
@@ -574,8 +579,11 @@ class NinaCard extends HTMLElement {
   }
   guestOpen(key, sc) {
     const shell = window.__ninaShell, g0 = this.guests?.[key];
-    if (shell && !shell.faceStage && g0?.tool && shell.openPage) { // beside her pages: its glyph brings its page up, not a card over her face
-      shell.openPage(g0.tool, g0.args); this.openGuest = key; this.guestDock(); return;
+    if (shell && !shell.faceStage && shell.openPage) { // beside her pages: its glyph brings its page up, not a card over her face
+      // (the radio or a timer started upright has no tool of its own: their pages'); a tool with no page of hers (a web
+      // search's news, the user 2026-12-09: "it doesn't expand in anything") opens its card over her face instead
+      const tool = g0?.tool || { music: "home_music", timers: "home_timers" }[key];
+      if (tool && shell.openPage(tool, g0?.args || {})) { this.openGuest = key; this.guestDock(); return; }
     }
     sc ||= this.scenes || { frames: {}, frame_seconds: 2.5, show_seconds: 12 };
     if (key === "stage") { this.stageShow(); return; }

@@ -253,6 +253,8 @@
       if (args === undefined && w.ninaGo && !w.ninaPageFor?.(tool, {})) { w.ninaGo(tool); return true; } // a page's path
       return !!w.ninaOpenFor?.(tool, args);
     };
+    // pageFor: whether her pages have one for a tool (false: none, its card shows it; undefined: her pages not up yet)
+    window.__ninaShell.pageFor = (tool, args) => { const w = side(); return w?.ninaPageFor ? !!w.ninaPageFor(tool, args) : undefined; };
     // setChoice: the layout chosen (portrait, landscape; null: the device's shape decides), the active card handed over
     const setChoice = (c) => {
       turning = true;
