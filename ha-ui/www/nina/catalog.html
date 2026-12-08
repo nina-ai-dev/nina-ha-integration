@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- catalog.html (acasa ha-ui, 2026-12-08): the elements a card is built from (nina-ui.js CATALOG), each drawn in her card
+     frame, its name and selector in its head. A plugin's card uses these and brings no style of its own; her page's sheet
+     decides how they look (nina-live docs/design/plugin-cards.md). Served by her panel: /nina/catalog.html. -->
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nina: her card elements</title>
+<style>
+  body { margin: 0; padding: 12px; background: #0d0a09; color: #e9ddd3; font-family: system-ui, sans-serif; }
+  h1 { font-weight: 500; font-size: 1.3em; margin: 4px 4px 12px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
+  .frame { grid-column: 1 / -1; color: rgba(233,221,211,.75); font-size: .9em; margin: 0 4px; }
+</style></head>
+<body>
+  <h1>Her card elements</h1>
+  <p class="frame"></p>
+  <main></main>
+  <script type="module">
+    import "./nina-shim.js";
+    import "./nina-cards.js";
+    import { CATALOG } from "./nina-ui.js";
+    const { Base } = window.Nina;
+    // one element of the catalog in her frame: its name as the title, its selector and use as the subtitle
+    class NinaCatalogCard extends Base {
+      setConfig(c) {
+        this.c = c;
+        if (this.root) return;
+        const el = this.frame("weather", 1, "mdi:shape-outline", c.name, `${c.selector}: ${c.what}`);
+        el.innerHTML = c.html;
+      }
+    }
+    customElements.define("nina-catalog-card", NinaCatalogCard);
+    const frame = CATALOG.filter((x) => x.part === "frame");
+    document.querySelector(".frame").textContent = "Her frame (every card's, made by her page): " +
+      frame.map((x) => `${x.name} (${x.selector})`).join(", ") + ". A card's content, from these:";
+    const main = document.querySelector("main");
+    for (const x of CATALOG.filter((x) => x.part !== "frame")) {
+      const c = document.createElement("nina-catalog-card");
+      c.dataset.name = x.name;
+      c.setConfig(x);
+      main.append(c);
+    }
+  </script>
+</body></html>
