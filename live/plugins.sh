@@ -5,7 +5,8 @@
 # reaches it over its MCP. This script is the integration's part: each installed (or updated) and given this
 # machine's settings; then restart her.
 #
-#   live/plugins.sh                    Home Assistant's (live/ha-plugin.sh), Google's, the communication plugin, Tuya's
+#   live/plugins.sh                    Home Assistant's (live/ha-plugin.sh), Google's, the communication plugin, Tuya's,
+#                                      the host's, Prana's
 #   NINA_PLUGIN_STORE=… NINA_PLUGIN_CONFIG=… NINA_PLUGIN_DATA_ROOT=…   another Nina's (a test's)
 #
 #   google-services   Calendar, Tasks and Gmail through Google's own Workspace MCP servers; YouTube on her screen
@@ -18,6 +19,9 @@
 #                     installed premises binds her (house here; an office machine binds Office Worker): the user's choice.
 #   tuya              the person's Tuya sensors (Smart Life): its account is linked from its own card on her Settings
 #                     (a user code and a QR code), nothing written here.
+#   host              this machine: how warm it is against a limit (its supervision a setting, off by default: a Pi
+#                     turns it on), and whether the owner's paired phone is near; its settings on her Settings' card.
+#   prana             the Prana ventilation units on the local Wi-Fi (their own API, no account), each in its room.
 #   communication     her WhatsApp: its process keeps the linked device's session in its data folder
 #                     (plugins-data/communication/whatsapp.db). The session her binary kept (WA_STORE, default
 #                     ~/.local/share/nina/whatsapp.db) is moved there once, with SQLite's own backup, so nothing is
@@ -26,7 +30,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 bash live/ha-plugin.sh
 NP=(bin/nina-plugin ${NINA_PLUGIN_STORE:+-root "$NINA_PLUGIN_STORE"})   # built by ha-plugin.sh
-for p in household google-services communication tuya; do
+for p in household google-services communication tuya host prana; do
   if "${NP[@]}" list | grep -q "^$p "; then "${NP[@]}" update "$p"; else "${NP[@]}" install "$p@nina-plugins"; fi
   "${NP[@]}" list | grep "^$p "
 done
