@@ -9,7 +9,8 @@
 //   sheet                  her sheet (a CSSStyleSheet): her page may change it (sheet.replaceSync), every card follows
 //   mount(host, html)      a card's shadow root (made once) and its markup, her sheet adopted (adopt); returns the root
 //   Base                   a card in her frame (window.Nina.Base): this.frame(scene, frames, icon, title, sub) builds
-//                          ha-card, the scene's frames, the head, and returns .content; this.scene(name, frames) plays one
+//                          ha-card, the scene's frames, the head, and returns .content; this.scene(name, frames) plays one;
+//                          its icon's tap: this.open() (the card large; a card may override it)
 //   expand(tag, conf)      a card opened large over her page (nina-expand.js), as a tap on a card's icon does
 //   ASSETS                 her www's path (scenes/, icons)
 
@@ -163,7 +164,7 @@ export class Base extends HTMLElement {
     if (!this.c?.expanded) { // a single click on its icon: the card large
       const ic = this.root.querySelector(".icon");
       ic.style.cursor = "pointer"; ic.title = "Open large";
-      ic.addEventListener("click", () => expand(this.localName, { ...this.c, expanded: true, list_height: "62vh" }));
+      ic.addEventListener("click", (e) => { e.stopPropagation(); this.open(); });
     }
     this.scene(scene, frames);
     return this.root.querySelector(".content");
@@ -182,6 +183,8 @@ export class Base extends HTMLElement {
     requestAnimationFrame(() => imgs[0].classList.add("on"));
     this.tSteps = imgs.slice(1).map((im, i) => setTimeout(() => imgs.forEach((x) => x.classList.toggle("on", x === im)), (i + 1) * 4000));
   }
+  // open: the card large (its icon's tap); a card may open a fuller one of its own
+  open() { return expand(this.localName, { ...this.c, expanded: true, list_height: "62vh" }); }
   set hass(h) { this._hass = h; }
   getCardSize() { return 4; }
 }

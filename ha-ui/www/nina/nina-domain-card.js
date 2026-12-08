@@ -28,7 +28,7 @@
 //                            # touch screen: the Radio card on Home, the user, 2026-12-04); remembered on this screen
 //   expand_inside: [nina-weather-card, {}]  # her own screens: the card opened large holds this card of hers instead of
 //                            # the lines (the user, 2026-12-02: the weather's tap opens the same graph as its tab, in this frame)
-import { mount, expand } from "./nina-ui.js";
+import { Base, expand } from "./nina-ui.js";
 // one event stream to her panel per page, shared by all of Nina's modules (a browser keeps six
 // connections to a host: a stream each, on two pages, left none for her panel's other requests)
 const ninaStream = (panel) => ((window.__ninaStreams ||= {})[panel] ||= (() => {
@@ -91,18 +91,13 @@ export function radioWarning(w) {
   return /not reachable/.test(why) ? what : `${what} · ⏭ another`;
 }
 
-class NinaDomainCard extends HTMLElement {
-  setConfig(c) {
-    if (!c.scene) throw new Error("nina-domain-card: a scene is needed");
-    this.c = Object.assign({ frame: 1, show_seconds: 10 }, c);
-    if (this.root) return;
-    this.root = mount(this, `
-<style>
+class NinaDomainCard extends Base {
+  // her frame (nina-ui.js Base): the scene, the head (its badge, its fold), its content (her words, the swatches, the
+  // lines); its own style: what is its own (the variants: compact, bare, tall; the scene's edges; its controls)
+  get css() { return `
   /* Nina's card scheme (2026-11-25, the user: the scene is each card's background, the widgets on it
      transparent; no semi-transparent panels splitting the picture) */
-  :host { display: block; }
-  ha-card { position: relative; overflow: hidden; padding: 12px 14px; box-sizing: border-box; min-height: 64px;
-            background: #14100e; color: #fff; border: 0;
+  ha-card { padding: 12px 14px; box-sizing: border-box; min-height: 64px;
             --primary-text-color: #fff; --secondary-text-color: rgba(255,255,255,.78); --state-icon-color: #fff;
             --ha-card-background: transparent; --card-background-color: transparent; --ha-card-box-shadow: none;
             --ha-card-border-width: 0; --divider-color: rgba(255,255,255,.12);
@@ -111,15 +106,12 @@ class NinaDomainCard extends HTMLElement {
             --bubble-main-buttons-background-color: transparent; --bubble-button-background-color: transparent;
             --bubble-icon-background-color: rgba(0,0,0,.35); --bubble-media-player-button-background-color: rgba(0,0,0,.35);
             --bubble-sub-button-background-color: rgba(0,0,0,.35); --bubble-select-main-background-color: transparent; }
-  ha-card * { text-shadow: 0 1px 3px rgba(0,0,0,.65); }
-  .bg { position: absolute; inset: 0; pointer-events: none; }
-  .bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%;
-            opacity: 0; transform: scale(1.06); transition: opacity 1.6s ease, transform 9s ease-out; }
-  .bg img.on { opacity: 1; transform: scale(1.0); }
   /* legible edges only: the picture stays whole in the middle */
   .bg::after { content: ""; position: absolute; inset: 0;
                background: linear-gradient(to bottom, rgba(10,8,7,.72) 0, rgba(10,8,7,.18) 28%, rgba(10,8,7,.12) 60%, rgba(10,8,7,.7) 100%); }
-  .head { position: relative; display: flex; align-items: center; gap: 10px; margin-bottom: 0; } /* her Home frame: no gap under its head */
+  .head { position: relative; margin-bottom: 0; } /* her Home frame: no gap under its head */
+  ha-card.compact .body { position: static; } /* its head at the card's corner */
+  .content > .caption:first-child { margin-top: 8px; }
   ha-card.expandable .icon, ha-card.expandable .title { cursor: pointer; }
   ha-card.expandable .icon:hover { background: #d97757; }
   .icon { position: relative; width: 38px; height: 38px; border-radius: 50%; flex: none; display: grid; place-items: center;
@@ -129,7 +121,7 @@ class NinaDomainCard extends HTMLElement {
   .icon .badge { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 10px; font-weight: 600;
                  padding: 1px 6px; border-radius: 999px; background: #d97757; color: #fff; white-space: nowrap; text-shadow: none; }
   .icon .badge:empty { display: none; }
-  .title { font-weight: 600; letter-spacing: .01em; font-size: 1em; }
+  .title { letter-spacing: .01em; }
   .fold { margin-left: auto; width: 44px; height: 44px; border-radius: 50%; border: 0; padding: 0; flex: none; display: none; place-items: center;
           cursor: pointer; color: #fff; background: rgba(0,0,0,.38); }
   .fold:active { transform: scale(.92); }
@@ -201,29 +193,28 @@ class NinaDomainCard extends HTMLElement {
   ha-card.bare .head .sub { font-size: 1.05em; font-weight: 600; opacity: 1; }
   ha-card.compact { padding: 4px 6px; }
   ha-card.compact .head { position: absolute; top: 6px; right: 8px; z-index: 2; }
-  ha-card.compact .head .title, ha-card.compact .head .sub { display: none; }
+  ha-card.compact .head > :not(.icon) { display: none; } /* the corner: its icon alone (an empty title took a gap: 2026-12-09) */
   ha-card.compact .icon { width: 26px; height: 26px; --mdc-icon-size: 16px; }
-  ha-card.compact .inner { margin-top: 0; margin-right: 30px; }
+  ha-card.compact .inner { margin-top: 0; margin-right: 34px; } /* clear of the corner's icon (26 px, 8 from the edge) */
   ha-card.compact .caption { position: absolute; left: 10px; right: 40px; bottom: 8px; margin: 0; z-index: 2; }
   /* a small card blooming: its lines step back while her words are on it (the tablet, 2026-12-03: they ran over each other) */
   ha-card.compact .inner { transition: opacity .4s ease; } ha-card.compact.bloom .inner { opacity: 0; }
-</style>
-<ha-card>
-  <div class="bg"></div>
-  <div class="head"><div class="icon"><ha-icon></ha-icon><span class="badge"></span></div>
-    <div><div class="title"></div><div class="sub"></div></div><button class="fold" type="button"></button></div>
-  <div class="caption"></div>
-  <div class="swatches"></div>
-  <div class="inner"></div>
-</ha-card>`);
+`; }
+  setConfig(c) {
+    if (!c.scene) throw new Error("nina-domain-card: a scene is needed");
+    this.c = Object.assign({ frame: 1, show_seconds: 10 }, c);
+    if (this.root) return;
+    const el = this.frame(null, 0, this.c.icon || "mdi:home", "", ""); // its scene's frames: its own (SCENES, below)
+    this.root.querySelector(".icon").insertAdjacentHTML("beforeend", `<span class="badge"></span>`);
+    this.root.querySelector(".head").insertAdjacentHTML("beforeend", `<button class="fold" type="button"></button>`);
+    el.innerHTML = `<div class="caption"></div><div class="swatches"></div><div class="inner"></div>`;
     const card = this.root.querySelector("ha-card");
     if (this.c.height) card.style.minHeight = this.c.height;
     if (this.c.compact) card.classList.add("compact");
     if (this.c.bare) card.classList.add("bare");
     if (parseInt(this.c.height) >= 400) card.classList.add("tall");
-    this.root.querySelector("ha-icon").setAttribute("icon", this.c.icon || "mdi:home");
     if (!this.c.expanded && !this.c.bare) { // a single click on its icon or title: the card large (expand: a fuller card for it)
-      for (const s of [".icon", ".title"]) this.root.querySelector(s).addEventListener("click", (e) => { e.stopPropagation(); this.open(); });
+      this.root.querySelector(".title").addEventListener("click", (e) => { e.stopPropagation(); this.open(); }); // its icon's: Base's
       card.classList.add("expandable");
     }
     if (this.c.inside && !window.loadCardHelpers) { // one of her cards inside this frame
@@ -248,7 +239,7 @@ class NinaDomainCard extends HTMLElement {
       this.root.querySelector(".swatches").appendChild(b);
     }
     SCENES.then((sc) => {
-      this.scene = sc;
+      this.scenes = sc;
       const n = sc.frames[this.c.scene] || 1;
       const bg = this.root.querySelector(".bg");
       for (let i = 1; i <= n; i++) {
@@ -264,7 +255,7 @@ class NinaDomainCard extends HTMLElement {
     bus.start();
     this.showView();
   }
-  async open() {
+  open() { // a fuller card for it, large
     const conf = { ...this.c, compact: false, controls_only: false, expanded: true, focus: undefined, height: "min(78vh, 560px)", card: this.c.expand || this.c.card };
     delete conf.expand;
     if (this.c.expand_inside && !window.loadCardHelpers) { // her card inside the large one, instead of the lines
