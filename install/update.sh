@@ -61,7 +61,7 @@ echo "== the look and feel (this machine's Home Assistant)"
 if [ -s "$HOME/.config/fsttm/hass.token" ]; then
   (cd "$R/acasa" && go run ./cmd/ha-ui -url http://127.0.0.1:8123 -config "$HOME/homeassistant/config" 2>&1 | grep -E "dashboard|themes|rror" || true)
 else
-  echo "no Home Assistant token yet (~/.config/fsttm/hass.token): the look and feel waits for it (skill acasa-cred-ha-token)"
+  echo "no Home Assistant token yet (~/.config/fsttm/hass.token): the look and feel waits for it (the nina skill's cred-ha-token guide)"
 fi
 
 if [ "$KIOSK" = 1 ]; then
@@ -78,7 +78,7 @@ if [ "$KIOSK" = 1 ]; then
   (cd "$K/back-extension" && rm -f /tmp/kiosk-back.xpi && python3 -m zipfile -c /tmp/kiosk-back.xpi manifest.json content.js background.js)
   sudo install -D -m 644 /tmp/kiosk-back.xpi "$XD/kiosk-back@nina.local.xpi"
   # the kiosk shows this machine's own Home Assistant (the repo's file names the first Pi's): the
-  # address as this machine has it (localhost: its own kiosk user, skill acasa-machine-install; the first Pi:
+  # address as this machine has it (localhost: its own kiosk user, the nina skill's machine-install guide; the first Pi:
   # homeassistant.local); a new machine: localhost
   KH=$(grep -o 'KIOSK_URL="http://[^:/"]*' /etc/ha-pi-kiosk/config.env 2>/dev/null | sed 's|.*//||'); KH=${KH:-localhost}
   sed "s|homeassistant.local|$KH|g" "$K/config.env" | sudo install -D -m 644 /dev/stdin /etc/ha-pi-kiosk/config.env
@@ -98,4 +98,4 @@ sleep 8
 for s in nina acasa-nina nina-radar; do
   systemctl --user is-enabled -q "$s" 2>/dev/null && echo "$s: $(systemctl --user is-active "$s")"
 done
-[ "$any" = 1 ] || echo "no Nina service enabled here (built, not started: skill acasa-machine-install, step 7)"
+[ "$any" = 1 ] || echo "no Nina service enabled here (built, not started: the nina skill's machine-install guide, step 7)"
