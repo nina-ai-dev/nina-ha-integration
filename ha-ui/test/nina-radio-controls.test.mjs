@@ -14,17 +14,20 @@ function handlers(js, selector) {
   return out;
 }
 
-test("the radio card's another-station and stop are direct", () => {
+// her face card's radio is her Radio card itself (nina-domain-card, bare; b755d4b, 2026-12-06: the same card as her
+// side page), so its another-station and play/pause are that card's (the next test); her face card's own ■ and the
+// prefs' radio switch stop it through her panel's music action, her app's own player only when her panel does not answer
+test("her face card's radio is her Radio card, and its stop is direct", () => {
   const card = src("nina-card.js");
-  const another = handlers(card, `querySelector(".another")`);
-  assert.equal(another.length, 1);
-  assert.match(another[0], /action: "music", arg: "next"/);
-  assert.doesNotMatch(another[0], /action: "type"/);
-  const stop = handlers(card, `body.querySelector(".stop")`);
-  assert.ok(stop.length >= 1 && stop.every((h) => /stopRadio\(\)/.test(h.split("\n")[0])));
-  const stopRadio = card.slice(card.indexOf("  stopRadio() {"), card.indexOf("  stopRadio() {") + 300);
-  assert.match(stopRadio, /NinaApp\.set\("radio", false\)/);
+  assert.match(card, /scene: "music", view: "\^media_player", bare: true/);
+  assert.equal(card.indexOf(`querySelector(".another")`), -1, "no radio buttons of its own beside her Radio card");
+  const i = card.indexOf("  stopRadio() {");
+  assert.ok(i >= 0);
+  const stopRadio = card.slice(i, i + 300);
   assert.match(stopRadio, /action: "music", arg: "stop"/);
+  assert.match(stopRadio, /NinaApp\?\.set\("radio", false\)/);
+  assert.doesNotMatch(stopRadio, /action: "type"/);
+  assert.match(card, /button\.radiost"\)\.addEventListener\("click", \(\) => \{ this\.stopRadio\(\)/);
 });
 
 test("the music domain card's buttons are her panel's music action", () => {
