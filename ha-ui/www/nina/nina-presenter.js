@@ -143,7 +143,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     this.started = true; this.panel = panel;
     const stream = ninaStream(panel);
     const connect = () => { // her state, at the start and on each reconnect
-      fetch(panel + "/api/state").then((r) => r.json()).then((s) => { this.prefs = s.prefs; this.status = s.status; this.persona = s.facts?.persona?.artwork || this.persona; this.personas = s.facts?.personas || this.personas; this.surprises = s.facts?.surprises || this.surprises; this.emit(); this.screenFrom(s.facts?.screen); })
+      fetch(panel + "/api/state").then((r) => r.json()).then((s) => { this.prefs = s.prefs; this.settings = s.facts?.settings || null; this.status = s.status; this.persona = s.facts?.persona?.artwork || this.persona; this.personas = s.facts?.personas || this.personas; this.surprises = s.facts?.surprises || this.surprises; this.emit(); this.screenFrom(s.facts?.screen); })
         .catch(() => { this.status = null; this.emit(); });
     };
     // the conversation so far (her panel's /api/conversation): a page starting shows it, as a screen that was there would
@@ -239,7 +239,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
             if (e.artwork && e.artwork !== this.persona) { const had = this.persona; this.persona = e.artwork; if (had) this.cue("persona"); this.emit(); } break;
           case "surprises": { const was = this.surprises?.unseen || 0; this.surprises = { unseen: e.unseen || 0, open: e.open || 0 }; if (this.surprises.unseen > was) this.cue("surprise"); this.emit(); break; }
           case "tool": this.cue(e.name); this.cards.forEach((c) => c.guest?.(e)); break;
-          case "settings": if (e.plugins) this.cards.forEach((c) => c.plugins?.(e.plugins)); break; // a plugin in or out: ⌂ with Home Assistant's
+          case "settings": this.settings = e; this.emit(); if (e.plugins) this.cards.forEach((c) => c.plugins?.(e.plugins)); break; // a plugin in or out: ⌂ with Home Assistant's
           case "stage": this.cards.forEach((c) => c.stageEv?.(e)); break; // her screen tool: videos, photos, close, ⏮ ⏭ ⏸ ▶
           case "view": { // her context lines: her own radio's line (music.now: what plays, on every device: a host's
             // MPD, her app's player) says whether music plays; a Nina older than it: the music player's line
