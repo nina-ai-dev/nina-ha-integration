@@ -112,7 +112,7 @@
     const makeCard = () => {
       const c = document.createElement("nina-card");
       if (PORTRAIT) c.setAttribute("portrait", ""); // upright whatever the window's shape: her cards over her lower half
-      c.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), still: q.has("still"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: true /* her chat's typing bar in either orientation (the user, 2026-12-05: landscape lost it) */, remote: AWAY, gear: !window.NinaApp, shared: true }); // remote: the mic and voice buttons are this device's (away from her), whatever the layout
+      c.setConfig({ parallax: q.get("parallax") !== "0", fps: q.get("fps") ? q.get("fps").split(",").map(Number) : undefined, gl_scale: +q.get("scale") || undefined, lite: q.has("lite"), guests: q.get("guests") !== "0", stage: REMOTE, videos: q.get("playlist") ? { playlist: q.get("playlist") } : undefined, panel: location.origin, height: REMOTE ? (CSS.supports("height", "100dvh") ? "100dvh" : "100vh") : "calc(100vh - 16px)", input: true /* her chat's typing bar in either orientation (the user, 2026-12-05: landscape lost it) */, remote: AWAY, gear: !window.NinaApp, shared: true }); // remote: the mic and voice buttons are this device's (away from her), whatever the layout
       if (card) card.replaceWith(c); else document.getElementById("nina").appendChild(c);
       card = c;
     };
