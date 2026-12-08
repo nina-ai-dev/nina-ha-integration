@@ -192,6 +192,7 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
             break;
           case "barge_in": { this.tent.delete(e.seq); const p = this.part(e.seq); p.text = (e.heard || "").trim(); p.final = true; this.joined(); this.emit(); break; }
           case "echo": case "phantom_name": case "asleep_local": this.tent.delete(e.seq); this.drop(e.seq); break;
+          case "asleep_ignored": if (e.seq) { this.tent.delete(e.seq); this.drop(e.seq); } break; // asleep, words not for her: not drawn (the user, 2026-12-08)
           case "aside": if (this.cur) { this.cur.cls = "user aside"; this.cur.live = false; this.cur = null; this.emit(); } break;
           case "turn":
             if (e.note) { // a NOTE (a task's result): she says it herself next, so the raw note only when her voice is off
