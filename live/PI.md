@@ -92,6 +92,6 @@ by distance, her `presence.engage`): `-nina http://127.0.0.1:8770` and `radar:` 
 ## Temperature
 
 A Pi 4 behind a screen needs its fan: with it, 48–50 °C with Nina running; without it, 72–77 °C. `nina-thermal`
-(`live/thermal-guard.sh`, every minute) stops her container (and Home Assistant's, or her service where she is not in Docker) at `THERMAL_LIMIT` °C (75
+(`live/thermal-guard.sh`, every minute) stops her container (and Home Assistant's, or her service where she is not in Docker) at the stop temperature set on her Settings (the host plugin's card; else `THERMAL_LIMIT`, else 85; was 75
 by default; pero sets 80 in a drop-in), once, logged in `~/.local/state/nina/thermal.log`; she stays stopped until
 `docker start nina` (or the next boot).
