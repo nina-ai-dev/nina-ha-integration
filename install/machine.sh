@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# machine.sh: a Nina machine from a fresh Raspberry Pi OS (trixie) card (skill acasa-machine-install, step 2;
+# machine.sh: a Nina machine from a fresh Raspberry Pi OS (trixie) card (the nina skill's machine-install guide, step 2;
 # written on the office Pi "pero", 2026-11-25). Run on the Pi as nina, from a clone of acasa:
 #
 #   sudo apt-get install -y -qq git && git clone -q https://github.com/nina-ai-dev/nina-ha-integration.git ~/repo/acasa && ~/repo/acasa/install/machine.sh

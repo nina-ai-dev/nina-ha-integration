@@ -13,7 +13,6 @@ elsewhere; acasa is one adaptation (the home, and the office's `secretary` role)
 | `install/` | `sd-firstboot.sh` (a Pi's card), `machine.sh` (a new machine), `update.sh` (every update) |
 | `live/` | each machine's configs (`nina-HOST.yaml` her core, `HOST.yaml` her dialogue), systemd units, sound (PipeWire/Pulse echo cancelling), Tailscale, ha-mcp |
 | `homeassistant/` | Home Assistant's compose file; `copy-from.sh` moves a whole Home Assistant between machines |
-| `skills/` | the cookbook as agent skills (`skills/link.sh` links them into `~/.claude/skills`) |
 
 ## Build and deploy
 
@@ -23,14 +22,13 @@ Metis; nothing of Home Assistant: its `app` package is Nina as a library over ba
 `live/build.sh` into `bin/nina` against the nina-live checkout. acasa deploys it:
 
     ~/repo/acasa/install/update.sh [--kiosk] [--no-pull]   # pull, persona build, look and feel, restart her services
-    ~/repo/acasa/install/machine.sh                        # a new Pi (the skill acasa-machine-install)
+    ~/repo/acasa/install/machine.sh                        # a new Pi (the `nina` skill's machine-install guide)
 
 ## Skills
 
-`acasa-machine-install`, `acasa-machine-update`, `acasa-role`, `acasa-ha-dashboards`, and the credentials:
-`acasa-credentials` with one `acasa-cred-*` per credential (Gemini key, Google OAuth for Home Assistant,
-YouTube key, Home Assistant token, OpenRouter key, WhatsApp link). The persona's own skills are in nina-live
-(`nina-persona-build`, `-domains`, `-testing`, `-integration`).
+The cookbook (installing and updating a machine, roles, dashboards, credentials, sound tuning) is the `nina`
+skill's guides, in nina-live `skills/nina/` since 2026-12-08: `nina-live/skills/link.sh` links it into
+`~/.claude/skills`.
 
 ## History
 
