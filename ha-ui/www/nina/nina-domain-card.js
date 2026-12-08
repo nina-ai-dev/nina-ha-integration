@@ -559,8 +559,8 @@ class NinaDomainCard extends Base {
     const imgs = [...this.root.querySelectorAll(".bg img")];
     (this.tSteps || []).forEach(clearTimeout);
     const step = (this.c.frame_seconds || 4) * 1000;
-    imgs.forEach((x, i) => x.classList.toggle("on", i === 0));
-    this.tSteps = imgs.slice(1).map((im, i) => setTimeout(() => imgs.forEach((x) => x.classList.toggle("on", x === im)), (i + 1) * step));
+    imgs.forEach((x, i) => x.classList.toggle("nina-shown", i === 0));
+    this.tSteps = imgs.slice(1).map((im, i) => setTimeout(() => imgs.forEach((x) => x.classList.toggle("nina-shown", x === im)), (i + 1) * step));
   }
   // cue: one of her tools: bloom (the scene replayed, her words), then collapse into the icon
   cue(e, entity) {

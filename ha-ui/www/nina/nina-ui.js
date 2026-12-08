@@ -30,7 +30,7 @@ export const CSS = `${SCROLL()}
   .bg { position: absolute; inset: 0; pointer-events: none; }
   .bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus, 50% 30%);
             opacity: 0; transform: scale(1.06); transition: opacity 1.6s ease, transform 9s ease-out; }
-  .bg img.on { opacity: 1; transform: scale(1); }
+  .bg img.nina-shown { opacity: 1; transform: scale(1); } /* the frame's own names: nina-…, never a card's (a card's "on" hid its scene, 2026-12-09) */
   .bg::after { content: ""; position: absolute; inset: 0;
                background: linear-gradient(to bottom, rgba(10,8,7,.86) 0, rgba(10,8,7,.55) 45%, rgba(10,8,7,.35) 100%); }
   .body { position: relative; }
@@ -85,7 +85,7 @@ export const CSS = `${SCROLL()}
 export const CATALOG = [
   // the frame: her page's (Nina.Base.frame builds it from the card's scene, icon, title and subtitle)
   { name: "card", selector: "ha-card", part: "frame", what: "the card: her dark ground, its padding, white text" },
-  { name: "scene", selector: ".bg", part: "frame", what: "the card's background: a scene's frames, darkened at the top" },
+  { name: "scene", selector: ".bg", part: "frame", what: "the card's background: a scene's frames, darkened at the top (its own class names: nina-…, never a card's)" },
   { name: "head", selector: ".head .icon .title .sub", part: "frame", what: "the card's head: its icon (a tap opens it large), title and subtitle" },
   { name: "content", selector: ".content", part: "frame", what: "where a card's own elements go" },
   // the content: a card's own, from these only
@@ -175,13 +175,13 @@ export class Base extends HTMLElement {
     this.sceneName = name;
     const bg = this.root.querySelector(".bg");
     (this.tSteps || []).forEach(clearTimeout);
-    bg.querySelectorAll("img").forEach((im) => { im.classList.remove("on"); setTimeout(() => im.remove(), 1700); });
+    bg.querySelectorAll("img").forEach((im) => { im.classList.remove("nina-shown"); setTimeout(() => im.remove(), 1700); });
     const imgs = [];
     for (let i = 1; i <= (frames || 2); i++) {
       const im = document.createElement("img"); im.src = `${ASSETS}scenes/${name}/${i}.webp`; im.alt = ""; bg.appendChild(im); imgs.push(im);
     }
-    requestAnimationFrame(() => imgs[0].classList.add("on"));
-    this.tSteps = imgs.slice(1).map((im, i) => setTimeout(() => imgs.forEach((x) => x.classList.toggle("on", x === im)), (i + 1) * 4000));
+    requestAnimationFrame(() => imgs[0].classList.add("nina-shown"));
+    this.tSteps = imgs.slice(1).map((im, i) => setTimeout(() => imgs.forEach((x) => x.classList.toggle("nina-shown", x === im)), (i + 1) * 4000));
   }
   // open: the card large (its icon's tap); a card may open a fuller one of its own
   open() { return expand(this.localName, { ...this.c, expanded: true, list_height: "62vh" }); }
