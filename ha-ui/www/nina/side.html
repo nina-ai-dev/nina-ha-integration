@@ -93,7 +93,7 @@
       { path: "surprises", title: "Surprises", icon: "mdi:flag", cards: [
         ["nina-surprises-card", { list_height: "210px" }], ["nina-activity-card", { list_height: "170px" }]] },
       { path: "settings", title: "Settings", icon: "mdi:account-cog", cards: [
-        ["nina-setup-card", {}], ["nina-plugins-card", {}], ["nina-persona-card", {}], ["nina-settings-card", {}], ["nina-bubble-card", { room: 5 }], ["nina-whatsapp-card", {}], ["nina-models-card", {}], ["nina-narration-settings-card", {}], ["nina-backups-card", {}]] }, // the Nina view of her Home Assistant screen (dashboards/home.yaml)
+        ["nina-setup-card", {}], ["nina-plugins-card", {}], ["nina-persona-card", {}], ["nina-settings-card", {}], ["nina-bubble-card", { room: 5 }], ["nina-models-card", {}], ["nina-narration-settings-card", {}], ["nina-backups-card", {}]] }, // the Nina view of her Home Assistant screen (dashboards/home.yaml)
     ];
     const CORE_TAIL = LEGACY.filter((p) => ["music", "agenda", "weather", "surprises", "settings"].includes(p.path)); // her music: hers since nina-live 0.5.1; her agenda (2026-12-04)
     const ours = ([tag, conf]) => tag === "nina-domain-card" && ["music", "agenda"].includes(conf?.scene); // a plugin's radio or agenda card (an older plugin's): hers are on Home
@@ -126,9 +126,11 @@
         theirs.push(...(c.pages || []).filter((pg) => !herPages.includes(pg.path))); // her own pages, not a plugin's
         Object.assign(pluginTools, c.tools || {});
       }
-      // her settings page: her own cards, a plugin's only when it is in (the WhatsApp card comes with the communication plugin)
+      // her settings page: her own cards, a plugin's only when it is in. WhatsApp's is the communication plugin's own card
+      // (nina-communication-card, the same on a desktop and on Nina Pocket; the maintainer, 2026-12-09): her built-in
+      // nina-whatsapp-card is retired, never one of hers here (a 0.2.x plugin still names it as its card)
       const tail = CORE_TAIL.map((p) => p.path !== "settings" ? p
-        : { ...p, cards: [...p.cards.filter(([tag]) => tag !== "nina-whatsapp-card").slice(0, -1).map(([tag, conf]) => tag === "nina-setup-card"
+        : { ...p, cards: [...p.cards.slice(0, -1).map(([tag, conf]) => tag === "nina-setup-card"
               ? [tag, { ...conf, skip: theirSettings.flatMap(([t, c]) => (t === "nina-setup-card" && c.only) || []) }] : [tag, conf]), // her Setup without a plugin card's steps
             ...theirSettings, p.cards[p.cards.length - 1]] });
       PAGES = [home, ...theirs, ...tail];

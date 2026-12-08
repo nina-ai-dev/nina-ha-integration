@@ -962,7 +962,7 @@ class NinaChatCard extends HTMLElement {
     const name = this.c.chat || chat?.name || "";
     this.root.querySelector(".title").textContent = this.c.title || name || "WhatsApp";
     this.msgs = chat?.messages || [];
-    if (!chat?.chat) return this.say(name ? `not in a group named “${name}”` : "no group chosen (her settings: WhatsApp)");
+    if (!chat?.chat) return this.say(name ? `not in a group named “${name}”` : "no group chosen (her settings: the WhatsApp card's groups)");
     this.render(this.root.querySelector(".msgs"), this.msgs.slice(-this.c.lines));
     this.big?.(this.msgs);
   }
@@ -1093,7 +1093,15 @@ class NinaSurprisesCard extends NinaBase {
   }
 }
 
-// ---- WhatsApp: her linked device and the groups on her screen (2026-11-26) ---------------------
+// ---- WhatsApp: her linked device and the groups on her screen (2026-11-26) — RETIRED ----------
+// Retired (the maintainer, 2026-12-09: "plugins should be the same on host and on the Android, so the
+// cards should be the same"): her WhatsApp settings card is the communication plugin's own
+// (nina-communication-card, its web/communication-card.js, 0.3.0 on), on a desktop and on Nina Pocket
+// alike, with everything this one had (the link, unlink, the groups on her screen, Save, "Read her
+// groups again"). This one stays only for a communication plugin before 0.3.0 (the process plugin),
+// whose cards.json names it on her Settings (side.html mounts a plugin's settings cards as they come);
+// her own pages never show it. Its element stays defined besides: plugins' modules wait for it
+// (customElements.whenDefined) before they use window.Nina. Remove it once no 0.2.x plugin is left.
 // Linked or not, connected, the number; Link a device (a QR from her panel, scanned on the phone:
 // Linked devices → Link a device), Unlink (asked twice); the groups she is in, ticked for her screen
 // (the first ticked: the WhatsApp card's); how she answers is her config's (whatsapp.answer), shown
@@ -1852,11 +1860,11 @@ window.customCards.push(
   { type: "nina-persona-card", name: "Nina: who is here today", description: "Nina or a persona standing in for her; each one's voice and temperament." },
   { type: "nina-activity-card", name: "Nina: activity", description: "What she did lately." },
   { type: "nina-surprises-card", name: "Nina: surprises", description: "The loop workspace's surprises." },
-  { type: "nina-whatsapp-card", name: "Nina: WhatsApp", description: "Her linked device (link by QR, unlink) and the groups on her screen." },
   { type: "nina-models-card", name: "Nina: her models", description: "The models her tasks use, in order (her config's, each on or off)." },
   { type: "nina-backups-card", name: "Nina: her memory", description: "Her log's daily backups: back up now, restore at her next start." });
 
 // for a plugin's own cards (its web/ modules, cards.json "modules"; the user, 2026-12-03: each plugin has its settings
 // card and its card on her screen): her card frame and look, her panel's API and her screens' one stream. A module
-// waits for it: await customElements.whenDefined("nina-whatsapp-card"); then extends window.Nina.Base.
+// waits for it: await customElements.whenDefined("nina-chat-card") (any of her cards defined above; older modules wait
+// for the retired "nina-whatsapp-card", still defined for them); then extends window.Nina.Base.
 window.Nina = { Base: NinaBase, api, stream: () => stageStream(PANEL), panel: PANEL, ui }; // ui: her sheet and its catalog (nina-ui.js)
