@@ -4,10 +4,24 @@
 # at 80) it stops Nina (her service, or her container `nina`) and Home Assistant's container, and says so in the
 # journal and in ~/.local/state/nina/thermal.log; they stay stopped until the person starts them again (a container
 # with restart: always comes back at the next boot).
+#
+# LIMIT is the stop temperature the person set on her Settings (the host plugin's card, "Stop at"; the maintainer,
+# 2026-12-08: the warning is Nina's, the stop the guard's), read from the plugin's settings in her data folder; else
+# THERMAL_LIMIT (a drop-in), else 85. The temperature is the warmest sensor averaged over 5 seconds, as the plugin
+# reads it: a moment's spike (a PC's core at 100 °C) does not stop her.
 set -u
-LIMIT=${THERMAL_LIMIT:-75}
-t=$(( $(cat /sys/class/thermal/thermal_zone0/temp) / 1000 ))
-[ "$t" -lt "$LIMIT" ] && exit 0
+setting() { # the host plugin's "stop" in the first of her data folders that has its settings
+  local f
+  for f in ${NINA_DATA:+"$NINA_DATA/plugins-data/host/config"} /home/nina/nina-data/plugins-data/host/config \
+    "$HOME/nina-data/plugins-data/host/config" "$HOME/.local/share/nina/plugins-data/host/config"; do
+    [ -r "$f" ] && grep -o '"stop":[0-9.]*' "$f" | head -1 | cut -d: -f2 && return
+  done
+}
+LIMIT=$(setting); LIMIT=${LIMIT:-${THERMAL_LIMIT:-85}}
+warmest() { local m=0 z v; for z in /sys/class/thermal/thermal_zone*/temp; do v=$(cat "$z" 2>/dev/null) || continue; [ "${v:-0}" -gt "$m" ] && m=$v; done; echo "$m"; }
+sum=0; for i in 1 2 3 4 5; do sum=$(( sum + $(warmest) )); [ "$i" -lt 5 ] && sleep 1; done
+t=$(( sum / 5000 ))
+awk -v t="$t" -v l="$LIMIT" 'BEGIN { exit !(t < l) }' && exit 0
 # what runs here: Nina as a service (a desktop, an older Pi) or in her container (a Pi with the Docker persona, PI.md),
 # Home Assistant in its container; only what runs is stopped, and logged once (not each minute while it stays hot)
 dk() { docker "$@" 2>/dev/null || sudo -n docker "$@" 2>/dev/null; }
@@ -16,7 +30,7 @@ for u in nina.service nina-ha-mcp.service; do systemctl --user is-active -q "$u"
 for c in nina homeassistant; do [ "$(dk inspect -f '{{.State.Running}}' "$c")" = true ] && running+=("$c"); done
 [ "${#running[@]}" = 0 ] && exit 0
 mkdir -p ~/.local/state/nina
-msg="$(date '+%F %T') ${t} °C (limit ${LIMIT}): stopping ${running[*]}"
+msg="$(date '+%F %T') ${t} °C (stop at ${LIMIT}, from her settings or THERMAL_LIMIT): stopping ${running[*]}"
 echo "$msg" | tee -a ~/.local/state/nina/thermal.log
 again=()
 for r in "${running[@]}"; do
