@@ -1,5 +1,5 @@
 // node --test ha-ui/test/nina-press.test.mjs — a press seen (the user, 2026-12-10: Save and Read now gave no sign of
-// the press): a button shows the other colour for half a second, then its own again; a switch is not flashed.
+// the press): a button shows the other colour for a moment, then its own again; a switch is not flashed.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -20,14 +20,14 @@ const button = (bg, attrs = {}, classes = []) => {
   };
 };
 
-test("an orange button turns gray for half a second, then its own again", () => {
+test("an orange button turns gray for a moment, then its own again", () => {
   timers.length = 0;
   const save = button("rgb(217, 119, 87)");
   pressed(save);
   assert.deepEqual(save.style.get("background-color"), ["rgb(112, 112, 112)", "important"]);
   assert.equal(timers.length, 1);
   assert.equal(timers[0].ms, PRESS_MS);
-  assert.equal(PRESS_MS, 500);
+  assert.equal(PRESS_MS, 30);
   timers[0].f();
   assert.equal(save.style.get("background-color"), undefined);
 });

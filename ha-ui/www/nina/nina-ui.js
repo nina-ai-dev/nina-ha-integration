@@ -205,12 +205,12 @@ export class Base extends HTMLElement {
   getCardSize() { return 4; }
 }
 
-// A press seen: a button shows the other colour for half a second, then its own again (the user, 2026-12-10: Save
+// A press seen: a button shows the other colour for a moment (PRESS_MS), then its own again (the user, 2026-12-10: Save
 // and Read now, her settings' gear, gave no sign of the press). Her orange ones turn gray, every other one (gray,
 // glass, an icon) turns orange. A switch is not flashed: on or off is its sign (button.switch, mic and voice
 // [data-p], a day [aria-pressed]). Inline and !important, so a button in any card's shadow root or none takes it;
 // one listener for each page that loads this sheet (her shell, her settings' frame).
-export const PRESS_MS = 500;
+export const PRESS_MS = 30; // the user, 2026-12-10: with the screen's redraw it is seen long enough (cog, a WebView)
 const ORANGE = "rgb(217, 119, 87)", GRAY = "rgb(112, 112, 112)";
 export function pressed(b) {
   if (!b || b.disabled || b.classList.contains("switch") || b.hasAttribute("data-p") || b.hasAttribute("aria-pressed")) return;
@@ -221,5 +221,8 @@ export function pressed(b) {
 }
 if (typeof document !== "undefined" && !window.ninaPressSeen) {
   window.ninaPressSeen = true;
+  // the engine's own tap mark off (Android's WebView drew a blue square over a tapped button): inherited, so every
+  // card's shadow root below takes it from the page's root
+  document.documentElement.style.setProperty("-webkit-tap-highlight-color", "transparent");
   document.addEventListener("click", (e) => pressed(e.composedPath().find((el) => el instanceof HTMLButtonElement)), true);
 }
