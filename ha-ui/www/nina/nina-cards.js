@@ -870,7 +870,7 @@ class NinaChatCard extends HTMLElement {
       .m.me b { color: #f0a37f; } .m.to b::after { content: " → Nina"; font-weight: 400; color: rgba(255,255,255,.55); }
       .empty { color: rgba(255,255,255,.65); font-size: .9em; }
       .msgs { user-select: text; -webkit-user-select: text; }
-      :host([chat]) .msgs { display: flex; flex-direction: column; min-height: 420px; max-height: 70vh; overflow-y: auto; gap: 6px; }
+      :host([chat]) .msgs { display: flex; flex-direction: column; min-height: min(420px, 45vh); max-height: 70vh; overflow-y: auto; gap: 6px; } /* a small screen (the Pixel's, 387 px high): never taller than it can scroll in */
       :host([chat]) .box { display: flex; flex-direction: column; gap: 6px; }
       :host([chat]) .msgs > .box:nth-child(2) { margin-top: auto; } /* the chat's name on top, its messages filling up from the bottom (justify-content would cut the top off once it scrolls) */
       :host([chat]) .m { max-width: 82%; align-self: flex-start; background: rgba(255,255,255,.08); border-radius: 12px 12px 12px 4px; padding: 6px 10px; overflow-wrap: anywhere; }
@@ -914,6 +914,7 @@ class NinaChatCard extends HTMLElement {
         el.append(h, box);
       }
       el.scrollTop = el.scrollHeight; // the end of the conversation in view
+      requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }); // again once laid out (a card drawn hidden has no height yet)
       return;
     }
     const chat = this.c.chat ? chats.find((c) => (c.name || "").toLowerCase() === this.c.chat.toLowerCase()) : chats[0];
