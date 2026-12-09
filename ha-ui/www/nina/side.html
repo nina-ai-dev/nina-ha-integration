@@ -13,11 +13,13 @@
   html, * { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.22) transparent; }
   ::-webkit-scrollbar { width: 6px; height: 6px; } ::-webkit-scrollbar-track { background: transparent; }
   ::-webkit-scrollbar-thumb { background: rgba(255,255,255,.18); border-radius: 3px; }
-  html, body { margin: 0; min-height: 100%; background: #14100e; color: #e9ddd3; font: 16px system-ui, sans-serif; }
-  body { padding: 8px 8px 12px 4px; box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #14100e; color: #e9ddd3; font: 16px system-ui, sans-serif; }
+  /* the window never scrolls: her top bar stays, each page scrolls under it (the user, 2026-12-09) */
+  body { padding: 8px 8px 12px 4px; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   /* the tabs scroll sideways: a finger, the mouse's wheel or a drag (the user, 2026-12-02: on a desktop the ones past
      the edge could not be reached); a faded edge says more are that way */
-  nav { position: relative; display: flex; gap: 4px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; user-select: none; }
+  nav { flex: none; position: relative; display: flex; gap: 4px; margin: 0 0 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; user-select: none; }
   nav::-webkit-scrollbar { display: none; }
   nav.more-r { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
   nav.more-l { mask-image: linear-gradient(90deg, transparent, #000 40px); }
@@ -33,12 +35,15 @@
   nav button { flex: none; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; background: rgba(233,221,211,.08); color: #c9b8aa;
                font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; --mdc-icon-size: 18px; }
   nav button.on { background: #d97757; color: #fff; }
-  .page { display: none; flex-direction: column; gap: 8px; } .page.on { display: flex; }
+  .page { display: none; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .page.on { display: flex; }
   /* her pages, three kinds (the user, 2026-12-09): home: many cards, collapsed: the page scrolls, no card does;
      many (settings, two cards or more): the page scrolls, a card may scroll its own part; one (a card opened as its
-     page): the page does not scroll, the card fills it and scrolls inside (side.js fit, below) */
+     page): the page does not scroll, the card fills it and scrolls inside. Home's clock stays, its cards scroll under it */
   .page[data-fit="home"] { --list-height: none; }
-  .page[data-fit="one"] > * { flex: none; }
+  .page:not([data-fit="one"]) > * { flex: none; } /* a scrolling page's cards keep their height (one that clips its own would shrink to nothing) */
+  .page[data-fit="home"] > .clock { position: sticky; top: 0; z-index: 2; background: #14100e; }
+  .page[data-fit="one"] { overflow: hidden; }
+  .page[data-fit="one"] > * { flex: 1; min-height: 0; display: flex !important; flex-direction: column; }
   .row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
   .clock h1 { font-size: 3.2em; font-weight: 300; margin: 0; line-height: 1; } .clock div { color: #c9b8aa; }
   .clock span { opacity: .6; }
@@ -177,20 +182,6 @@
       b.innerHTML = `<ha-icon icon="${p.icon}"></ha-icon><span>${p.title}</span>`;
       b.addEventListener("click", () => go(p.path, true)); nav.append(b);
     }
-    // fit: a page of one card gives it the height left under the tabs (the window's, less where the page starts and
-    // the page's bottom margin), again when the window changes or the page comes up
-    const fit = () => {
-      for (const sec of Object.values(pages)) {
-        if (sec.dataset.fit !== "one" || !sec.classList.contains("on")) continue;
-        const H = document.documentElement.clientHeight, top = sec.getBoundingClientRect().top + scrollY;
-        const set = (h) => sec.style.setProperty("--card-fill", `${Math.max(240, Math.floor(h))}px`);
-        set(H - top - (parseFloat(getComputedStyle(document.body).paddingBottom) || 0));
-        const over = document.documentElement.scrollHeight - H; // whatever else the page keeps under it
-        if (over > 0) set(H - top - (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) - over);
-      }
-    };
-    addEventListener("resize", fit);
-    new MutationObserver(fit).observe(main, { subtree: true, attributes: true, attributeFilter: ["class"] }); // a page coming up
     // Home Assistant's own interface, full: a tab after Weather, before Surprises, only with its plugin in and on her shell
     // (the user, 2026-12-05: not beside her voice on her card)
     const shellNow = () => { try { return window.parent !== window ? window.parent.__ninaShell : null; } catch { return null; } };

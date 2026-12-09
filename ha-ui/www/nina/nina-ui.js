@@ -39,9 +39,9 @@ export const CSS = `${SCROLL()}
   .body { display: flex; flex-direction: column; max-height: var(--card-max-height, none); }
   .content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .content > :first-child { margin-top: 0; } /* the head's gap above it, as when their margins met */
-  /* a card its page fills (data-fill: the one card of its page; --card-fill: the page's height for it): exactly that
-     height, whatever its own; its head stays, its content scrolls (the page does not: the user, 2026-12-09) */
-  :host([data-fill]) > ha-card { height: var(--card-fill) !important; min-height: 0 !important; box-sizing: border-box;
+  /* a card its page fills (data-fill: the one card of its page, its host a flex column the page's height): its height
+     the page's, whatever its own; its head stays, its content scrolls (the page does not: the user, 2026-12-09) */
+  :host([data-fill]) > ha-card { flex: 1; height: auto !important; min-height: 0 !important; box-sizing: border-box;
                                  display: flex !important; flex-direction: column; } /* a card's own display (block) gives way */
   :host([data-fill]) .body { flex: 1; min-height: 0; max-height: none; }
   :host([data-fill]) .content { flex: 1; }
