@@ -56,7 +56,7 @@ export const CSS = `${SCROLL()}
   label.choice { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
   .row > label.choice { width: auto; flex: none; color: inherit; }
   /* a box or a round one is its own size, in her colour, wherever it is (not stretched as a field: 2026-12-09) */
-  input[type=checkbox], input[type=radio] { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: #d97757; }
+  input[type=radio] { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: #d97757; }
   select option { color: #000; }
   input[type=range] { padding: 0; accent-color: #d97757; }
   .val { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -76,12 +76,17 @@ export const CSS = `${SCROLL()}
   .item .what { flex: 1; } .item .what b { font-weight: 600; } .item .what div { font-size: .88em; color: rgba(255,255,255,.8); }
   .pill { display: inline-block; font-size: .72em; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.18); margin-left: 6px; }
   .pill.open { background: #d97757; } .pill.ruled, .pill.ok { background: #5d8a5b; }
-  /* a switch: on or off at a tap (a toggle that acts at once, no Save) */
-  button.switch { position: relative; width: 38px; height: 22px; border-radius: 11px; padding: 0; flex: none; background: rgba(255,255,255,.25);
-                  transition: background .3s; }
-  button.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff;
-                         transition: left .3s; }
-  button.switch.on { background: #d97757; } button.switch.on::after { left: 19px; }
+  /* a switch: on or off at a tap. Her one look for it, whoever's card (the user, 2026-12-09: checkboxes were not
+     organic beside it): a button.switch (.on), and every checkbox, drawn the same (its knob a circle in its background,
+     sliding); firm (!important): a card's own old checkbox size gives way */
+  button.switch, input[type=checkbox] { appearance: none !important; -webkit-appearance: none !important; position: relative;
+    box-sizing: border-box; width: 38px !important; height: 22px !important; min-width: 38px; border: 0 !important;
+    border-radius: 11px !important; margin: 0; padding: 0 !important; flex: none; cursor: pointer; vertical-align: middle;
+    background: radial-gradient(circle, #fff 7.5px, transparent 8px) 0 0 / 22px 22px no-repeat, rgba(255,255,255,.25) !important;
+    transition: background-position .3s, background-color .3s; }
+  button.switch.on, input[type=checkbox]:checked { background-position: 16px 0 !important; background-color: #d97757 !important; }
+  button.switch:disabled, input[type=checkbox]:disabled { opacity: .5; cursor: default; }
+  button.switch:focus-visible, input[type=checkbox]:focus-visible { outline: 2px solid #f0a37f; outline-offset: 2px; }
   .head > button.switch { margin-left: auto; }
   .warn { color: #f0b08a; } /* a caution in her words: what leaves the device, what costs */
   [hidden] { display: none !important; } /* hidden whatever its display (a flex label, a row) */
@@ -101,7 +106,7 @@ export const CATALOG = [
     html: `<div class="row"><label>Address</label><input placeholder="192.0.2.10"></div><div class="row"><label>Room</label><select><option>living room</option></select></div>` },
   { name: "slider", selector: 'input[type=range] + .val', what: "a value on a scale, its number beside it",
     html: `<div class="row"><label>Calm</label><input type="range" min="0" max="1" step=".1" value=".6"><span class="val">0.6</span></div>` },
-  { name: "toggle", selector: "input[type=checkbox]", what: "on or off",
+  { name: "toggle", selector: "input[type=checkbox]", what: "on or off, saved with its form (drawn as her switch)",
     html: `<div class="row"><label>Supervise</label><input type="checkbox" checked><span>watch its temperature</span></div>` },
   { name: "choice", selector: "label.choice > input[type=radio|checkbox]", what: "one of a few options, or one that may be on, with its words",
     html: `<div class="row"><label>Where</label><label class="choice"><input type="radio" name="w" checked> this machine</label><label class="choice"><input type="radio" name="w"> Google</label></div>` },

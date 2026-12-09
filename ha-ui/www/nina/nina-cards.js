@@ -880,7 +880,7 @@ class NinaChatCard extends HTMLElement {
       :host([chat]) .day { align-self: center; font-size: .75em; opacity: .55; margin: 6px 0 2px; } .chat { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 10px 0 2px; font-weight: 600; }
       .m .g { font-weight: 400; opacity: .7; } .m.me .g { color: #f3eee8; }
       .sw { display: none; margin-left: auto; align-items: center; gap: 6px; font-size: .85em; cursor: pointer; user-select: none; }
-      .sw.on { display: flex; } .sw input { width: 18px; height: 18px; accent-color: #d97757; }
+      .sw.on { display: flex; }
       .m .cp { margin-left: 8px; border: 0; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: .78em; cursor: pointer;
                background: rgba(255,255,255,.12); color: #f3eee8; } .m .cp.ok { background: #6aa84f; }
     </style><ha-card><div class="bg"><img alt="" src="${ASSETS}scenes/${this.c.scene}/1.webp"></div><div class="body">
@@ -1095,7 +1095,6 @@ class NinaWhatsAppCard extends NinaBase {
       .qr { display: none; text-align: center; margin: 8px 0; } .qr img { width: 240px; height: 240px; background: #fff; padding: 10px; border-radius: 12px; }
       .groups { max-height: var(--gh, 220px); overflow: auto; background: rgba(0,0,0,.35); border-radius: 10px; padding: 6px 10px; }
       .g { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 3px 0; font-size: .92em; cursor: pointer; width: auto; color: #fff; }
-      .g input { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; accent-color: #d97757; }
       .g span { flex: 1; text-align: left; }
       .filter { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
       .danger { background: #a3402a; }`;
@@ -1209,9 +1208,7 @@ class NinaSetupCard extends NinaBase {
       .res .hint { color: rgba(255,255,255,.85); margin-top: 3px; }
       .qr { display: none; text-align: center; margin: 8px 0; } .qr img { width: 220px; height: 220px; background: #fff; padding: 10px; border-radius: 12px; }
       .acts { flex-wrap: wrap; } .foot { flex-wrap: wrap; } .foot label { width: auto; display: flex; gap: 6px; align-items: center; }
-      .foot input[type=checkbox] { flex: none; width: 16px; height: 16px; accent-color: #d97757; }
       .svcs .g { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: .92em; cursor: pointer; }
-      .svcs input { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; accent-color: #d97757; }
       .svcs input:disabled + span { color: rgba(255,255,255,.5); }`;
   }
   setConfig(c) {
@@ -1479,12 +1476,10 @@ class NinaModelsCard extends NinaBase {
     return `
       .ml { background: rgba(0,0,0,.35); border-radius: 10px; padding: 4px 8px; }
       .m { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: .92em; }
-      .m input { flex: none; width: 16px; height: 16px; min-width: 0; margin: 0; padding: 0; accent-color: #d97757; }
       .m .n { flex: 1; } .m .p { color: rgba(255,255,255,.6); font-size: .85em; }
       .m button { flex: none; width: 30px; height: 26px; padding: 0; } .m.off .n { opacity: .5; }
       .where { display: flex; gap: 16px; align-items: center; margin: 2px 0 8px; font-size: .92em; }
       .where label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
-      .where input { accent-color: #d97757; width: 16px; height: 16px; margin: 0; }
       .lm { display: flex; gap: 8px; align-items: center; font-size: .9em; } .lm input { flex: 1; min-width: 0; }
       [hidden] { display: none !important; }`;
   }
