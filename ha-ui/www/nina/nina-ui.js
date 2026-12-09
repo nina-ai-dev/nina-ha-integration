@@ -57,6 +57,11 @@ export const CSS = `${SCROLL()}
   .row > label.choice { width: auto; flex: none; color: inherit; }
   /* a box or a round one is its own size, in her colour, wherever it is (not stretched as a field: 2026-12-09) */
   input[type=radio] { flex: none; width: 16px; height: 16px; margin: 0; padding: 0; accent-color: #d97757; }
+  /* a list drawn as her fields are, not the engine's own control: WPE (cog, the Pi's kiosk) drew it white under her
+     white words, whatever its background (2026-12-09); the arrow is ours, the native one goes with the appearance */
+  select { appearance: none; -webkit-appearance: none; padding-right: 30px; background-repeat: no-repeat;
+           background-position: right 11px center; background-size: 12px 8px;
+           background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23fff' stroke-opacity='.8' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
   select option { color: #000; }
   input[type=range] { padding: 0; accent-color: #d97757; }
   .val { width: 46px; text-align: right; font-variant-numeric: tabular-nums; }
