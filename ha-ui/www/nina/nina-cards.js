@@ -878,41 +878,63 @@ class NinaChatCard extends HTMLElement {
       :host([chat]) .m b { display: block; font-size: .8em; opacity: .85; margin-bottom: 1px; }
       :host([chat]) .m .t { display: block; text-align: right; margin: 2px 0 0; }
       :host([chat]) .day { align-self: center; font-size: .75em; opacity: .55; margin: 6px 0 2px; } .chat { font-size: .78em; letter-spacing: .06em; text-transform: uppercase; opacity: .6; margin: 10px 0 2px; font-weight: 600; }
+      .m .g { font-weight: 400; opacity: .7; } .m.me .g { color: #f3eee8; }
+      .sw { display: none; margin-left: auto; align-items: center; gap: 6px; font-size: .85em; cursor: pointer; user-select: none; }
+      .sw.on { display: flex; } .sw input { width: 18px; height: 18px; accent-color: #d97757; }
       .m .cp { margin-left: 8px; border: 0; border-radius: 999px; padding: 2px 9px; font: inherit; font-size: .78em; cursor: pointer;
                background: rgba(255,255,255,.12); color: #f3eee8; } .m .cp.ok { background: #6aa84f; }
     </style><ha-card><div class="bg"><img alt="" src="${ASSETS}scenes/${this.c.scene}/1.webp"></div><div class="body">
       <div class="head"><div class="icon"><ha-icon icon="${this.c.icon}"></ha-icon></div>
-        <div><div class="title">${this.c.title || this.c.chat}</div><div class="sub">WhatsApp</div></div></div>
+        <div><div class="title">${this.c.title || this.c.chat}</div><div class="sub">WhatsApp</div></div>
+        <label class="sw"><input type="checkbox"><span class="swl">Nina answering</span></label></div>
       <div class="msgs"><div class="empty">…</div></div></div></ha-card>`);
     if (this.c.height) this.root.querySelector("ha-card").style.minHeight = this.c.height;
     if (!this.c.copy) this.root.querySelector("ha-card").addEventListener("click", () => this.open()); // a copying page stays as it is
     this.root.querySelector(".msgs").addEventListener("click", (e) => { const b = e.target.closest?.(".cp"); if (b) { e.stopPropagation(); this.copyOut(b); } });
+    // her answering switch (the maintainer, 2026-12-09): on, she answers direct messages and, in her groups, what names
+    // her (on the person's own number as their secretary; on her own, active in its chats); off, only the person's own chat
+    const sw = this.root.querySelector(".sw");
+    sw.addEventListener("click", (e) => e.stopPropagation());
+    sw.querySelector("input").addEventListener("change", (e) => {
+      const on = e.target.checked; this.answering(on);
+      api("/api/do", { action: "chat_set", arg: JSON.stringify({ channel: this.channel || "whatsapp", answering: on }) }).catch(() => this.answering(!on));
+    });
   }
+  // answering: her switch as her channel layer says (undefined: a channel without one, the old process: hidden)
+  answering(on) {
+    const sw = this.root.querySelector(".sw");
+    sw.classList.toggle("on", on !== undefined && this.c.all);
+    if (on === undefined) return;
+    sw.querySelector("input").checked = !!on;
+    sw.querySelector(".swl").textContent = on ? "Nina answering" : "Nina not answering";
+  }
+  status(state) { if (state) this.root.querySelector(".sub").textContent = `WhatsApp · ${String(state).replace("_", " ")}`; }
   connectedCallback() {
     if (this.listening) return;
     this.listening = true;
-    fetch(`${this.panel}/api/state`).then((r) => r.json()).then((s) => this.take(s.facts?.whatsapp)).catch(() => this.say("her panel is not reachable"));
+    fetch(`${this.panel}/api/state`).then((r) => r.json()).then((s) => { this.take(s.facts?.whatsapp); const w = s.facts?.settings?.whatsapp; if (w) this.status(w.state || (w.connected ? "connected" : "")); }).catch(() => this.say("her panel is not reachable"));
     stageStream(this.panel).addEventListener("ev", (m) => {
       const e = JSON.parse(m.data);
       if (e.ev === "whatsapp") this.take(e);
-      else if (e.ev === "wa_status") this.root.querySelector(".sub").textContent = `WhatsApp · ${e.state.replace("_", " ")}`;
+      else if (e.ev === "wa_status" || e.ev === "whatsapp_state") this.status(e.state);
+      else if (e.ev === "plugin" && e.event === "chat_state" && e.channel === (this.channel || "whatsapp")) this.answering(e.answering);
     });
   }
   say(t) { this.root.querySelector(".msgs").innerHTML = `<div class="empty">${t}</div>`; }
   take(f) {
     if (!f) return this.say("WhatsApp is not linked yet");
     const chats = f.chats || [];
-    if (this.c.all) { // every chat she shows, each with its name
+    if (this.c.all) { // every group she shows, their messages mixed in time, each with its group's name
       this.root.querySelector(".title").textContent = this.c.title || "Communication";
+      if (f.channel) this.channel = f.channel;
+      this.answering(f.answering);
       const el = this.root.querySelector(".msgs");
       if (!chats.length) return this.say("no group shown yet: tick one in the Communication card (her settings)");
-      el.innerHTML = "";
       this.setAttribute("chat", ""); // a chat: bubbles, the newest at the bottom
-      for (const ch of chats) {
-        const h = document.createElement("div"); h.className = "chat"; h.textContent = ch.name || "a chat";
-        const box = document.createElement("div"); box.className = "box"; this.render(box, (ch.messages || []).slice(-this.c.lines));
-        el.append(h, box);
-      }
+      const all = [];
+      for (const ch of chats) for (const m of ch.messages || []) all.push({ ...m, group: ch.name || "a chat" });
+      all.sort((a, b) => a.at - b.at);
+      this.render(el, all.slice(-this.c.lines));
       el.scrollTop = el.scrollHeight; // the end of the conversation in view
       requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }); // again once laid out (a card drawn hidden has no height yet)
       return;
@@ -928,7 +950,7 @@ class NinaChatCard extends HTMLElement {
   render(el, msgs) {
     const esc = (t) => String(t || "").replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
     if (!msgs.length) { el.innerHTML = `<div class="empty">nothing written yet</div>`; return; }
-    let day = ""; const copy = this.c.copy, mine = this.c.all ? "you" : ""; // the groups' page: this number's messages are the person's (she answers only the self chat)
+    let day = ""; const copy = this.c.copy;
     el.innerHTML = msgs.map((m) => {
       const d = new Date(m.at), today = new Date().toDateString() === d.toDateString();
       // its date and time: the time alone today; a day's name and date before (a line for each new day in a chat)
@@ -941,7 +963,8 @@ class NinaChatCard extends HTMLElement {
     function render1(m, t) {
       const body = m.text ? esc(m.text) : `<i>[${esc(m.kind)}]</i>`;
       const cp = copy && m.text ? `<button class="cp" data-text="${esc(m.text).replace(/"/g, "&quot;")}">Copy</button>` : "";
-      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? (mine || "Nina") : m.from || "someone")}</b> ${body}<span class="t">${t}</span>${cp}</div>`;
+      const g = m.group ? ` <span class="g">· ${esc(m.group)}</span>` : ""; // the mixed groups: which one it came in
+      return `<div class="m${m.me ? " me" : ""}${m.to_her ? " to" : ""}"><b>${esc(m.me ? m.from || "Nina" : m.from || "someone")}${g}</b> ${body}<span class="t">${t}</span>${cp}</div>`;
     }
   }
   // copyOut: a message's text to the clipboard (the async API where the page may; else a selected textarea)
