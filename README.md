@@ -18,6 +18,7 @@ sign-in is done once, in a browser at her panel's address; the kiosk goes on wit
 | `files/screensaver/` | swayidle's dim and black (`screensaver`, `screen-off`, `screen-on`, `backlight`); `screen-wake`: her activity brings the screen back |
 | `files/labwc/`, `files/session/` | the session: one maximized window, no decorations, no keys that close it; tty1's autologin |
 | `files/plymouth/`, `starting.html`, `logo.png` | her portrait while the Pi starts, then while she does |
+| `ha-ui/www/nina/` | **her screens** (her panel's own pages: shell, cards, personas), served by nina-core from `/opt/nina/ui`; nina-live's `docker/context.sh` and release take them from here (kept at this path until they move) |
 
 ## Install
 
