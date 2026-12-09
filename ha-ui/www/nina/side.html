@@ -34,6 +34,11 @@
                font: inherit; font-size: 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; --mdc-icon-size: 18px; }
   nav button.on { background: #d97757; color: #fff; }
   .page { display: none; flex-direction: column; gap: 8px; } .page.on { display: flex; }
+  /* her pages, three kinds (the user, 2026-12-09): home: many cards, collapsed: the page scrolls, no card does;
+     many (settings, two cards or more): the page scrolls, a card may scroll its own part; one (a card opened as its
+     page): the page does not scroll, the card fills it and scrolls inside (side.js fit, below) */
+  .page[data-fit="home"] { --list-height: none; }
+  .page[data-fit="one"] > * { flex: none; }
   .row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
   .clock h1 { font-size: 3.2em; font-weight: 300; margin: 0; line-height: 1; } .clock div { color: #c9b8aa; }
   .clock span { opacity: .6; }
@@ -166,10 +171,26 @@
     for (const p of PAGES) {
       const sec = document.createElement("section"); sec.className = "page"; sec.dataset.path = p.path;
       sec.append(...p.cards.map(make)); main.append(sec); pages[p.path] = sec;
+      sec.dataset.fit = p.path === "home" ? "home" : p.cards.length === 1 && p.cards[0][0] !== "row" && sec.children.length === 1 ? "one" : "many";
+      if (sec.dataset.fit === "one") sec.firstElementChild.setAttribute("data-fill", "");
       const b = document.createElement("button"); b.dataset.path = p.path; b.title = p.title;
       b.innerHTML = `<ha-icon icon="${p.icon}"></ha-icon><span>${p.title}</span>`;
       b.addEventListener("click", () => go(p.path, true)); nav.append(b);
     }
+    // fit: a page of one card gives it the height left under the tabs (the window's, less where the page starts and
+    // the page's bottom margin), again when the window changes or the page comes up
+    const fit = () => {
+      for (const sec of Object.values(pages)) {
+        if (sec.dataset.fit !== "one" || !sec.classList.contains("on")) continue;
+        const H = document.documentElement.clientHeight, top = sec.getBoundingClientRect().top + scrollY;
+        const set = (h) => sec.style.setProperty("--card-fill", `${Math.max(240, Math.floor(h))}px`);
+        set(H - top - (parseFloat(getComputedStyle(document.body).paddingBottom) || 0));
+        const over = document.documentElement.scrollHeight - H; // whatever else the page keeps under it
+        if (over > 0) set(H - top - (parseFloat(getComputedStyle(document.body).paddingBottom) || 0) - over);
+      }
+    };
+    addEventListener("resize", fit);
+    new MutationObserver(fit).observe(main, { subtree: true, attributes: true, attributeFilter: ["class"] }); // a page coming up
     // Home Assistant's own interface, full: a tab after Weather, before Surprises, only with its plugin in and on her shell
     // (the user, 2026-12-05: not beside her voice on her card)
     const shellNow = () => { try { return window.parent !== window ? window.parent.__ninaShell : null; } catch { return null; } };

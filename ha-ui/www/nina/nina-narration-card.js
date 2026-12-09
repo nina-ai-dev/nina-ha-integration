@@ -90,7 +90,7 @@ class NinaNarrationCard extends Base {
     this.root.querySelector(".head").insertAdjacentHTML("beforeend", `<button class="switch" hidden title="narration on or off" aria-label="narration on or off"></button>`);
     el.innerHTML = `<div class="note off" hidden></div><ol></ol>
       <div class="empty">Nothing yet: when a rule of the home fires, I tell it here.</div><div class="note foot"></div>`;
-    this.root.querySelector("ol").style.maxHeight = this.c.expanded ? "62vh" : this.c.height;
+    this.root.querySelector("ol").style.maxHeight = this.c.expanded ? "62vh" : `var(--list-height, ${this.c.height})`; // none on Home: its page scrolls
     this.items = [];
     this.cmds = []; // her home's commands (commands: true)
     this.opened = new Set();

@@ -887,7 +887,7 @@ class NinaChatCard extends HTMLElement {
       <div class="head"><div class="icon"><ha-icon icon="${this.c.icon}"></ha-icon></div>
         <div><div class="title">${this.c.title || this.c.chat}</div><div class="sub">WhatsApp</div></div>
         <label class="sw"><input type="checkbox"><span class="swl">Nina answering</span></label></div>
-      <div class="msgs"><div class="empty">…</div></div></div></ha-card>`);
+      <div class="content"><div class="msgs"><div class="empty">…</div></div></div></div></ha-card>`);
     if (this.c.height) this.root.querySelector("ha-card").style.minHeight = this.c.height;
     if (!this.c.copy) this.root.querySelector("ha-card").addEventListener("click", () => this.open()); // a copying page stays as it is
     this.root.querySelector(".msgs").addEventListener("click", (e) => { const b = e.target.closest?.(".cp"); if (b) { e.stopPropagation(); this.copyOut(b); } });
@@ -935,8 +935,9 @@ class NinaChatCard extends HTMLElement {
       for (const ch of chats) for (const m of ch.messages || []) all.push({ ...m, group: ch.name || "a chat" });
       all.sort((a, b) => a.at - b.at);
       this.render(el, all.slice(-this.c.lines));
-      el.scrollTop = el.scrollHeight; // the end of the conversation in view
-      requestAnimationFrame(() => { el.scrollTop = el.scrollHeight; }); // again once laid out (a card drawn hidden has no height yet)
+      const sc = this.root.querySelector(".content"), end = () => { sc.scrollTop = sc.scrollHeight; }; // its content scrolls when its page gives it a height
+      end(); requestAnimationFrame(end); // again once laid out (a card drawn hidden has no height yet)
+      if (!this.ends) { this.ends = new ResizeObserver(end); this.ends.observe(sc); } // and when its page shows it, or the window changes
       return;
     }
     const chat = this.c.chat ? chats.find((c) => (c.name || "").toLowerCase() === this.c.chat.toLowerCase()) : chats[0];
