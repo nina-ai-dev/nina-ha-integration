@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Nina's kiosk
+Description=Nina's portrait while the Pi starts
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/nina-kiosk
+ScriptFile=/usr/share/plymouth/themes/nina-kiosk/nina-kiosk.script

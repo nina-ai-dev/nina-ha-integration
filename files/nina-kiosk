@@ -1,0 +1,43 @@
+#!/bin/bash
+# nina-kiosk: her screen on a Raspberry Pi: her panel in cog (WPE WebKit), started again whenever it ends (the user,
+# 2026-12-09: cog replaces Firefox on the Pi; her page awake on a Pi 4: 20% of a core and ~490 MB, Firefox's 34% and
+# ~1.5 GB). Only a launcher: labwc maximizes it (rc.xml), the screensaver is swayidle's (lib/nina-kiosk).
+#
+# Her panel: nina-core's, from the account (~/.config/nina/panel.url and panel.token: opened once with ?token=, then by
+# its cookie); without them, KIOSK_URL (/etc/nina-kiosk/config.env). While it does not answer, the starting page.
+set -u
+CONFIG=/etc/nina-kiosk/config.env
+NINA=${NINA_CONFIG_DIR:-$HOME/.config/nina}
+START_PAGE=/usr/local/share/nina-kiosk/starting.html
+COG=(cog -P wl --bg-color=black --webprocess-failure=exit --cookie-store=always)
+
+url() {
+	if [ -s "$NINA/panel.url" ] && [ -s "$NINA/panel.token" ]; then
+		echo "$(head -1 "$NINA/panel.url")/?token=$(head -1 "$NINA/panel.token")"
+	else
+		KIOSK_URL=
+		[ -f "$CONFIG" ] && . "$CONFIG"
+		echo "${KIOSK_URL:-http://127.0.0.1:8770/}"
+	fi
+}
+up() { # her panel answers (anything, a 401 too: it is there)
+	[ "$(curl -s -o /dev/null --max-time 3 -w '%{http_code}' "${1%%\?*}")" != 000 ]
+}
+
+while true; do
+	U=$(url)
+	if ! up "$U"; then
+		S=
+		if [ -f "$START_PAGE" ]; then
+			"${COG[@]}" "file://$START_PAGE" &
+			S=$!
+		fi
+		until up "$U"; do
+			sleep 2
+			U=$(url)
+		done
+		[ -n "$S" ] && { kill "$S"; wait "$S"; } 2>/dev/null
+	fi
+	"${COG[@]}" "$U"
+	sleep 2
+done

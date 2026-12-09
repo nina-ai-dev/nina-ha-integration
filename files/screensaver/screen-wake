@@ -1,0 +1,36 @@
+#!/bin/bash
+# screen-wake: her activity is the screen's too (2026-11-26: she said "I've opened your photos" to a black screen).
+# Follows her panel's events (the account's panel.url and panel.token; else KIOSK_URL's address); when she wakes,
+# takes a turn, speaks or opens a screen, the screen comes back (screen-on) and the screensaver starts again, so its
+# timers count from her activity. At most every 20 s.
+set -u
+NINA=${NINA_CONFIG_DIR:-$HOME/.config/nina}
+L=/usr/local/lib/nina-kiosk
+last=0
+nudge() {
+	local now
+	now=$(date +%s)
+	[ $((now - last)) -lt 20 ] && return
+	last=$now
+	"$L/screen-on"
+	setsid "$L/screensaver" >/dev/null 2>&1 </dev/null &
+}
+while true; do
+	H=()
+	if [ -s "$NINA/panel.url" ] && [ -s "$NINA/panel.token" ]; then
+		P=$(head -1 "$NINA/panel.url")
+		H=(-H "Authorization: Bearer $(head -1 "$NINA/panel.token")")
+	else
+		KIOSK_URL=
+		[ -f /etc/nina-kiosk/config.env ] && . /etc/nina-kiosk/config.env
+		P=$(echo "${KIOSK_URL:-http://127.0.0.1:8770/}" | sed -E 's#^(https?://[^/]+).*#\1#')
+	fi
+	curl -sN "${H[@]}" "$P/api/events" | while IFS= read -r line; do
+		case "$line" in
+		data:*'"ev":"attention"'*) [[ $line == *'"awake":true'* ]] && nudge ;;
+		data:*'"ev":"turn"'* | data:*'"ev":"first_audio"'* | data:*'"ev":"wake"'*) nudge ;;
+		data:*'"ev":"tool"'*) [[ $line == *'"name":"screen"'* ]] && nudge ;;
+		esac
+	done
+	sleep 5
+done

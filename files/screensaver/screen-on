@@ -1,0 +1,9 @@
+#!/bin/bash
+# screen-on: the screen back: swaylock's black layer lifted (SIGUSR1 unlocks; the session is not left locked) and
+# the backlight as it was.
+/usr/local/lib/nina-kiosk/backlight on
+if pkill -x -USR1 swaylock; then
+	sleep 0.2
+	pkill -x swaylock
+fi
+exit 0

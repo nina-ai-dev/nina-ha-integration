@@ -1,0 +1,20 @@
+# Nina's portrait (logo.png) on black, 70% of the screen's shorter side, in its middle; placed again when the
+# screen's size is known or changes.
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+logo = Image("logo.png");
+sprite = Sprite();
+placed = 0;
+fun place() {
+  w = Window.GetWidth();
+  h = Window.GetHeight();
+  if (w > 0 && h > 0 && w * 10000 + h != placed) {
+    side = Math.Int(Math.Min(w, h) * 0.7);
+    sprite.SetImage(logo.Scale(side, side));
+    sprite.SetX(Window.GetX() + (w - side) / 2);
+    sprite.SetY(Window.GetY() + (h - side) / 2);
+    placed = w * 10000 + h;
+  }
+}
+place();
+Plymouth.SetRefreshFunction(place);

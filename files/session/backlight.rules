@@ -1,0 +1,2 @@
+# nina-kiosk: the video group (the kiosk's user) sets a DSI panel's backlight (the screensaver's dim and off)
+SUBSYSTEM=="backlight", ACTION=="add|change", RUN+="/bin/sh -c 'chgrp video /sys/class/backlight/%k/brightness /sys/class/backlight/%k/bl_power; chmod g+w /sys/class/backlight/%k/brightness /sys/class/backlight/%k/bl_power'"

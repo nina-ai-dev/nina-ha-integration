@@ -1,0 +1,19 @@
+#!/bin/bash
+# backlight dim|off|on: a DSI panel's backlight (/sys/class/backlight, writable by the video group: the udev rule);
+# dim to IDLE_DIM_PERCENT, off, and back to where it was. A screen without one (HDMI): nothing.
+set -u
+IDLE_DIM_PERCENT=20
+[ -f /etc/nina-kiosk/config.env ] && . /etc/nina-kiosk/config.env
+D=
+for d in /sys/class/backlight/*; do [ -w "$d/brightness" ] && { D=$d; break; }; done
+[ -n "$D" ] || exit 0
+SAVED=${XDG_RUNTIME_DIR:-/tmp}/nina-kiosk.brightness
+save() { [ -f "$SAVED" ] || cat "$D/brightness" >"$SAVED"; }
+case "${1:-}" in
+dim) save; echo $(($(cat "$D/max_brightness") * IDLE_DIM_PERCENT / 100)) >"$D/brightness" ;;
+off) save; if [ -w "$D/bl_power" ]; then echo 4 >"$D/bl_power"; else echo 0 >"$D/brightness"; fi ;;
+on)
+	[ -w "$D/bl_power" ] && echo 0 >"$D/bl_power"
+	if [ -f "$SAVED" ]; then cat "$SAVED" >"$D/brightness"; rm -f "$SAVED"; fi ;;
+*) echo "usage: backlight dim|off|on" >&2; exit 2 ;;
+esac

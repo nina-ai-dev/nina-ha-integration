@@ -1,38 +1,57 @@
-# acasa — Nina adapted to a home or a role
+# nina-kiosk
 
-acasa takes Nina the persona ([nina-live](https://github.com/nina-ai-dev/nina-live)) and makes her live in one
-place: Home Assistant as her integration layer, her look and feel there, her machines' install and update,
-and each machine's configuration. nina-live knows nothing about any of this, so the persona can be embedded
-elsewhere; acasa is one adaptation (the home, and the office's `secretary` role).
+Nina's screen on a Raspberry Pi: her panel on a wall or a desk, and nothing else.
 
-| path | what |
+A Raspberry Pi OS Lite card becomes a kiosk: the Pi logs its user in on its own, starts a bare Wayland session
+(labwc), shows her panel in **cog** (WPE WebKit) and keeps it there. The screensaver dims the screen after 2 minutes
+and blacks it after 5; a touch, or her own activity, brings it back. Her portrait shows while the Pi starts.
+
+Nina herself is not here: she is the **nina-core** package
+([nina-live](https://github.com/nina-ai-dev/nina-live/tree/main/packaging/deb)), installed beside it in the same
+account. The kiosk opens her panel with the account's token (`~/.config/nina/panel.url`, `panel.token`). Her Google
+sign-in is done once, in a browser at her panel's address; the kiosk goes on with the keys it left.
+
+| | |
 |---|---|
-| `hass/` | Home Assistant as her tool (Go): the websocket feed into her world, REST service calls |
-| `ha-ui/` | her look and feel: themes, dashboards (`dashboards/`, per role `roles/ROLE/dashboards/`), her cards (`www/nina/`), the kiosk's files (`kiosk/`), applied by `go run ./cmd/ha-ui` |
-| `cmd/` | `ha-ui` (apply the look and feel), `ha-startup`, `ha-entries` (Home Assistant's start) |
-| `install/` | `sd-firstboot.sh` (a Pi's card), `machine.sh` (a new machine), `update.sh` (every update) |
-| `live/` | each machine's configs (`nina-HOST.yaml` her core, `HOST.yaml` her dialogue), systemd units, sound (PipeWire/Pulse echo cancelling), Tailscale, ha-mcp |
-| `homeassistant/` | Home Assistant's compose file; `copy-from.sh` moves a whole Home Assistant between machines |
+| `setup.sh` | the Pi as a kiosk: packages, tty1's autologin, labwc, the launcher, the screensaver, the splash |
+| `files/nina-kiosk` | the launcher: her panel in cog, the starting page while she starts, cog again whenever it ends |
+| `files/screensaver/` | swayidle's dim and black (`screensaver`, `screen-off`, `screen-on`, `backlight`); `screen-wake`: her activity brings the screen back |
+| `files/labwc/`, `files/session/` | the session: one maximized window, no decorations, no keys that close it; tty1's autologin |
+| `files/plymouth/`, `starting.html`, `logo.png` | her portrait while the Pi starts, then while she does |
 
-## Build and deploy
+## Install
 
-The persona builds in its own repo: `nina-live/scripts/persona-build.sh [--pull]` (nina-live, fsttm-live,
-Metis; nothing of Home Assistant: its `app` package is Nina as a library over backends). acasa's
-`cmd/nina` is Nina at home, the persona with Home Assistant behind every backend (`hass/`), built by
-`live/build.sh` into `bin/nina` against the nina-live checkout. acasa deploys it:
+On the Pi, as the user the kiosk runs as (with sudo):
 
-    ~/repo/acasa/install/update.sh [--kiosk] [--no-pull]   # pull, persona build, look and feel, restart her services
-    ~/repo/acasa/install/machine.sh                        # a new Pi (the `nina` skill's machine-install guide)
+```sh
+git clone https://github.com/nina-ai-dev/nina-kiosk && cd nina-kiosk
+cp config.env.example config.env   # optional: the screen's output and rotation, the screensaver's times
+./setup.sh
+sudo apt install ./nina-core_VERSION_arm64.deb   # Nina herself
+sudo reboot
+```
 
-## Skills
+Run `setup.sh` again after a `git pull`: it puts every file again. A Pi set up with the earlier kiosk
+(ha-pi-kiosk, Firefox) is moved over by it.
 
-The cookbook (installing and updating a machine, roles, dashboards, credentials, sound tuning) is the `nina`
-skill's guides, in nina-live `skills/nina/` since 2026-12-08: `nina-live/skills/link.sh` links it into
-`~/.claude/skills`.
+## Why cog
 
-## History
+Her page on a Raspberry Pi 4 (1024x600), each engine alone, 30 s asleep and 30 s awake (2026-12-09):
 
-The first prototype on the NUC (metis-agent's Python service with Gemma, a Chrome page, an xmonad kiosk:
-`run.sh`, `serve.py`, `domains/home/`, `web/`, `kiosk/`) was removed on 2026-11-27; it is in the git
-history before that date. Nina's single service (`acasa-nina`, since 2026-11-24) replaced it; `live/run.sh
-install` installs that service on a desktop. The office's first catalog workspace (`roles/secretary/catalog`, links into nina-live's), the two services before `acasa-nina` (`acasa-metis-home`, `acasa-nina-live`, fsttm-live's `sources.metis`) and `docs/DIALOG-METIS.md` (the NUC sidecar's design) were removed on 2026-11-27: her rules live in nina-live's catalog and, once merged, in nina-narratives. Research notes: `docs/`, `paper/` (it cites DIALOG-METIS.md at 24e301a).
+| | memory | CPU asleep | CPU awake | frames/s awake |
+|---|---|---|---|---|
+| WPE WebKit (cog) | 486 MB | 11% | 20% | 62 |
+| WebKitGTK | 548 MB | 15% | 48% | 60 |
+| Chromium | 1162 MB | 26% | 43% | 60 |
+| Firefox (the earlier kiosk) | 1528 MB | 14% | 34% | |
+
+CPU in % of one core; memory the processes' resident sum (shared pages counted in each).
+
+## Licence
+
+Apache License 2.0 (LICENSE). Nina's portrait (`files/logo.png`): Claudia by anabology (https://claudia.gallery),
+AI-generated, under that character's own terms.
+
+Until 2026-12-09 this repository was nina-ha-integration (Home Assistant's integration, now the
+[home assistant plugin](https://github.com/nina-ai-dev/nina-ha-plugin)); that history is at the tag
+`ha-integration-last`.

@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<!-- labwc on the kiosk (nina-kiosk): one window, maximized and undecorated (not fullscreen: the on-screen keyboard
+     stays above it), no window switcher, no keys that close or open anything. -->
+<labwc_config>
+  <core><gap>0</gap></core>
+  <windowSwitcher show="no"/>
+  <windowRules>
+    <windowRule identifier="*" serverDecoration="no">
+      <action name="Maximize"/>
+    </windowRule>
+  </windowRules>
+  <keyboard>
+    <keybind key="A-F4"/>
+    <keybind key="A-Tab"/>
+    <keybind key="W-Return"/>
+  </keyboard>
+</labwc_config>

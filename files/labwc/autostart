@@ -1,0 +1,12 @@
+#!/bin/sh
+# labwc's autostart (nina-kiosk): the screen's rotation, the on-screen keyboard, the screensaver, her activity waking
+# the screen, and her screen.
+DISPLAY_OUTPUT='' DISPLAY_ROTATION=normal SCREEN_WAKE=1
+[ -f /etc/nina-kiosk/config.env ] && . /etc/nina-kiosk/config.env
+if [ "$DISPLAY_ROTATION" != normal ] && [ -n "$DISPLAY_OUTPUT" ]; then
+	wlr-randr --output "$DISPLAY_OUTPUT" --transform "$DISPLAY_ROTATION" || true
+fi
+command -v squeekboard >/dev/null && squeekboard &
+/usr/local/lib/nina-kiosk/screensaver &
+[ "$SCREEN_WAKE" = 1 ] && /usr/local/lib/nina-kiosk/screen-wake &
+/usr/local/bin/nina-kiosk &

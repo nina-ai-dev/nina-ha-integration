@@ -1,0 +1,17 @@
+<!doctype html>
+<!-- starting.html (nina-kiosk): what the screen shows while her panel starts
+     (nina-core after a cold boot): her portrait at once instead of a black screen. nina-kiosk
+     opens it, waits for her panel, then opens it. Installed beside the logo in
+     /usr/local/share/nina-kiosk/. -->
+<html><head><meta charset="utf-8"><title>Nina is waking up</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; color: #b9a99b; font: 18px system-ui, sans-serif; cursor: none; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  img { width: 360px; height: 360px; border-radius: 50%; animation: glow 3.2s ease-in-out infinite; }
+  @keyframes glow { 50% { filter: brightness(1.18); } }
+  p { margin: 0; letter-spacing: .04em; }
+</style></head>
+<body>
+  <img src="logo.png" alt="">
+  <p id="t">Nina is waking up…</p>
+</body></html>

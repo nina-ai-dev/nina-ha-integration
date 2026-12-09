@@ -1,0 +1,6 @@
+#!/bin/bash
+# screen-off: the screen black: its backlight off (a DSI panel) and swaylock's black layer over everything (an HDMI
+# screen: switching the output off froze a Pi 4's display, 2026-11-24).
+/usr/local/lib/nina-kiosk/backlight off
+pkill -x swaylock
+swaylock --daemonize --color 000000
