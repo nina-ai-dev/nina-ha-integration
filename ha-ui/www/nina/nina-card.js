@@ -177,9 +177,12 @@ class NinaCard extends HTMLElement {
   .orb.hearing { box-shadow: 0 0 0 6px rgba(201, 111, 46, .35); box-shadow: 0 0 0 6px color-mix(in srgb, var(--nina-orb, #c96f2e) 35%, transparent); }
   .orb.speaking { animation: breathe 1.2s ease-in-out infinite; }
   @keyframes breathe { 50% { box-shadow: 0 0 0 10px rgba(201, 111, 46, .25); box-shadow: 0 0 0 10px color-mix(in srgb, var(--nina-orb, #c96f2e) 25%, transparent); } }
-  .who { flex: 1; }
+  .who { flex: 1; min-width: 0; }
   .name { font-size: 1.25em; font-weight: 500; color: var(--primary-text-color); }
-  .state { color: var(--secondary-text-color); font-size: .9em; }
+  .state { color: var(--secondary-text-color); font-size: .9em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* one line, a long note cut with … (its whole text its title) */
+  .state.cloud::after { content: ""; display: inline-block; width: 1.05em; height: .75em; margin-left: .4em; vertical-align: -.05em; opacity: .8;
+    background: currentColor; -webkit-mask: var(--nina-cloud) center / contain no-repeat; mask: var(--nina-cloud) center / contain no-repeat;
+    --nina-cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 3 24 18'%3E%3Cpath d='M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14a6 6 0 0 0 6 6h13a5 5 0 0 0 5-5c0-2.64-2.05-4.78-4.65-4.96Z'/%3E%3C/svg%3E"); }
   .toggles { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
   /* fallbacks: on her own screen (shell.html) there is no Home Assistant theme, and the buttons had no
      background at all: on or off could not be told (the user, 2026-11-26) */
@@ -1185,7 +1188,14 @@ class NinaCard extends HTMLElement {
     clearTimeout(this.qrTimer);
     this.qrTimer = setTimeout(() => { pop.hidden = true; }, 60000);
   }
-  state(t) { this.root.querySelector(".state").textContent = t; }
+  // state: her status line, one word; why (if any): a small cloud after it, why its title (her name listened for by Google)
+  state(t, why = "") {
+    const e = this.root.querySelector(".state");
+    e.textContent = t; e.classList.toggle("cloud", !!why);
+    if (why) { e.title = why; e.setAttribute("aria-label", `${t}, ${why}`); }
+    else if (t.length > 24) { e.title = t; e.removeAttribute("aria-label"); } // a long note, cut on a small screen: whole here
+    else { e.removeAttribute("title"); e.removeAttribute("aria-label"); }
+  }
   status(s) {
     const orb = this.root.querySelector(".orb");
     orb.className = "orb" + (s.awake ? "" : " asleep") + (s.hearing ? " hearing" : "") + (s.speaking ? " speaking" : "");
@@ -1207,8 +1217,9 @@ class NinaCard extends HTMLElement {
     // wake for half a second and sleep again; she had not heard her name)
     // asleep with the wake word off, the room's sound goes to Google's transcription to catch her name: said so (the
     // maintainer, 2026-12-05)
-    const sleeping = s.ears === "cloud" ? "asleep · listening for her name through Google" : "asleep";
-    this.state(!s.mind && !s.awake ? sleeping : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : sleeping);
+    // (the user, 2026-12-09: on the phone that was a long line): one word, and a small cloud after it, its words its title
+    const t = !s.mind && !s.awake ? "asleep" : s.speaking ? "speaking" : s.replying ? "thinking" : s.hearing && (s.awake || s.heeding) ? "listening" : s.awake ? "here" : "asleep";
+    this.state(t, t === "asleep" && s.ears === "cloud" ? "listening for her name through Google" : "");
     this.holdShown();
   }
   // a terminal waiting for her (her panel's turns): its state and hint say so, with its place, the hold music playing
