@@ -38,10 +38,9 @@
   .page { display: none; flex-direction: column; gap: 8px; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; } .page.on { display: flex; }
   /* her pages, three kinds (the user, 2026-12-09): home: many cards, collapsed: the page scrolls, no card does;
      many (settings, two cards or more): the page scrolls, a card may scroll its own part; one (a card opened as its
-     page): the page does not scroll, the card fills it and scrolls inside. Home's clock stays, its cards scroll under it */
+     page): the page does not scroll, the card fills it and scrolls inside. Home's clock scrolls with its cards */
   .page[data-fit="home"] { --list-height: none; }
   .page:not([data-fit="one"]) > * { flex: none; } /* a scrolling page's cards keep their height (one that clips its own would shrink to nothing) */
-  .page[data-fit="home"] > .clock { position: sticky; top: 0; z-index: 2; background: #14100e; }
   .page[data-fit="one"] { overflow: hidden; }
   .page[data-fit="one"] > * { flex: 1; min-height: 0; display: flex !important; flex-direction: column; }
   .row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
