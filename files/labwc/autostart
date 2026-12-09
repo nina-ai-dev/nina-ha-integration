@@ -6,6 +6,8 @@ DISPLAY_OUTPUT='' DISPLAY_ROTATION=normal SCREEN_WAKE=1
 if [ "$DISPLAY_ROTATION" != normal ] && [ -n "$DISPLAY_OUTPUT" ]; then
 	wlr-randr --output "$DISPLAY_OUTPUT" --transform "$DISPLAY_ROTATION" || true
 fi
+# a session started again (labwc ended): the last one's launcher and screen-wake outlive it, so they go first
+pkill -f '[/]usr/local/bin/nina-kiosk'; pkill -f '[/]usr/local/lib/nina-kiosk/screen-wake'; pkill -x cog
 command -v squeekboard >/dev/null && squeekboard &
 /usr/local/lib/nina-kiosk/screensaver &
 [ "$SCREEN_WAKE" = 1 ] && /usr/local/lib/nina-kiosk/screen-wake &

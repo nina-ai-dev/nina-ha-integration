@@ -7,6 +7,8 @@ set -u
 NINA=${NINA_CONFIG_DIR:-$HOME/.config/nina}
 L=/usr/local/lib/nina-kiosk
 last=0
+# ended (a session started again): its stream goes with it (a curl outlived it)
+trap 'pkill -P $$ 2>/dev/null; exit 0' TERM INT HUP
 nudge() {
 	local now
 	now=$(date +%s)
@@ -16,21 +18,27 @@ nudge() {
 	setsid "$L/screensaver" >/dev/null 2>&1 </dev/null &
 }
 while true; do
-	H=()
+	TOKEN=
 	if [ -s "$NINA/panel.url" ] && [ -s "$NINA/panel.token" ]; then
 		P=$(head -1 "$NINA/panel.url")
-		H=(-H "Authorization: Bearer $(head -1 "$NINA/panel.token")")
+		TOKEN=$NINA/panel.token
 	else
 		KIOSK_URL=
 		[ -f /etc/nina-kiosk/config.env ] && . /etc/nina-kiosk/config.env
 		P=$(echo "${KIOSK_URL:-http://127.0.0.1:8770/}" | sed -E 's#^(https?://[^/]+).*#\1#')
 	fi
-	curl -sN "${H[@]}" "$P/api/events" | while IFS= read -r line; do
+	# the token as a header file, never in curl's arguments (ps shows those to every account)
+	if [ -n "$TOKEN" ]; then
+		exec curl -sN -H @<(printf 'Authorization: Bearer %s\n' "$(head -1 "$TOKEN")") "$P/api/events"
+	else
+		exec curl -sN "$P/api/events"
+	fi | while IFS= read -r line; do
 		case "$line" in
 		data:*'"ev":"attention"'*) [[ $line == *'"awake":true'* ]] && nudge ;;
 		data:*'"ev":"turn"'* | data:*'"ev":"first_audio"'* | data:*'"ev":"wake"'*) nudge ;;
 		data:*'"ev":"tool"'*) [[ $line == *'"name":"screen"'* ]] && nudge ;;
 		esac
-	done
+	done &
+	wait $!
 	sleep 5
 done

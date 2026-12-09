@@ -13,11 +13,12 @@ COG=(cog -P wl --bg-color=black --webprocess-failure=exit --cookie-store=always)
 
 url() {
 	if [ -s "$NINA/panel.url" ] && [ -s "$NINA/panel.token" ]; then
-		echo "$(head -1 "$NINA/panel.url")/?token=$(head -1 "$NINA/panel.token")"
+		# her screen (her face and cards), not the panel's root (its plain operator page)
+		echo "$(head -1 "$NINA/panel.url")/nina/shell.html?token=$(head -1 "$NINA/panel.token")"
 	else
 		KIOSK_URL=
 		[ -f "$CONFIG" ] && . "$CONFIG"
-		echo "${KIOSK_URL:-http://127.0.0.1:8770/}"
+		echo "${KIOSK_URL:-http://127.0.0.1:8770/nina/shell.html}"
 	fi
 }
 up() { # her panel answers (anything, a 401 too: it is there)
