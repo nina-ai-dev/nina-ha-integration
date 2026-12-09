@@ -640,6 +640,14 @@ const Stage = window.__ninaStage ||= {
     this.onResize ||= () => this.place(this.rect(this.big));
     this.onFs ||= () => { if (!document.fullscreenElement && this.full && this.root) this.act("full"); }; // Esc: back to the card
     document.addEventListener("fullscreenchange", this.onFs);
+    // Escape closes it, as every card opened large (nina-expand.js; the user, 2026-12-10: only videos and photos did
+    // not): from the page's full screen back to its window first (the browser's own full screen ends on Escape itself:
+    // onFs). Keys typed into the video's own frame are YouTube's: a click on the page outside it gives them back.
+    this.onKey ||= (e) => {
+      if (e.key !== "Escape" || !this.el || document.fullscreenElement) return;
+      if (this.full) this.act("full"); else this.close();
+    };
+    document.addEventListener("keydown", this.onKey);
     addEventListener("resize", this.onResize);
   },
   video(body) {
@@ -747,6 +755,7 @@ const Stage = window.__ninaStage ||= {
     if (this.onMsg) window.removeEventListener("message", this.onMsg);
     removeEventListener("resize", this.onResize);
     document.removeEventListener("fullscreenchange", this.onFs);
+    document.removeEventListener("keydown", this.onKey);
     if (this.full) { this.full = false; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
     const el = this.el, what = this.what, pip = this.root?.querySelector(".pip"), card = this.docked(what);
     this.el = this.root = this.cmd = this.onMsg = this.pics = this.stopHello = null;
