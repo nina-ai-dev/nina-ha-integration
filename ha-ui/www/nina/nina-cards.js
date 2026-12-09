@@ -1468,9 +1468,11 @@ class NinaSetupCard extends NinaBase {
 }
 
 // ---- her task models: where her tasks (and her WhatsApp answers) think (2026-11-26; the user, 2026-12-05) ----
-// Remote or this machine, like her narration. Remote: the Gemini models of her config, each on or off and moved up or
-// down; the first on is tried first, a busy or silent one (45 s) hands over to the next (the de-escalation). This
-// machine: one Ollama model, by name (gpt-oss:20b). Saved with her settings (task_models).
+// Remote or this machine, like her narration. Remote: the Gemini models of her config and those her key's list names
+// (Refresh models: read from Google, none asked anything), each on or off and moved up or down; the first on is tried
+// first, a busy or silent one (20 s) rests and the next answers, and the first is tried again when its rest is over
+// (the maintainer, 2026-12-09). How much they think: low, medium, high (task_thinking). This machine: one Ollama model,
+// by name (gpt-oss:20b). Saved with her settings (task_models).
 class NinaModelsCard extends NinaBase {
   get css() {
     return `
@@ -1481,6 +1483,9 @@ class NinaModelsCard extends NinaBase {
       .where { display: flex; gap: 16px; align-items: center; margin: 2px 0 8px; font-size: .92em; }
       .where label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
       .lm { display: flex; gap: 8px; align-items: center; font-size: .9em; } .lm input { flex: 1; min-width: 0; }
+      .m .r { color: #f0b37a; font-size: .8em; } .m .u { color: #8fd18f; font-size: .8em; }
+      .think { display: flex; gap: 14px; align-items: center; margin: 8px 0 2px; font-size: .92em; }
+      .think label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
       [hidden] { display: none !important; }`;
   }
   setConfig(c) {
@@ -1491,13 +1496,29 @@ class NinaModelsCard extends NinaBase {
         <label><input type="radio" name="w" value="remote"> remote: Gemini</label>
         <label><input type="radio" name="w" value="local"> this machine (Ollama)</label></div>
       <div class="ml"></div>
+      <div class="think"><span class="note">thinking</span>
+        <label><input type="radio" name="t" value="low"> low</label>
+        <label><input type="radio" name="t" value="medium"> medium</label>
+        <label><input type="radio" name="t" value="high"> high</label></div>
       <div class="lm" hidden><span class="note">local model</span><input class="lmn" list="nina-local-models" placeholder="gpt-oss:20b" autocomplete="off" spellcheck="false"><datalist id="nina-local-models"></datalist></div>
-      <div class="row"><button class="save">Save</button><span class="note msg"></span></div>
-      <div class="note">Her tasks and her WhatsApp answers. Remote starts on the first Gemini model that is on; a busy or silent one (45 s) hands over to the next. This machine: its Ollama model, nothing leaves it.</div>`;
+      <div class="row"><button class="save">Save</button><button class="ghost refresh">Refresh models</button><span class="note msg"></span></div>
+      <div class="note">Her tasks and her WhatsApp answers. Remote starts on the first Gemini model that is on; a busy or silent one (20 s) rests and the next answers, and she tries the first again when its rest is over. Refresh models reads what your key may use (after adding credits, more appear); a model your plan's quota refuses just rests. Thinking: low answers fastest. This machine: its Ollama model, nothing leaves it.</div>`;
     const q = (x) => this.root.querySelector(x);
     this.root.querySelectorAll("input[name=w]").forEach((i) => i.addEventListener("change", () => { this.where = i.value; this.dirty = true; this.show(); }));
     q(".lmn").addEventListener("input", () => (this.dirty = true));
     q(".save").addEventListener("click", () => this.save());
+    q(".refresh").addEventListener("click", async () => {
+      const msg = q(".msg"); msg.textContent = "reading your key's models…";
+      const r = await api("/api/do", { action: "task_models_refresh", arg: "" }).catch((e) => ({ error: String(e) }));
+      msg.textContent = r?.error ? "not read: " + r.error : "models read: turn on the ones to try";
+      this.dirty = false; setTimeout(() => (msg.textContent = ""), 5000);
+    });
+    this.root.querySelectorAll("input[name=t]").forEach((i) => i.addEventListener("change", async () => {
+      const msg = q(".msg");
+      const r = await api("/api/do", { action: "task_thinking", arg: i.value }).catch((e) => ({ error: String(e) }));
+      msg.textContent = r?.error ? "not saved: " + r.error : "thinking: " + i.value;
+      setTimeout(() => (msg.textContent = ""), 3000);
+    }));
   }
   connectedCallback() {
     if (this.listening) return;
@@ -1526,6 +1547,8 @@ class NinaModelsCard extends NinaBase {
     if (this.dirty) return;
     const local = (id) => id.startsWith("ollama/");
     const active = tm.active || [], all = tm.all || [];
+    this.now = tm.now || ""; this.health = tm.health || {};
+    this.root.querySelectorAll("input[name=t]").forEach((i) => (i.checked = i.value === (tm.thinking || "low")));
     const remoteOn = active.filter((id) => !local(id)), remoteAll = all.filter((id) => !local(id));
     this.rows = [...remoteOn.map((id) => ({ id, on: true })), ...remoteAll.filter((id) => !remoteOn.includes(id)).map((id) => ({ id, on: false }))];
     const locals = [...new Set([...all, ...active].filter(local).map((id) => id.slice(7)))];
@@ -1552,6 +1575,12 @@ class NinaModelsCard extends NinaBase {
       const [prov, ...rest] = r.id.split("/");
       const n = document.createElement("span"); n.className = "n"; n.textContent = rest.join("/") + " ";
       const p = document.createElement("span"); p.className = "p"; p.textContent = prov; n.appendChild(p);
+      const h = this.health?.[r.id];
+      if (r.id === this.now) { const u = document.createElement("span"); u.className = "u"; u.textContent = " · in use"; n.appendChild(u); }
+      else if (h?.until) {
+        const mins = Math.max(1, Math.round((new Date(h.until) - Date.now()) / 60000));
+        const z = document.createElement("span"); z.className = "r"; z.textContent = ` · resting ${mins} min`; z.title = h.why || ""; n.appendChild(z);
+      }
       const up = document.createElement("button"); up.className = "ghost"; up.textContent = "↑"; up.disabled = i === 0;
       up.addEventListener("click", () => { [this.rows[i - 1], this.rows[i]] = [this.rows[i], this.rows[i - 1]]; this.dirty = true; this.list(); });
       const dn = document.createElement("button"); dn.className = "ghost"; dn.textContent = "↓"; dn.disabled = i === this.rows.length - 1;
