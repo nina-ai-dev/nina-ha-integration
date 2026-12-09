@@ -1702,11 +1702,12 @@ class NinaPluginsCard extends NinaBase {
       <h4>Marketplaces</h4><div class="mks"></div>
       <div class="add"><input class="from" placeholder="owner/repo, a git URL, or a path" autocomplete="off"><button class="ghost addmk">Add</button></div>
       <div class="note">Adding a marketplace means trusting its owner: its plugins' cards run on her screens.</div>
-      <div class="row"><button class="ghost refresh">Check again</button><button class="restart" style="display:none">Restart Nina</button><span class="note msg"></span></div>`;
+      <div class="row"><button class="ghost refresh">Check again</button><span class="note msg"></span></div>`;
     const q = (x) => this.root.querySelector(x);
     q(".addmk").addEventListener("click", () => { const v = q(".from").value.trim(); if (!v) return; q(".from").value = ""; this.act("plugin_market_add", v, "adding the marketplace…"); });
     q(".refresh").addEventListener("click", () => this.act("plugin_market_update", "", "checking the marketplaces…"));
-    q(".restart").addEventListener("click", () => this.act("plugin_restart", "", "restarting: back in a few seconds"));
+    // No Restart Nina (the user, 2026-12-09): her plugins are modules she loads and unloads herself; nothing left to
+    // start again by hand
     // the plugins she uses already (her deployment's, or installed: the settings event's plugins) show as in use
     const inUse = (st) => { this.used = new Set((st?.plugins || []).map((p) => p.name)); };
     api("/api/state").then((s) => { inUse(s.facts?.settings); this.take(s.facts?.settings?.market); }).catch(() => (q(".msg").textContent = "her panel is not reachable"));
@@ -1773,7 +1774,6 @@ class NinaPluginsCard extends NinaBase {
     if (!v) { this.root.querySelector(".list").innerHTML = '<div class="empty">no marketplace on her panel (an older Nina)</div>'; return; }
     this.v = v;
     const q = (x) => this.root.querySelector(x);
-    q(".restart").style.display = v.restart ? "" : "none";
     if (v.last) q(".msg").textContent = v.last;
     const list = q(".list"); list.replaceChildren();
     const has = new Set(v.has || []); // what this deployment has: a plugin needing more is not offered (installed ones stay)
