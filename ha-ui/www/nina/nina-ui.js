@@ -204,3 +204,22 @@ export class Base extends HTMLElement {
   set hass(h) { this._hass = h; }
   getCardSize() { return 4; }
 }
+
+// A press seen: a button shows the other colour for half a second, then its own again (the user, 2026-12-10: Save
+// and Read now, her settings' gear, gave no sign of the press). Her orange ones turn gray, every other one (gray,
+// glass, an icon) turns orange. A switch is not flashed: on or off is its sign (button.switch, mic and voice
+// [data-p], a day [aria-pressed]). Inline and !important, so a button in any card's shadow root or none takes it;
+// one listener for each page that loads this sheet (her shell, her settings' frame).
+export const PRESS_MS = 500;
+const ORANGE = "rgb(217, 119, 87)", GRAY = "rgb(112, 112, 112)";
+export function pressed(b) {
+  if (!b || b.disabled || b.classList.contains("switch") || b.hasAttribute("data-p") || b.hasAttribute("aria-pressed")) return;
+  clearTimeout(b.ninaPress);
+  if (!b.ninaPress) b.ninaWas = getComputedStyle(b).backgroundColor; // its own colour, not a flash's
+  b.style.setProperty("background-color", b.ninaWas === ORANGE ? GRAY : ORANGE, "important");
+  b.ninaPress = setTimeout(() => { b.style.removeProperty("background-color"); b.ninaPress = 0; }, PRESS_MS);
+}
+if (typeof document !== "undefined" && !window.ninaPressSeen) {
+  window.ninaPressSeen = true;
+  document.addEventListener("click", (e) => pressed(e.composedPath().find((el) => el instanceof HTMLButtonElement)), true);
+}
