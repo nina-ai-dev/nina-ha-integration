@@ -759,9 +759,12 @@ class NinaCard extends HTMLElement {
     if (s === "videos" || s === "photos" || s === "weather") this.stageOpen(s, e);
   }
   stageOpen(what, o) {
+    // shown again at her start (nina-presenter screenFrom): a video still until the person or she plays it; read once
+    const still = what === "videos" && !!hub.screen.stillOnce;
+    hub.screen.stillOnce = false;
     this.stageEnd(true);
     if (this.openGuest) this.guestMin();
-    const st = this.stg = { what, o, playing: true, muted: false, vol: 70, min: false, at: Date.now() };
+    const st = this.stg = { what, o, playing: !still, muted: false, vol: 70, min: false, at: Date.now() };
     const q = (x) => this.root.querySelector(x), body = q(".sbody");
     q(".stage .gicon").innerHTML = this.stageIcon();
     q(".stage .gtitle").textContent = o.title || ({ videos: "Videos", weather: "Weather" })[what] || "Photos";
@@ -785,7 +788,7 @@ class NinaCard extends HTMLElement {
       }).catch(() => (body.textContent = "the forecast could not be loaded"));
     } else if (what === "videos") {
       const v = this.c.videos || { playlist: "PLSh0S6uPqqgA" }; // her own playlist (the Claudia videos), as on her Home Assistant screen
-      const p = new URLSearchParams({ autoplay: 1, mute: 1, loop: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, enablejsapi: 1, origin: location.origin });
+      const p = new URLSearchParams({ autoplay: still ? 0 : 1, mute: 1, loop: 1, playsinline: 1, rel: 0, modestbranding: 1, controls: 0, enablejsapi: 1, origin: location.origin });
       let src;
       if (o.videos?.length) { p.set("playlist", o.videos.join(",")); src = `https://www.youtube-nocookie.com/embed/${o.videos[0]}?${p}`; }
       else if (o.playlist || v.playlist) { p.set("list", o.playlist || v.playlist); src = `https://www.youtube-nocookie.com/embed/videoseries?${p}`; }
@@ -799,7 +802,7 @@ class NinaCard extends HTMLElement {
       st.onMsg = (m) => {
         if (m.source !== fr.contentWindow) return;
         let d; try { d = JSON.parse(m.data); } catch { return; }
-        if (!ready) { ready = true; clearInterval(st.hello); this.stageVolume(); st.cmd("playVideo"); }
+        if (!ready) { ready = true; clearInterval(st.hello); this.stageVolume(); if (!still) st.cmd("playVideo"); }
         const i = d.info || {};
         if (i.playerState !== undefined) { st.playing = i.playerState === 1 || i.playerState === 3; this.stageMark(); this.stageAudio(); }
       };
