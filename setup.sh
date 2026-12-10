@@ -15,7 +15,7 @@ say() { echo "==> $*"; }
 [ "$(id -u)" -ne 0 ] || { echo "run it as the kiosk's user, not root" >&2; exit 1; }
 
 # its settings: config.env here; else the Pi's earlier ones (ha-pi-kiosk's, then its own); else the defaults
-DISPLAY_OUTPUT=HDMI-A-1 DISPLAY_ROTATION=normal KIOSK_URL='' IDLE_ENABLED=1 IDLE_DIM_SEC=120 IDLE_OFF_SEC=300
+DISPLAY_OUTPUT=HDMI-A-1 DISPLAY_ROTATION=normal KIOSK_URL='' IDLE_ENABLED=1 IDLE_DIM_SEC=120 IDLE_OFF_SEC=240
 IDLE_DIM_PERCENT=20 SCREEN_WAKE=1
 for c in /etc/ha-pi-kiosk/config.env /etc/nina-kiosk/config.env "$A/config.env"; do
 	if [ -f "$c" ]; then . "$c"; fi
