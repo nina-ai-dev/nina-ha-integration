@@ -1235,7 +1235,7 @@ class NinaSetupCard extends NinaBase {
         <div class="row acts"><button class="ghost open">Open the page ↗</button><button class="ghost again">Say it again</button></div>
         <div class="in secret"><div class="row"><input class="key" type="password" autocomplete="off" spellcheck="false" placeholder="paste the key here"><button class="give">Check and keep</button></div></div>
         <div class="in text"><div class="row"><input class="val" type="text" autocomplete="off" spellcheck="false"><button class="giveVal">Check and keep</button></div></div>
-        <div class="in services"><div class="svcs"></div><div class="row"><button class="saveSvcs">Keep this choice</button></div></div>
+        <div class="in services"><div class="svcs"></div></div>
         <div class="in client">
           <div class="row"><label>Client ID</label><input class="cid" autocomplete="off" spellcheck="false" placeholder="…apps.googleusercontent.com"></div>
           <div class="row"><label>Client secret</label><input class="csec" type="password" autocomplete="off" spellcheck="false"></div>
@@ -1269,11 +1269,6 @@ class NinaSetupCard extends NinaBase {
       if (!id || !sec) return;
       q(".csec").value = "";
       this.act("setup_value", JSON.stringify({ installed: { client_id: id, client_secret: sec } }));
-    });
-    q(".saveSvcs").addEventListener("click", () => {
-      const on = [...this.root.querySelectorAll(".svcs input:checked")].map((x) => x.value);
-      this.svcDirty = false;
-      this.act("setup_services", on.join(","));
     });
     q(".signin").addEventListener("click", async () => {
       if (this.settling()) return; // a tap meant for the step before (the Pixel, build 58: her sign-in started unasked)
@@ -1358,6 +1353,13 @@ class NinaSetupCard extends NinaBase {
     const a = this.v?.active; if (!a || a.done) return "";
     const it = (this.v.integrations || []).find((x) => x.id === a.integration);
     return it?.pages?.[a.step + d] || "";
+  }
+  // saveServices: the Google services ticked now, kept; the list is not drawn again from her state while it is sent
+  async saveServices() {
+    const on = [...this.root.querySelectorAll(".svcs input:checked")].map((x) => x.value);
+    this.svcDirty = (this.svcDirty || 0) + 1; // ticks in quick succession: drawn again once the last is kept
+    await this.act("setup_services", on.join(","));
+    this.svcDirty--;
   }
   settling() { return Date.now() < (this.settleUntil || 0); } // the step just changed: its Next and Sign in not yet
   async act(action, arg, wait) {
@@ -1457,7 +1459,7 @@ class NinaSetupCard extends NinaBase {
       for (const sv of v.google_services || []) {
         const lab = document.createElement("label"); lab.className = "g";
         const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = sv.id; cb.checked = !!sv.on; cb.disabled = !!sv.off;
-        cb.addEventListener("change", () => { this.svcDirty = true; setTimeout(() => (this.svcDirty = false), 30000); });
+        cb.addEventListener("change", () => this.saveServices()); // each tick kept at once: no button (the user, 2026-12-10)
         const t = document.createElement("span"); t.textContent = `${sv.title}: ${sv.off || sv.why}`;
         lab.append(cb, t); box.appendChild(lab);
       }
