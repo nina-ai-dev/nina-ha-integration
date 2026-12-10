@@ -1,0 +1,8 @@
+#!/bin/bash
+# screen-nudge: someone is here (the radar's -wake-cmd, screen-wake on her activity): the screen back (screen-on) and
+# the screensaver started again, so its timers count from now. Lifting swaylock alone leaves swayidle counting the
+# session idle: it re-arms only on input, and the screen would stay lit (nina-home, 2026-12-10).
+L=/usr/local/lib/nina-kiosk
+"$L/screen-on"
+setsid "$L/screensaver" >/dev/null 2>&1 </dev/null &
+exit 0

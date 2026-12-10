@@ -14,8 +14,7 @@ nudge() {
 	now=$(date +%s)
 	[ $((now - last)) -lt 20 ] && return
 	last=$now
-	"$L/screen-on"
-	setsid "$L/screensaver" >/dev/null 2>&1 </dev/null &
+	"$L/screen-nudge"
 }
 while true; do
 	TOKEN=

@@ -46,7 +46,7 @@ C
 
 say "the launcher, the screensaver, the starting page"
 sudo install -D -m 755 "$F/nina-kiosk" /usr/local/bin/nina-kiosk
-for s in screensaver screen-off screen-on backlight screen-wake; do
+for s in screensaver screen-off screen-on screen-nudge backlight screen-wake; do
 	sudo install -D -m 755 "$F/screensaver/$s" "/usr/local/lib/nina-kiosk/$s"
 done
 sudo install -D -m 644 "$F/starting.html" /usr/local/share/nina-kiosk/starting.html
