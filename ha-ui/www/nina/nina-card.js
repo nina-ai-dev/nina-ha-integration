@@ -441,7 +441,7 @@ class NinaCard extends HTMLElement {
     const shell = window.__ninaShell, alone = shell ? shell.faceStage : true;
     if (!alone) { this.guestDock(); return; } // beside her pages: nothing over her face, the glyphs kept (the user, 2026-12-09: the radio's went when she turned)
     const s = hub.screen.stg;
-    if (s) { hub.screen.stg = null; this.stageOpen(s.what, s.o || {}); if (s.min) this.stageMin(); }
+    if (s) { hub.screen.stg = null; this.stageOpen(s.what, s.o || {}, !!s.still); if (s.min) this.stageMin(); }
     else if (hub.screen.openGuest && hub.screen.guests[hub.screen.openGuest]) this.guestOpen(hub.screen.openGuest);
     this.guestDock();
   }
@@ -758,10 +758,9 @@ class NinaCard extends HTMLElement {
     }
     if (s === "videos" || s === "photos" || s === "weather") this.stageOpen(s, e);
   }
-  stageOpen(what, o) {
-    // shown again at her start (nina-presenter screenFrom): a video still until the person or she plays it; read once
-    const still = what === "videos" && !!hub.screen.stillOnce;
-    hub.screen.stillOnce = false;
+  // still: shown again at her start (nina-presenter screenFrom): a video still until the person or she plays it
+  stageOpen(what, o, still = false) {
+    still = still && what === "videos";
     this.stageEnd(true);
     if (this.openGuest) this.guestMin();
     const st = this.stg = { what, o, playing: !still, muted: false, vol: 70, min: false, at: Date.now() };

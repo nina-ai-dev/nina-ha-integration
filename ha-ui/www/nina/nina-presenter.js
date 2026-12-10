@@ -126,10 +126,11 @@ export const hub = window.__ninaHub || (window.__ninaHub = {
     if (!sc || this.screenRestored || s.stg || s.openGuest || Object.keys(s.guests || {}).length) return;
     this.screenRestored = true;
     if (!sc.at || Date.now() / 1000 - sc.at > 1800) return;
-    s.guests = sc.guests || {}; s.openGuest = sc.openGuest || null; s.stg = sc.stg || null;
-    // a video shown again after her start comes back still: nothing starts its sound by itself (the maintainer,
-    // 2026-12-10: her phone put YouTube on at each restart, and its sound sent her to sleep as another program)
-    s.stillOnce = !!s.stg;
+    // a stage shown again after her start comes back still: nothing plays until the person or she plays it (the
+    // maintainer, 2026-12-10: her phone put YouTube on at each restart, and its sound sent her to sleep as another
+    // program). The record says so itself, also while it is kept for later (beside her pages): not playing.
+    s.guests = sc.guests || {}; s.openGuest = sc.openGuest || null;
+    s.stg = sc.stg ? { ...sc.stg, playing: false, still: true } : null;
     this.cards.forEach((c) => c.c?.shared && c.restore?.());
   },
   // saveScreen: what her screen shows, told to her panel (/api/screen), half a second after the last change
