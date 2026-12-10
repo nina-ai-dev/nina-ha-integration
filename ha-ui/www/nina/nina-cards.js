@@ -1358,8 +1358,7 @@ class NinaSetupCard extends NinaBase {
   async saveServices() {
     const on = [...this.root.querySelectorAll(".svcs input:checked")].map((x) => x.value);
     this.svcDirty = (this.svcDirty || 0) + 1; // ticks in quick succession: drawn again once the last is kept
-    await this.act("setup_services", on.join(","));
-    this.svcDirty--;
+    try { await this.act("setup_services", on.join(",")); } finally { this.svcDirty--; } // a failed send: drawn again from her state
   }
   settling() { return Date.now() < (this.settleUntil || 0); } // the step just changed: its Next and Sign in not yet
   async act(action, arg, wait) {
