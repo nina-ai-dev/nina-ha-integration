@@ -203,6 +203,11 @@ class NinaBubbleCard extends NinaBase {
       <div class="row"><label>Comfortable at</label><input class="d" type="number" min="0.5" max="12" step="0.1" value="2"> m
         <button class="here save" title="she is comfortable at this distance: the point is kept">Save</button><button class="ghost reset" title="forget the distance points">Reset</button></div>
       <div class="note">Drag the bubble's edge, or − and +: her voice and the music carry to it. To calibrate, stand where you sit, size the bubble until she is comfortable there, then Save. The dashed ring is the echo canceller's limit.</div>`;
+    // the ripples run only while the plan is on screen: SVG's own animations tick every frame wherever the card is
+    // (on a page not shown, in a WebView behind the lock screen): a quarter of the Fire 7's core, 2026-12-11
+    const plan = el.querySelector("svg.plan");
+    plan.pauseAnimations();
+    new IntersectionObserver(([e]) => (e.isIntersecting ? plan.unpauseAnimations() : plan.pauseAnimations())).observe(plan);
     const q = (s) => this.root.querySelector(s);
     const svg = q(".plan");
     const say = (t) => { q(".msg").textContent = t; clearTimeout(this.tm); this.tm = setTimeout(() => (q(".msg").textContent = ""), 4000); };
