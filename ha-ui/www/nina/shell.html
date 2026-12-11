@@ -62,9 +62,23 @@
      seeing someone, lifts it. This HDMI screen cannot be powered off (it reconnects and the compositor lights it again) */
   #dark { position: fixed; inset: 0; z-index: 1000; background: #000; cursor: none; display: none; }
   #dark.on { display: block; }
+  /* her question before a held call (nina-live core/confirm.go: a share, a trash a provider asks the person to confirm):
+     on every screen, above her pages and the dark, until a person answers or it lapses (two minutes) */
+  #confirm { position: fixed; left: 50%; bottom: 12vh; transform: translateX(-50%); z-index: 1001; display: none;
+    width: min(92vw, 34rem); background: rgba(20,20,24,.96); color: #fff; border-radius: 18px; padding: 18px 20px;
+    font: 500 1.05rem/1.4 system-ui, sans-serif; box-shadow: 0 10px 40px rgba(0,0,0,.5); }
+  #confirm.on { display: block; }
+  #confirm .q { margin: 0 0 14px; overflow-wrap: anywhere; }
+  #confirm .row { display: flex; gap: 10px; }
+  #confirm button { flex: 1; font: 600 1.05rem system-ui, sans-serif; padding: 12px 0; border-radius: 12px; border: 0;
+    background: #3a3a44; color: #fff; cursor: pointer; }
+  #confirm button.yes { background: #2f7d4f; }
+  #confirm button.no { background: #8a3434; }
 </style></head>
 <body>
   <div id="dark"></div>
+  <div id="confirm" role="alertdialog" aria-live="assertive"><p class="q"></p><div class="row">
+    <button class="yes" data-c="yes">Yes</button><button class="no" data-c="no">No</button><button data-c="always">Always</button></div></div>
   <div id="nina"></div>
   <div id="side">
     <div id="wait"><div class="time" id="time"></div><div id="date"></div><div id="msg">The house is waking up…</div></div>
@@ -292,6 +306,27 @@
       if (e.ev === "ui" && (e.mode === "ha" || e.mode === "nina")) mode(e.mode);
       // dark and lit: the kiosk's own screen only (this machine's browser), never a phone's or another's
       if (e.ev === "ui" && (e.mode === "dark" || e.mode === "lit") && KIOSK) e.mode === "dark" ? dark() : lit();
+      if (e.ev === "confirm") confirmCards(e.cards || []);
+    });
+    // her questions before a held call: the newest open one shown, a tap is the person's answer (panel confirm_answer)
+    const cf = document.getElementById("confirm");
+    let cfCard = "";
+    function confirmCards(cards) {
+      const c = cards[cards.length - 1];
+      cfCard = c ? c.id : "";
+      if (!c) { cf.classList.remove("on"); return; }
+      const what = (c.premises || []).find((p) => p.startsWith("may I ")) || "May I go on?";
+      cf.querySelector(".q").textContent = what.charAt(0).toUpperCase() + what.slice(1) + "?";
+      cf.classList.add("on");
+      lit(); // a question is for a person to see
+    }
+    cf.addEventListener("click", (ev) => {
+      const choice = ev.target?.dataset?.c;
+      if (!choice || !cfCard) return;
+      const card = cfCard;
+      cf.classList.remove("on");
+      fetch(`${location.origin}/api/do`, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm_answer", arg: JSON.stringify({ card, choice }) }) }).catch(() => {});
     });
     document.getElementById("dark").addEventListener("click", () => lit()); // a tap lights it
     function dark() { document.getElementById("dark").classList.add("on"); }
