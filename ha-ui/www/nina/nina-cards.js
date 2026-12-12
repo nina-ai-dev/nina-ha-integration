@@ -1724,27 +1724,28 @@ customElements.define("nina-backups-card", NinaBackupsCard);
 // (built-in ones come with the app), and Restart once something changed (installed plugins load at her start).
 // All through her panel (plugin_… actions); the state comes in the settings event's market.
 //
-// The plugins as a tree (the user, 2026-12-12: listed in bulk they were hard to find): each one's category is
-// branch[/group] (nina-live market/category.go); one without a known branch is under Other.
-const PLUGIN_BRANCHES = [["persons", "Persons", "who stands in for her"], ["skills", "Skills", "what she knows to do"],
-  ["services", "Services", "what she reaches outside"], ["management", "Management", "the devices and machines she runs"], ["other", "Other", "no category given"]];
-// -> [{ key, title, line, plugins, groups: [{ key, title, plugins }] }]: the branches with something in them, in order; a
-// group's title "" is the branch's own. [] when no plugin has a category (an older Nina or listing): a plain list then
-function pluginTree(plugins) {
-  const known = new Set(PLUGIN_BRANCHES.map(([k]) => k)), tree = new Map();
-  if (!plugins.some((p) => p.category)) return [];
-  for (const p of plugins) {
-    const [b, g = ""] = String(p.category || "").split("/"), branch = known.has(b) ? b : "other", group = branch === "other" ? "" : g;
-    if (!tree.has(branch)) tree.set(branch, new Map());
-    const groups = tree.get(branch);
-    if (!groups.has(group)) groups.set(group, []);
-    groups.get(group).push(p);
-  }
-  return PLUGIN_BRANCHES.filter(([k]) => tree.has(k)).map(([key, title, line]) => {
-    const groups = [...tree.get(key)].sort(([a], [b]) => a.localeCompare(b))
-      .map(([k, ps]) => ({ key: k, title: k && k[0].toUpperCase() + k.slice(1).replaceAll("-", " "), plugins: ps }));
-    return { key, title, line, groups, plugins: groups.flatMap((x) => x.plugins) };
-  });
+// The plugins as a tree (the user, 2026-12-12: listed in bulk they were hard to find): which categories there are is the
+// marketplaces' word (the market's categories: [{ name, title, description, groups }]), which is a plugin's its own (its
+// category, branch[/group]); one without, or of a branch not listed, is under Other.
+// -> [{ key, title, line, plugins, groups: [{ key, title, plugins }] }]: the branches with something in them, in the
+// marketplaces' order; a group's title "" is the branch's own. [] without categories (an older Nina or listing): a plain list
+function pluginTree(plugins, categories) {
+  if (!categories?.length) return [];
+  const left = new Set(plugins), titled = (name) => name && name[0].toUpperCase() + name.slice(1).replaceAll("-", " ");
+  const tree = categories.map((c) => {
+    const by = new Map([["", []], ...(c.groups || []).map((g) => [g.name, []])]), titles = new Map((c.groups || []).map((g) => [g.name, g.title]));
+    for (const p of plugins) {
+      const [b, g = ""] = String(p.category || "").split("/");
+      if (b !== c.name) continue;
+      left.delete(p);
+      if (!by.has(g)) by.set(g, []); // a group not listed: after the listed ones, by its name
+      by.get(g).push(p);
+    }
+    const groups = [...by].filter(([, ps]) => ps.length).map(([key, ps]) => ({ key, title: titles.get(key) || titled(key), plugins: ps }));
+    return { key: c.name, title: c.title || titled(c.name), line: c.description || "", groups, plugins: groups.flatMap((g) => g.plugins) };
+  }).filter((b) => b.plugins.length);
+  if (left.size) tree.push({ key: "", title: "Other", line: "no category given", groups: [{ key: "", title: "", plugins: [...left] }], plugins: [...left] });
+  return tree;
 }
 // a closed branch's count, and what in it waits for the person: "2 of 5 in use · 1 update · 1 not running"
 function pluginTally(plugins, installed, used) {
@@ -1897,7 +1898,7 @@ class NinaPluginsCard extends NinaBase {
       return row;
     };
     // the branches closed at first; one the person opened stays open over every redraw (an install, a state told)
-    const tree = pluginTree(offered); this.opened ||= new Set();
+    const tree = pluginTree(offered, v.categories); this.opened ||= new Set();
     if (!tree.length) list.append(...offered.map(rowOf));
     for (const b of tree) {
       const box = document.createElement("details"); box.className = "br"; box.dataset.branch = b.key; box.open = this.opened.has(b.key);

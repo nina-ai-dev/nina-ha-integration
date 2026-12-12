@@ -4,24 +4,31 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const src = readFileSync(new URL("../www/nina/nina-cards.js", import.meta.url), "utf8");
-const part = src.slice(src.indexOf("const PLUGIN_BRANCHES ="), src.indexOf("//   type: custom:nina-plugins-card"));
+const part = src.slice(src.indexOf("function pluginTree("), src.indexOf("//   type: custom:nina-plugins-card"));
 const { pluginTree, pluginTally } = new Function(`${part}; return { pluginTree, pluginTally };`)();
 const P = (name, category, over) => ({ name, category, ...over });
-const shape = (ps) => pluginTree(ps).map((b) => [b.key, b.groups.map((g) => [g.title, g.plugins.map((p) => p.name)])]);
+const CATS = [{ name: "persons", title: "Persons", description: "who stands in" }, { name: "skills", title: "Skills", groups: [{ name: "home", title: "Home" }] },
+  { name: "services", title: "Services", groups: [{ name: "google", title: "Google" }, { name: "information", title: "Information" }] }, { name: "empty", title: "Empty" }];
+const shape = (ps, cats = CATS) => pluginTree(ps, cats).map((b) => [b.title, b.groups.map((g) => [g.title, g.plugins.map((p) => p.name)])]);
 
-test("the branches in their order, whatever the listing's; the groups by name", () => {
-  assert.deepEqual(shape([P("tuya", "management/devices"), P("host", "management/her-machines"), P("travel", "services/information"),
-    P("google-services", "services/google"), P("household", "skills/home"), P("persona-elio", "persons")]), [
-    ["persons", [["", ["persona-elio"]]]], ["skills", [["Home", ["household"]]]],
-    ["services", [["Google", ["google-services"]], ["Information", ["travel"]]]],
-    ["management", [["Devices", ["tuya"]], ["Her machines", ["host"]]]]]);
+test("the marketplaces' categories in their order, with their titles; one with no plugin is not shown", () => {
+  assert.deepEqual(shape([P("travel", "services/information"), P("google-services", "services/google"), P("household", "skills/home"), P("persona-elio", "persons")]),
+    [["Persons", [["", ["persona-elio"]]]], ["Skills", [["Home", ["household"]]]], ["Services", [["Google", ["google-services"]], ["Information", ["travel"]]]]]);
 });
 
-test("no category or an unknown branch: under Other, never lost", () => {
-  assert.deepEqual(shape([P("a", "games/chess"), P("b", ""), P("c", "skills")]), [["skills", [["", ["c"]]]], ["other", [["", ["a", "b"]]]]]);
+test("nothing is enumerated here: another marketplace's category is a branch like any", () => {
+  assert.deepEqual(shape([P("chess", "games/board")], [{ name: "games" }]), [["Games", [["Board", ["chess"]]]]]);
 });
 
-test("no plugin has a category (an older Nina): no tree", () => assert.deepEqual(pluginTree([P("a"), P("b", "")]), []));
+test("a group not listed: by its name, after the listed; a branch not listed or no tag: under Other, never lost", () => {
+  assert.deepEqual(shape([P("g", "skills/her-garden"), P("h", "skills/home"), P("a", "games/chess"), P("b", "")]),
+    [["Skills", [["Home", ["h"]], ["Her garden", ["g"]]]], ["Other", [["", ["a", "b"]]]]]);
+});
+
+test("no categories (an older Nina or listing): no tree", () => {
+  assert.deepEqual(pluginTree([P("a", "skills/home")], undefined), []);
+  assert.deepEqual(pluginTree([P("a")], []), []);
+});
 
 test("a closed branch says how many are in use, what has an update and what is not running", () => {
   const ps = [P("a", "", { installed: true, version: "2" }), P("b", "", { installed: true }), P("c", "", { installed: true }), P("d"), P("e"), P("f", "", { builtin: true })];
