@@ -1723,6 +1723,39 @@ customElements.define("nina-backups-card", NinaBackupsCard);
 // (built-in ones come with the app), and Restart once something changed (installed plugins load at her start).
 // All through her panel (plugin_… actions); the state comes in the settings event's market.
 //
+// The plugins as a tree (the user, 2026-12-12: listed in bulk they were hard to find): each one's category is
+// branch[/group] (nina-live market/category.go); one without a known branch is under Other.
+const PLUGIN_BRANCHES = [["persons", "Persons", "who stands in for her"], ["skills", "Skills", "what she knows to do"],
+  ["services", "Services", "what she reaches outside"], ["management", "Management", "the devices and machines she runs"], ["other", "Other", "no category given"]];
+// -> [{ key, title, line, plugins, groups: [{ key, title, plugins }] }]: the branches with something in them, in order; a
+// group's title "" is the branch's own. [] when no plugin has a category (an older Nina or listing): a plain list then
+function pluginTree(plugins) {
+  const known = new Set(PLUGIN_BRANCHES.map(([k]) => k)), tree = new Map();
+  if (!plugins.some((p) => p.category)) return [];
+  for (const p of plugins) {
+    const [b, g = ""] = String(p.category || "").split("/"), branch = known.has(b) ? b : "other", group = branch === "other" ? "" : g;
+    if (!tree.has(branch)) tree.set(branch, new Map());
+    const groups = tree.get(branch);
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(p);
+  }
+  return PLUGIN_BRANCHES.filter(([k]) => tree.has(k)).map(([key, title, line]) => {
+    const groups = [...tree.get(key)].sort(([a], [b]) => a.localeCompare(b))
+      .map(([k, ps]) => ({ key: k, title: k && k[0].toUpperCase() + k.slice(1).replaceAll("-", " "), plugins: ps }));
+    return { key, title, line, groups, plugins: groups.flatMap((x) => x.plugins) };
+  });
+}
+// a closed branch's count, and what in it waits for the person: "2 of 5 in use · 1 update · 1 not running"
+function pluginTally(plugins, installed, used) {
+  let on = 0, updates = 0, down = 0;
+  for (const p of plugins) {
+    const i = p.installed ? installed.get(p.name) : null;
+    if (p.installed ? !i?.off : p.builtin || used?.has(p.name)) on++;
+    if (i && !p.builtin && p.version && i.version && p.version !== i.version) updates++;
+    if (i && !i.off && i.error && i.state !== "ready") down++;
+  }
+  return `${on} of ${plugins.length} in use` + (updates ? ` · ${updates} update${updates > 1 ? "s" : ""}` : "") + (down ? ` · ${down} not running` : "");
+}
 //   type: custom:nina-plugins-card
 class NinaPluginsCard extends NinaBase {
   setConfig(c) {
@@ -1734,6 +1767,10 @@ class NinaPluginsCard extends NinaBase {
       .pl .what { flex: 1 1 100%; min-width: 0; } .pl .what div { font-size: .85em; color: rgba(255,255,255,.78); }
       /* its name and state, its description, then its buttons on a line of their own (the user, 2026-12-05: the
          buttons beside it squeezed the description into a narrow column, the card three screens tall) */
+      .br { border-bottom: 1px solid rgba(255,255,255,.1); } .br > summary { display: flex; align-items: center; gap: 10px; padding: 12px 0; cursor: pointer; list-style: none; }
+      .br > summary::-webkit-details-marker { display: none; } .br > summary::before { content: "▸"; width: 1em; opacity: .7; } .br[open] > summary::before { content: "▾"; }
+      .br > summary .n { flex: 1; min-width: 0; } .br > summary .n div { font-size: .85em; color: rgba(255,255,255,.65); }
+      .br > summary .tally { font-size: .85em; color: rgba(255,255,255,.78); text-align: right; } .br .in { padding: 0 0 8px 1.6em; } .br .pl:last-child { border-bottom: 0; }
       .pl button { padding: 6px 14px; } .pl { flex-wrap: wrap; } .add { display: flex; gap: 8px; margin-top: 10px; } .add input { flex: 1; min-width: 0; }
       h4 { margin: 12px 0 4px; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }
       .set { padding: 8px 0 10px; border-bottom: 1px solid rgba(255,255,255,.1); } .set > b { display: block; margin-bottom: 6px; }
@@ -1822,7 +1859,8 @@ class NinaPluginsCard extends NinaBase {
     const list = q(".list"); list.replaceChildren();
     const has = new Set(v.has || []); // what this deployment has: a plugin needing more is not offered (installed ones stay)
     const byName = new Map((v.installed || []).map((i) => [i.name, i]));
-    for (const p of (v.available || []).filter((p) => p.installed || !(p.needs || []).some((n) => !has.has(n)))) {
+    const offered = (v.available || []).filter((p) => p.installed || !(p.needs || []).some((n) => !has.has(n)));
+    const rowOf = (p) => {
       const row = document.createElement("div"); row.className = "pl";
       const what = document.createElement("div"); what.className = "what";
       const b = document.createElement("b"); b.textContent = p.name;
@@ -1855,7 +1893,23 @@ class NinaPluginsCard extends NinaBase {
         btn.addEventListener("click", () => p.installed ? this.act("plugin_uninstall", p.name, `uninstalling ${p.name}…`) : this.act("plugin_install", id, `installing ${p.name}…`));
         row.append(btn);
       }
-      list.append(row);
+      return row;
+    };
+    // the branches closed at first; one the person opened stays open over every redraw (an install, a state told)
+    const tree = pluginTree(offered); this.opened ||= new Set();
+    if (!tree.length) list.append(...offered.map(rowOf));
+    for (const b of tree) {
+      const box = document.createElement("details"); box.className = "br"; box.dataset.branch = b.key; box.open = this.opened.has(b.key);
+      const sum = document.createElement("summary"), n = document.createElement("div"), t = document.createElement("b"), line = document.createElement("div"), tally = document.createElement("span");
+      n.className = "n"; t.textContent = b.title; line.textContent = b.line; n.append(t, line);
+      tally.className = "tally"; tally.textContent = pluginTally(b.plugins, byName, this.used); sum.append(n, tally);
+      sum.addEventListener("click", () => { if (box.open) this.opened.delete(b.key); else this.opened.add(b.key); }); // before it turns (Enter and Space click too)
+      const inner = document.createElement("div"); inner.className = "in";
+      for (const g of b.groups) {
+        if (g.title) { const h = document.createElement("h4"); h.textContent = g.title; inner.append(h); }
+        inner.append(...g.plugins.map(rowOf));
+      }
+      box.append(sum, inner); list.append(box);
     }
     if (!(v.available || []).length) list.innerHTML = '<div class="empty">no plugins listed yet: Check again</div>';
     // a plugin's settings are its own card on her settings page (added with it), not here: this card lists and installs
