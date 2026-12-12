@@ -3,7 +3,7 @@
 # screen has none), black after IDLE_OFF_SEC (swaylock's black layer: a touch lifts it and does nothing else); any
 # input brings it back. screen-wake restarts it when she is active, so its timers count from her activity too.
 set -u
-IDLE_ENABLED=1 IDLE_DIM_SEC=120 IDLE_OFF_SEC=300
+IDLE_ENABLED=1 IDLE_DIM_SEC=120 IDLE_OFF_SEC=240
 [ -f /etc/nina-kiosk/config.env ] && . /etc/nina-kiosk/config.env
 [ "$IDLE_ENABLED" = 1 ] || exit 0
 L=/usr/local/lib/nina-kiosk
