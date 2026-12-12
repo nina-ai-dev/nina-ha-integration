@@ -1853,7 +1853,9 @@ class NinaPluginsCard extends NinaBase {
         const mini = (label, action, wait) => { const x = document.createElement("button"); x.className = "ghost"; x.textContent = label;
           x.addEventListener("click", () => this.act(action, p.name, wait)); row.append(x); };
         if (inst.off) mini("On", "plugin_enable", `turning ${p.name} on…`);
-        else if (inst.state) { mini("Off", "plugin_disable", `turning ${p.name} off…`); mini("Restart", "plugin_restart", `restarting ${p.name}…`); }
+        // Off for every installed plugin, with a process or without one: a plugin that only binds her to a place
+        // (household, office-worker) had no Off, and Off is how the person chooses between two of them (2026-12-12)
+        else { mini("Off", "plugin_disable", `turning ${p.name} off…`); if (inst.state) mini("Restart", "plugin_restart", `restarting ${p.name}…`); }
         if (p.version && inst.version && p.version !== inst.version) mini(`Upgrade to ${p.version}`, "plugin_upgrade", `upgrading ${p.name}…`);
         if (inst.previous) mini(`Roll back to ${inst.previous}`, "plugin_rollback", `rolling ${p.name} back…`);
       } else { row.append(what); configure(); }

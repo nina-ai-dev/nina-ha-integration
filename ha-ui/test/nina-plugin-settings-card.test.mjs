@@ -55,3 +55,10 @@ test("the Plugins card says her panel's premises choice above the list, and noth
   assert.match(body, /<div class="note prem" hidden><\/div><h4>Available<\/h4>/);
   assert.match(body, /prem\.hidden = !v\.premises; prem\.textContent = v\.premises \|\| "";/);
 });
+
+test("an installed plugin without a process has Off too (the way to choose between two that bind her); Restart only with one", () => {
+  const body = cards.slice(cards.indexOf("class NinaPluginsCard"), cards.indexOf("class NinaPluginSettingsCard"));
+  assert.match(body, /if \(inst\.off\) mini\("On", "plugin_enable"/);
+  assert.match(body, /else \{ mini\("Off", "plugin_disable", [^;]*; if \(inst\.state\) mini\("Restart", "plugin_restart"/);
+  assert.doesNotMatch(body, /else if \(inst\.state\) \{ mini\("Off"/);
+});
