@@ -42,6 +42,8 @@
   .page[data-fit="home"] { --list-height: none; }
   .page:not([data-fit="one"]) > * { flex: none; } /* a scrolling page's cards keep their height (one that clips its own would shrink to nothing) */
   .page[data-fit="one"] { overflow: hidden; }
+  /* a plugin's settings card its Configure button jumped to: outlined for a moment, so it is seen which one */
+  .page [data-plugin] { scroll-margin-top: 6px; } .page .configure { outline: 2px solid rgba(232,122,84,.95); outline-offset: -2px; border-radius: 14px; }
   .page[data-fit="one"] > * { flex: 1; min-height: 0; display: flex !important; flex-direction: column; }
   .row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
   .clock h1 { font-size: 3.2em; font-weight: 300; margin: 0; line-height: 1; } .clock div { color: #c9b8aa; }
@@ -131,7 +133,9 @@
         const c = p.cards || {};
         for (const m of c.modules || []) await import(new URL(m, new URL(p.web, location.href)).href).catch((e) => console.warn("plugin", p.name, m, e));
         home.cards.push(...(c.home || []).filter((x) => !mine(x)));
-        theirSettings.push(...(c.settings || [])); // its cards on her settings page (communication: her WhatsApp card)
+        // its cards on her settings page (communication: her WhatsApp card), each with the plugin's name: make tags
+        // them, and the Plugins card's Configure goes to the first (the user, 2026-12-12)
+        theirSettings.push(...(c.settings || []).map(([tag, conf]) => [tag, conf, p.name]));
         theirs.push(...(c.pages || []).filter((pg) => !herPages.includes(pg.path))); // her own pages, not a plugin's
         Object.assign(pluginTools, c.tools || {});
       }
@@ -153,7 +157,18 @@
     // the cards that draw their own (not her card base): their scene (or "scene/frame") behind them, rounded as the others (the user, 2026-12-05:
     // her narration on Home takes "What Nina did"'s scene; her narration's settings and Home Assistant's card had none)
     const BG = { "nina-narration-card": "habits", "nina-home-log-card": "habits", "nina-narration-settings-card": "music/2", "nina-home-control-card": "glow" };
-    const make = ([tag, conf]) => {
+    // a plugin's card (its name the third of the triple): data-plugin on it, and the id config-NAME on the plugin's
+    // first, the anchor its Configure button in the Plugins card jumps to (nina-cards.js configCard)
+    const anchored = new Set();
+    const make = (card) => {
+      const el = build(card), plugin = card[2];
+      if (plugin && /^[a-z0-9][a-z0-9-]{0,63}$/.test(plugin)) {
+        el.dataset.plugin = plugin;
+        if (!anchored.has(plugin)) { anchored.add(plugin); el.id = `config-${plugin}`; }
+      }
+      return el;
+    };
+    const build = ([tag, conf]) => {
       if (tag === "clock") {
         const d = document.createElement("div"); d.className = "clock";
         const tick = () => { const n = new Date();
@@ -244,6 +259,9 @@
       cur = path; curTapped = !!tapped; arm();
     }
     go(q.get("page") && pages[q.get("page")] ? q.get("page") : home);
+    // opened with a plugin's settings named (…#config-NAME): her settings page, at that plugin's card
+    const named = /^#config-[a-z0-9-]+$/.test(location.hash) && document.getElementById(location.hash.slice(1));
+    if (named && pages.settings?.contains(named)) { go("settings", true); requestAnimationFrame(() => named.scrollIntoView({ block: "start" })); }
     window.ninaGo = (path) => { if (pages[path]) go(path, true); }; // her shell's gear: this page's settings again, whatever tab was left open
     if (Array.isArray(told)) conf.tools = { ...(conf.tools || {}), ...pluginTools }; // each plugin's tools bring its pages up
     const viewOf = (e) => { const t = (conf.tools || {})[e.name]; if (!t) return null; return typeof t === "string" ? t : t[(e.args || {}).intent] || t["*"] || null; };

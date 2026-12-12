@@ -12,7 +12,7 @@ const cards = readFileSync(new URL("../www/nina/nina-cards.js", import.meta.url)
 
 test("her own Settings pages name no WhatsApp card: it comes with the communication plugin, as its own", () => {
   assert.doesNotMatch(side, /\["nina-whatsapp-card"/, "not on her settings page, nor on the one before plugins");
-  assert.match(side, /theirSettings\.push\(\.\.\.\(c\.settings \|\| \[\]\)\)/, "a plugin's settings cards gathered");
+  assert.match(side, /theirSettings\.push\(\.\.\.\(c\.settings \|\| \[\]\)\.map\(/, "a plugin's settings cards gathered (each with its plugin's name)");
   assert.match(side, /\.\.\.theirSettings, p\.cards\[p\.cards\.length - 1\]/, "and put on her Settings");
 });
 

@@ -1758,6 +1758,19 @@ function pluginTally(plugins, installed, used) {
   }
   return `${on} of ${plugins.length} in use` + (updates ? ` · ${updates} update${updates > 1 ? "s" : ""}` : "") + (down ? ` · ${down} not running` : "");
 }
+// A plugin's settings card on her Settings page carries the plugin's name (side.html: data-plugin on each of its
+// cards, the id config-NAME on its first), and the plugin's row in the list below offers Configure when the page has
+// one: a jump to that card on the same page, nothing more (the user, 2026-12-12). A plugin with no settings has no
+// card and so no button; so does a page without her Settings beside the list (Home Assistant's own dashboard).
+const configId = (name) => (/^[a-z0-9][a-z0-9-]{0,63}$/.test(name || "") ? `config-${name}` : "");
+function configCard(doc, name) { const id = configId(name); return (id && doc?.getElementById?.(id)) || null; }
+function goConfigure(doc, name) {
+  const el = configCard(doc, name);
+  if (!el) return false;
+  el.scrollIntoView({ behavior: "smooth", block: "start" });
+  el.classList.add("configure"); setTimeout(() => el.classList.remove("configure"), 1800); // which card it is, briefly
+  return true;
+}
 //   type: custom:nina-plugins-card
 class NinaPluginsCard extends NinaBase {
   setConfig(c) {
@@ -1818,6 +1831,13 @@ class NinaPluginsCard extends NinaBase {
       if (used) pill.className = "pill ruled";
       const d = document.createElement("div"); d.textContent = (p.description || "") + (p.version ? ` · ${p.version}` : "") + (p.marketplace ? ` · from ${p.marketplace}` : "");
       what.append(b, pill, d);
+      // Configure: its settings card on this page (configCard), first of its buttons; none: no button
+      const configure = () => {
+        if (!configCard(document, p.name)) return;
+        const x = document.createElement("button"); x.className = "ghost conf"; x.textContent = "Configure"; x.title = `${p.name}'s settings, further down this page`;
+        x.addEventListener("click", () => { if (!goConfigure(document, p.name)) q(".msg").textContent = `${p.name}'s settings are not on this page`; });
+        row.append(x);
+      };
       const inst = byName.get(p.name); // installed: its process and versions (nina-live plugin-lifecycle: supervisor, store)
       if (inst && p.installed && !p.builtin) {
         const st = inst.off ? "off" : inst.state || "";
@@ -1826,14 +1846,14 @@ class NinaPluginsCard extends NinaBase {
         id.textContent = (inst.identity || `${inst.name}@${inst.marketplace}`) + ` · ${inst.version || "?"}` + (inst.previous ? ` · was ${inst.previous}` : "");
         what.append(id);
         if (inst.error && st !== "ready") { const er = document.createElement("div"); er.textContent = inst.error; er.style.color = "#f3a39b"; what.append(er); }
+        row.append(what); configure();
         const mini = (label, action, wait) => { const x = document.createElement("button"); x.className = "ghost"; x.textContent = label;
           x.addEventListener("click", () => this.act(action, p.name, wait)); row.append(x); };
-        row.append(what);
         if (inst.off) mini("On", "plugin_enable", `turning ${p.name} on…`);
         else if (inst.state) { mini("Off", "plugin_disable", `turning ${p.name} off…`); mini("Restart", "plugin_restart", `restarting ${p.name}…`); }
         if (p.version && inst.version && p.version !== inst.version) mini(`Upgrade to ${p.version}`, "plugin_upgrade", `upgrading ${p.name}…`);
         if (inst.previous) mini(`Roll back to ${inst.previous}`, "plugin_rollback", `rolling ${p.name} back…`);
-      } else row.append(what);
+      } else { row.append(what); configure(); }
       if ((!p.builtin || p.upgradable) && !used) { // a builtin with a data part: its update installs here, uninstalled it is the app's own again
         const btn = document.createElement("button"); btn.className = p.installed ? "ghost" : "";
         btn.textContent = p.builtin ? (p.installed ? "Use the app's own" : "Update") : p.installed ? "Uninstall" : "Install";
@@ -1860,7 +1880,8 @@ class NinaPluginsCard extends NinaBase {
       box.append(sum, inner); list.append(box);
     }
     if (!(v.available || []).length) list.innerHTML = '<div class="empty">no plugins listed yet: Check again</div>';
-    // a plugin's settings are its own card on her settings page (added with it), not here: this card lists and installs
+    // a plugin's settings are its own card on her settings page (added with it), not here: this card lists and installs,
+    // and a plugin's Configure goes to that card
     const mks = q(".mks"); mks.replaceChildren();
     for (const mk of v.marketplaces || []) {
       const row = document.createElement("div"); row.className = "mk";
