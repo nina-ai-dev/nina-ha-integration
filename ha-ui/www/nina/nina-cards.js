@@ -1371,6 +1371,7 @@ class NinaSetupCard extends NinaBase {
     if (wait) m.textContent = wait;
     const r = await api("/api/do", { action, arg: arg || "" }).catch((e) => ({ error: String(e) }));
     m.textContent = r?.error ? r.error : "";
+    if (r?.error) m.scrollIntoView?.({ block: "nearest" }); // below the list: out of sight, a refused Sign in looked like nothing (the Fire 7, 2026-12-12)
     return r;
   }
   qr(e) {
