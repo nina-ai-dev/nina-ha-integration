@@ -49,3 +49,9 @@ test("the card is defined, never shows a secret's value, and saves through plugi
   assert.doesNotMatch(body, /f\.kind === "secret"[^;]*i\.value = f\./);
   assert.match(body, /this\.act\("plugin_config", JSON\.stringify\(\{ plugin: name, values: settingsValues\(card\.fields, typed\) \}\)/);
 });
+
+test("the Plugins card says her panel's premises choice above the list, and nothing when there is none", () => {
+  const body = cards.slice(cards.indexOf("class NinaPluginsCard"), cards.indexOf("class NinaPluginSettingsCard"));
+  assert.match(body, /<div class="note prem" hidden><\/div><h4>Available<\/h4>/);
+  assert.match(body, /prem\.hidden = !v\.premises; prem\.textContent = v\.premises \|\| "";/);
+});

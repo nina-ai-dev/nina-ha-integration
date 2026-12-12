@@ -1789,7 +1789,9 @@ class NinaPluginsCard extends NinaBase {
       .pl button { padding: 6px 14px; } .pl { flex-wrap: wrap; } .add { display: flex; gap: 8px; margin-top: 10px; } .add input { flex: 1; min-width: 0; }
       h4 { margin: 12px 0 4px; font-size: .8em; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); font-weight: 600; }`;
     const el = this.frame("explain", 2, "mdi:brain", "Plugins", "what she can do, and where it comes from");
-    el.innerHTML = `<h4>Available</h4><div class="list"><div class="empty">…</div></div>
+    // prem: several plugins bind her and none is chosen (her panel's market.premises, nina-live app/binding.go): who
+    // they are and how to choose, above the list while it holds (Nina Pocket, 2026-12-12: only her log said it)
+    el.innerHTML = `<div class="note prem" hidden></div><h4>Available</h4><div class="list"><div class="empty">…</div></div>
 
       <h4>Marketplaces</h4><div class="mks"></div>
       <div class="add"><input class="from" placeholder="owner/repo, a git URL, or a path" autocomplete="off"><button class="ghost addmk">Add</button></div>
@@ -1817,6 +1819,7 @@ class NinaPluginsCard extends NinaBase {
     this.v = v;
     const q = (x) => this.root.querySelector(x);
     if (v.last) q(".msg").textContent = v.last;
+    const prem = q(".prem"); prem.hidden = !v.premises; prem.textContent = v.premises || "";
     const list = q(".list"); list.replaceChildren();
     const has = new Set(v.has || []); // what this deployment has: a plugin needing more is not offered (installed ones stay)
     const byName = new Map((v.installed || []).map((i) => [i.name, i]));
