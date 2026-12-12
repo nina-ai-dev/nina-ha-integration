@@ -1896,6 +1896,82 @@ class NinaPluginsCard extends NinaBase {
     }
   }
 }
+// A plugin's settings that have no card of the plugin's own (nina-live app/pluginconfig.go: the fields its plugin.yaml
+// declares under config:, told in the settings event's market.settings). The kitchen's Mealie and Grocy addresses and
+// keys and the feeds' list had fields, a place in her files and nowhere on her screens to set them (found on Nina
+// Pocket, 2026-12-12): side.html gives every such plugin this card on her Settings page, tagged with its name like any
+// plugin's card, so its row in the Plugins card has Configure. A secret shows only as set or not and is typed only to
+// replace it; a form being edited is not redrawn under the fingers.
+//   type: custom:nina-plugin-settings-card     plugin: kitchen
+const pluginTitle = (name) => (name ? name[0].toUpperCase() + name.slice(1).replaceAll("-", " ") : "Plugin");
+// what Save sends: every plain field as typed (empty clears it), a secret only when one was typed
+function settingsValues(fields, typed) {
+  const values = {};
+  for (const f of fields || []) { const v = String(typed[f.key] ?? "").trim(); if (f.kind !== "secret" || v) values[f.key] = v; }
+  return values;
+}
+class NinaPluginSettingsCard extends NinaBase {
+  setConfig(c) {
+    this.c = c || {};
+    if (this.root) return;
+    this.css = `.set label { display: block; font-size: .85em; margin: 8px 0 2px; color: rgba(255,255,255,.85); }
+      .set label small { color: rgba(255,255,255,.55); margin-left: 6px; } .set input { width: 100%; box-sizing: border-box; }
+      .set .help { font-size: .8em; color: rgba(255,255,255,.6); margin-top: 2px; } .row { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }`;
+    const el = this.frame("explain", 2, "mdi:tune-variant", pluginTitle(this.c.plugin), "its settings, kept on this machine");
+    el.innerHTML = `<div class="set"><div class="empty">…</div></div><div class="row"></div><div class="note msg"></div>`;
+    api("/api/state").then((s) => this.take(s.facts?.settings?.market)).catch(() => (this.root.querySelector(".msg").textContent = "her panel is not reachable"));
+    stageStream(PANEL).addEventListener("ev", (m) => { const e = JSON.parse(m.data); if (e.ev === "settings" && e.market) this.take(e.market); });
+  }
+  async act(action, arg, wait) {
+    const m = this.root.querySelector(".msg");
+    if (wait) m.textContent = wait;
+    const r = await api("/api/do", { action, arg: arg || "" }).catch((e) => ({ error: String(e) }));
+    m.textContent = r?.error ? r.error : (this.v?.last || "");
+    return r;
+  }
+  take(v) {
+    this.v = v;
+    const name = this.c.plugin, card = (v?.settings || []).find((x) => x.name === name);
+    const box = this.root.querySelector(".set"), row = this.root.querySelector(".row");
+    if (!card) { box.innerHTML = '<div class="empty">no settings for it here</div>'; row.replaceChildren(); return; }
+    if (this.editing) return; // typed and not saved yet: left as it is
+    const inputs = {};
+    box.replaceChildren();
+    for (const f of card.fields || []) {
+      const l = document.createElement("label"); l.textContent = f.label || f.key;
+      if (f.kind === "secret") { const sm = document.createElement("small"); sm.textContent = f.set ? "set" : "not set"; l.append(sm); }
+      const i = document.createElement("input"); i.autocomplete = "off"; i.spellcheck = false; i.dataset.key = f.key;
+      i.type = f.kind === "secret" ? "password" : f.kind === "url" ? "url" : "text";
+      if (f.kind === "secret") i.placeholder = f.set ? "kept: type to replace" : "paste it here";
+      else { i.value = f.value || ""; i.placeholder = f.default || ""; }
+      i.addEventListener("input", () => { this.editing = true; });
+      inputs[f.key] = i; box.append(l, i);
+      if (f.help) { const h = document.createElement("div"); h.className = "help"; h.textContent = f.help; box.append(h); }
+    }
+    const save = document.createElement("button"); save.textContent = "Save";
+    save.addEventListener("click", async () => {
+      const typed = Object.fromEntries(Object.entries(inputs).map(([k, i]) => [k, i.value]));
+      this.editing = false; // her answer (the settings event) draws the form again, the secrets' fields empty
+      const r = await this.act("plugin_config", JSON.stringify({ plugin: name, values: settingsValues(card.fields, typed) }), `keeping ${name}'s settings…`);
+      if (r?.error) this.editing = true;
+    });
+    row.replaceChildren(save);
+    if (card.test) { // its own check with what is saved
+      const test = document.createElement("button"); test.className = "ghost"; test.textContent = "Test";
+      test.addEventListener("click", async () => {
+        if (this.editing) { this.root.querySelector(".msg").textContent = "save first, then Test"; return; }
+        await this.act("plugin_test", name, `testing ${name}…`);
+      });
+      row.append(test);
+    }
+    for (const f of (card.fields || []).filter((f) => f.kind === "secret" && f.set && f.from !== "setup")) {
+      const clr = document.createElement("button"); clr.className = "ghost"; clr.textContent = `Forget ${f.label || f.key}`;
+      clr.addEventListener("click", () => this.act("plugin_config", JSON.stringify({ plugin: name, values: { [f.key]: "-" } }), `forgetting ${name}'s ${f.key}…`));
+      row.append(clr);
+    }
+  }
+}
+customElements.define("nina-plugin-settings-card", NinaPluginSettingsCard);
 customElements.define("nina-setup-card", NinaSetupCard);
 customElements.define("nina-plugins-card", NinaPluginsCard);
 window.customCards = window.customCards || [];

@@ -139,6 +139,11 @@
         theirs.push(...(c.pages || []).filter((pg) => !herPages.includes(pg.path))); // her own pages, not a plugin's
         Object.assign(pluginTools, c.tools || {});
       }
+      // a plugin with settings and no settings card of its own (the kitchen's Mealie and Grocy, the feeds' list): her
+      // own card for them, after the plugins' own, tagged with its name like theirs (so its Configure is there too)
+      const carded = new Set(theirSettings.map(([, , name]) => name));
+      for (const st of state.facts?.settings?.market?.settings || [])
+        if ((st.fields || []).length && !carded.has(st.name)) theirSettings.push(["nina-plugin-settings-card", { plugin: st.name }, st.name]);
       // her settings page: her own cards, a plugin's only when it is in. WhatsApp's is the communication plugin's own card
       // (nina-communication-card, the same on a desktop and on Nina Pocket; the maintainer, 2026-12-09): her built-in
       // nina-whatsapp-card is retired, never one of hers here (a 0.2.x plugin still names it as its card)
